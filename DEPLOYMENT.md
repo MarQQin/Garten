@@ -35,3 +35,25 @@ Bei lokaler Entwicklung dient die Testversion als Vergleich.
 
 Die Versionsabfrage schreibt keine Gartendaten. Der Spielstand liegt bisher
 ausschliesslich in IndexedDB.
+
+## Offline und Updates
+
+Die Pages-Builds enthalten ein Manifest, App-Symbole und je einen Service Worker
+für den jeweiligen Pfad. Die Testversion gehört unter `/Garten/test/`, die
+freigegebene Version unter `/Garten/`. Der Cache der Geschenkversion übernimmt
+keine Anfragen für die Testversion.
+
+Auf dem iPad die Testadresse in Safari öffnen, über Teilen zum Home-Bildschirm
+hinzufügen und die Web-App vom Home-Bildschirm aus online starten.
+Erst im Zahnrad dieser App **Offline bereit** prüfen, dann im Flugmodus
+schliessen und wieder öffnen. Browser und installierte App können getrennte
+Spielstände haben. Ein Offline-Cache ersetzt keine externe Datensicherung.
+
+Die laufende App prüft den veröffentlichten Kanal beim Start, bei Rückkehr,
+nach Netzrückkehr und alle 15 Minuten im Vordergrund. **GitHub prüfen** fragt
+zusätzlich main und die Gartendatei ab. Eine neue Version wird erst nach
+vollständigem Download und Prüfung aller Dateien angeboten. Mit **Aktualisieren**
+wechselt die App nach Bestätigung der lokalen Speicherung zur neuen Version.
+Sind alle Fenster geschlossen, kann der Browser das Update selbst aktivieren.
+Die Versionsnummer und der Commit unter **Läuft hier** identifizieren den
+ausgeführten Code. Den Browser-Speicher zur Aktualisierung nicht löschen.

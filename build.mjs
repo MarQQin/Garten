@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -32,14 +33,45 @@ function publish(dir, channel, ref) {
   if (channel === 'prod' && ref !== 'v' + info.version) throw Error('Tag und App-Version weichen ab')
   const assets = 'assets/' + commit
   mkdirSync(join(dir, assets), {recursive:true})
-  const index = page.replace(/(src|href)="([\w-]+\.(?:css|js))"/g, (_, attr, path) => {
+  let index = page.replace(/(src|href)="([\w-]+\.(?:css|js))"/g, (_, attr, path) => {
     if (!files.includes(path)) throw Error('App-Datei fehlt: ' + path)
     return attr + '="' + assets + '/' + path + '"'
   })
-  for (const file of files) {
-    if (file !== 'index.html') writeFileSync(join(dir,assets,file), read(file))
+  const hashes = {}
+  function asset(path, content) {
+    writeFileSync(join(dir,path), content)
+    hashes[path] = createHash('sha256').update(content).digest('hex')
   }
-  writeFileSync(join(dir,'index.html'), index)
+  for (const file of files) {
+    if (file !== 'index.html') asset(assets + '/' + file, read(file))
+  }
+  if (files.includes('pwa.js')) {
+    const name = channel === 'test' ? 'Garten Test' : 'Garten'
+    const icons = [180,192,512].map(size => {
+      const file = 'icon-' + size + '.png'
+      const src = assets + '/' + file
+      asset(src, execFileSync('git',['show',commit + ':' + file],{cwd:root,windowsHide:true}))
+      return {src, sizes:size + 'x' + size, type:'image/png'}
+    })
+    index = index.replace('<title>', [
+      '<link rel="manifest" href="manifest.webmanifest">',
+      '<link rel="apple-touch-icon" href="' + icons[0].src + '">',
+      '<link rel="icon" href="' + icons[1].src + '">',
+      '<meta name="mobile-web-app-capable" content="yes">',
+      '<meta name="apple-mobile-web-app-capable" content="yes">',
+      '<meta name="apple-mobile-web-app-title" content="' + name + '">',
+      '<title>'
+    ].join('\n'))
+    asset('manifest.webmanifest', JSON.stringify({
+      name, short_name:name, lang:'de', id:'./', scope:'./', start_url:'./',
+      display:'standalone', background_color:'#eed9b5', theme_color:'#345f50', icons
+    },null,2))
+  }
+  asset('index.html', index)
+  if (files.includes('pwa.js')) {
+    const config = 'const bundle = ' + JSON.stringify({...info, hashes}) + ';\n'
+    writeFileSync(join(dir,'sw.js'), config + read('sw.js'))
+  }
   writeFileSync(join(dir,'version.json'), JSON.stringify(info,null,2))
   console.log(channel, info.version, commit)
 }

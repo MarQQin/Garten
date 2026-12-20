@@ -3,7 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Basilikum</title>
-<meta name="app-version" content="0.3.0">
+<meta name="app-version" content="0.4.0">
+<meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
 body{margin:0;background:#eed9b5;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -118,6 +119,10 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
    <label>Debug-Informationen <input id="debugOption" type="checkbox" aria-controls="detailsPanel"></label>
   </div>
   <p id="prefsError" role="status" hidden>Einstellungen gelten nur bis zum Neuladen.</p>
+  <div class="updateRow" id="updateRow" hidden>
+   <div><strong id="updateTitle"></strong><p id="updateNote" aria-live="polite"></p></div>
+   <button id="applyUpdate" hidden>Aktualisieren</button>
+  </div>
   <div id="detailsPanel">
    <div class="instanceRow">
     <label for="instance">Lokale Instanz</label>
@@ -136,6 +141,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
       <dt>Läuft hier</dt><dd id="runningVersion"></dd>
       <dt>GitHub · main</dt><dd id="repoVersion"></dd>
       <dt id="publishedLabel">Veröffentlicht</dt><dd id="publishedVersion"></dd>
+      <dt>Offline-Betrieb</dt><dd id="offlineState">Wird geprüft …</dd>
      </dl>
     </section>
     <section>
@@ -159,5 +165,6 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <script src="austrieb.js"></script>
 <script src="garten.js"></script>
 <script src="einstellungen.js"></script>
+<script src="pwa.js"></script>
 </html>
 

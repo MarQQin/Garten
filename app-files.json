@@ -4,5 +4,6 @@
   "instanz.js",
   "austrieb.js",
   "garten.js",
-  "einstellungen.js"
+  "einstellungen.js",
+  "pwa.js"
 ]

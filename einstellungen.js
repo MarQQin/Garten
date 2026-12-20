@@ -43,7 +43,7 @@ function field(id, title, detail) {
 
 const version = document.querySelector('meta[name="app-version"]').content
 const channel = fixedChannel ? buildInfo.channel : 'test'
-const pagesUrl = 'https://marqqin.github.io/Garten/' + (channel === 'test' ? 'test/' : '')
+const pagesUrl = fixedChannel ? new URL('./',location.href).href : 'https://marqqin.github.io/Garten/test/'
 $('instance').disabled = fixedChannel
 $('publishedLabel').textContent = 'Veröffentlicht · ' + (channel === 'test' ? 'Test' : 'Geschenk')
 field('runningVersion', 'v' + version + ' · ' + (buildInfo?.commit.slice(0,8) ?? 'Arbeitsstand'),
@@ -102,8 +102,8 @@ function renderCheck() {
   const {code, data, published} = check
   const matches = buildInfo?.commit === published?.commit && !buildInfo?.dirty
   field('publishedVersion', published ? 'v' + published.version + ' · ' + published.commit.slice(0,8) : '—',
-    check.publishedError || (!published ? 'Noch nicht geprüft' : matches ? 'Gleicher Stand' :
-      fixedChannel ? 'Andere Version verfügbar' : 'Vergleich mit ' + channel))
+    check.publishedError || (!published ? 'Noch nicht geprüft' : (matches ? 'Gleicher Stand' :
+      fixedChannel ? 'Andere Version' : 'Vergleich mit ' + channel) + ' · ' + timeLabel(published.checked)))
   field('repoVersion', code ? code.sha.slice(0, 8) : '—',
     check.codeError || (code ? 'Commit vom ' + timeLabel(code.date) : 'Noch nicht geprüft'))
   const different = data && ready && localState.saved && data.gardenId !== garden.gardenId
@@ -121,7 +121,7 @@ function renderCheck() {
   $('connection').textContent = navigator.onLine ? 'Netzwerk verfügbar' : 'Offline'
   $('checkRepo').disabled = checking || !navigator.onLine
   $('lastCheck').textContent = checking ? 'GitHub wird abgefragt …' :
-    check.at ? 'Letzte Abfrage ' + timeLabel(check.at) : 'Nur lesender Zugriff'
+    check.at ? 'GitHub-Abfrage ' + timeLabel(check.at) : 'Nur lesender Zugriff'
 }
 for (const event of ['online', 'offline']) window.addEventListener(event, renderCheck)
 
@@ -174,7 +174,7 @@ $('checkRepo').onclick = async () => {
   checking = true
   renderCheck()
   await Promise.all([checkOne('code', getMain), checkOne('data', getRemoteGarden),
-    checkOne('published', getPublished)])
+    checkPublication()])
   check.at = Date.now()
   remember(checkKey, check)
   checking = false
