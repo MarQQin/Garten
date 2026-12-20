@@ -8,8 +8,8 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {createServer} from 'node:http'
 import {appFiles,render,root} from '../build.mjs'
 
-export async function until(predicate, description) {
-  for (let i=0;i<150;i++) {
+export async function until(predicate, description, attempts=150) {
+  for (let i=0;i<attempts;i++) {
     if (await predicate()) return
     await delay(40)
   }
@@ -62,11 +62,11 @@ async function start(profile,setStop) {
   await once(child,'spawn')
   let port
   await until(()=>{
-    if (child.exitCode!==null) throw Error('Chrome wurde vorzeitig beendet')
+    if (child.exitCode!==null || child.signalCode) throw Error('Chrome beendet: '+(child.signalCode ?? child.exitCode))
     try { port=Number(readFileSync(portFile,'utf8').split('\n')[0]) }
     catch { return false }
     return !!port
-  },'Chrome-Start')
+  },'Chrome-Start',500)
   const target=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()
   const ws=new WebSocket(target.find(tab=>tab.type==='page').webSocketDebuggerUrl)
   await once(ws,'open')
