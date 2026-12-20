@@ -39,7 +39,7 @@ function readInstance(db, onLoad, onError) {
   }
 }
 
-function writeInstance(db, state, onError, onRestore = null) {
+function writeInstance(db, state, onError, onRestore = null, fromGitHub = null) {
   const snapshot = structuredClone(validateGarden(state, instanceId))
   const tx = db.transaction('states', 'readwrite', {durability:'strict'})
   const store = tx.objectStore('states')
@@ -65,7 +65,8 @@ function writeInstance(db, state, onError, onRestore = null) {
     const current = read.result
     const base = localState.saved
     const matches = current === undefined ? !base?.instance :
-      current?.instance === instanceId && current.gardenId === snapshot.gardenId &&
+      current?.instance === instanceId && (current.gardenId === snapshot.gardenId ||
+        (fromGitHub && !metadata.result?.confirmedSha)) &&
       JSON.stringify(current) === JSON.stringify(base)
     if (!matches) {
       conflict = true
@@ -73,11 +74,12 @@ function writeInstance(db, state, onError, onRestore = null) {
       return
     }
     if (base && (base.schemaVersion !== schemaVersion || onRestore)) {
-      const reason = onRestore ? 'Import' : 'Migration'
+      const reason = fromGitHub ? 'GitHub-Übernahme' : onRestore ? 'Import' : 'Migration'
       store.add(base, backupPrefix + Date.now() + ':' + reason + ':' + base.revision + ':' + crypto.randomUUID())
     }
     sync = {confirmedRevision:null, confirmedSha:null, ...metadata.result,
       gardenId:snapshot.gardenId, pendingRevision:snapshot.revision}
+    if (fromGitHub) sync = acknowledged({},snapshot,fromGitHub)
     store.put(snapshot, key)
     store.put(sync, syncKey)
   }

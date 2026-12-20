@@ -64,7 +64,8 @@ function renderStorage() {
   else if (pending) status.textContent = 'Speichert lokal …'
   else if (!loaded) status.textContent = 'Lädt lokalen Garten …'
   else status.textContent = (saved ? 'Lokal gespeichert' : 'Speicherung ab der ersten Handlung') +
-    (localState.sync?.pendingRevision ? ' · Revision ' + localState.sync.pendingRevision + ' noch nicht extern gesichert' : ' · Keine GitHub-Synchronisation')
+    (localState.sync?.pendingRevision ? ' · Revision ' + localState.sync.pendingRevision + ' noch nicht extern gesichert' :
+      localState.sync?.confirmedSha ? ' · GitHub-Bestätigung vorhanden' : ' · Keine GitHub-Synchronisation')
   field('localRevision', saved ? 'Revision ' + saved.revision : (loaded ? 'Noch kein Spielstand' : '—'),
     saved ? timeLabel(saved.updated) + ' · Schema ' + saved.schemaVersion : '')
   field('gardenIdentity', loaded && saved ? garden.gardenId : '—')
@@ -176,7 +177,7 @@ async function checkOne(name, read) {
 $('checkRepo').onclick = async () => {
   checking = true
   renderCheck()
-  await Promise.all([checkOne('code', getMain), checkOne('data', getRemoteGarden),
+  await Promise.all([checkOne('code', getMain), devSyncEnabled ? runDevSync('check') : checkOne('data', getRemoteGarden),
     checkPublication()])
   check.at = Date.now()
   remember(checkKey, check)

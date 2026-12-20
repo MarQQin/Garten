@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Basilikum</title>
-<meta name="app-version" content="0.5.0">
+<meta name="app-version" content="0.6.0">
 <meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
@@ -158,6 +158,28 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
     <button id="checkRepo">GitHub prüfen</button>
    </div>
   </div>
+  <section id="devSync" hidden>
+   <h2>GitHub-Sicherung · dev.json</h2>
+   <p>MarQQin/Garten-data ist öffentlich. Der Spielstand und seine Historie sind für alle lesbar.</p>
+   <p id="syncReport" role="status"></p>
+   <p id="syncLast"></p>
+   <div class="backupButtons">
+    <button id="syncNow" disabled>Jetzt sichern</button>
+    <button id="createDev" hidden>dev.json anlegen</button>
+    <button id="loadDev" hidden>GitHub-Stand laden</button>
+    <button id="inspectDev">Stand prüfen</button>
+   </div>
+   <details id="accessDetails">
+    <summary id="accessLabel">GitHub-Zugang einrichten</summary>
+    <p>Nur einen eigenen Fine-grained Token für Garten-data verwenden. Er bleibt im Browser. Skripte auf diesem lokalen Ursprung können ihn lesen.</p>
+    <div class="backupButtons">
+     <input type="password" id="devToken" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="Fine-grained Token" aria-label="Fine-grained Token">
+     <button id="saveToken">Token speichern</button>
+     <button id="forgetToken" hidden>Token entfernen</button>
+    </div>
+   </details>
+   <label id="autoLabel" hidden><input type="checkbox" id="autoSync"> Automatisch sichern</label>
+  </section>
   <section id="transfer">
    <h2>Lokale Sicherung</h2>
    <div class="backupButtons">
@@ -184,9 +206,11 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <script src="instanz.js"></script>
 <script src="austrieb.js"></script>
 <script src="datenformat.js"></script>
+<script src="dev-sync.js"></script>
 <script src="garten.js"></script>
 <script src="einstellungen.js"></script>
 <script src="sicherung.js"></script>
+<script src="dev-ui.js"></script>
 <script src="pwa.js"></script>
 </html>
 

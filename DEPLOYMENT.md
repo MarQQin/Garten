@@ -34,7 +34,43 @@ laufenden Commit mit dem veröffentlichten Stand und main vergleichen.
 Bei lokaler Entwicklung dient die Testversion als Vergleich.
 
 Die Versionsabfrage schreibt keine Gartendaten. Der aktive Spielstand liegt
-in IndexedDB. Eine externe Sicherung gibt es bisher nur über den JSON-Export.
+in IndexedDB. Test und Geschenk verwenden weiterhin nur lokale Daten und
+JSON-Export. Die GitHub-Sicherung ist nur für die lokale Entwicklung aktiv.
+
+## GitHub-Sicherung für dev
+
+1. Auf [GitHub](https://github.com/settings/personal-access-tokens/new) einen
+   eigenen Fine-grained Personal Access Token für MarQQin anlegen.
+   Unter **Only select repositories** ausschliesslich **Garten-data** auswählen.
+   Als Repository-Berechtigung **Contents** auf **Read and write** setzen.
+   Die automatisch gesetzte Berechtigung **Metadata** bleibt lesend.
+   Ein Ablaufdatum wählen. Der Zugriff gilt für das ganze Datenrepo.
+2. Auf [localhost:5173](http://localhost:5173/) die Instanz **dev** verwenden.
+   Im Zahnrad unter **GitHub-Zugang einrichten** den Token lokal speichern.
+   Er bleibt in einem separaten IndexedDB-Eintrag. Skripte desselben Ursprungs
+   können ihn lesen. Diesen Port nicht für fremde Anwendungen wiederverwenden.
+3. Bei bestehender Sicherung **GitHub-Stand laden**. Andernfalls lokal eine
+   Handlung abschliessen und **dev.json anlegen** ausdrücklich bestätigen.
+   Das öffentliche Repo macht alle hochgeladenen Stände einschliesslich
+   der Versionsgeschichte lesbar. Keine vertraulichen Inhalte speichern.
+4. Unter **GitHub-Sicherung** die bestätigte Revision und SHA prüfen.
+   Die automatische Sicherung ist nach Einrichtung standardmässig aktiv.
+   **Token entfernen** löscht den lokalen Eintrag. Auf GitHub bei Bedarf
+   zusätzlich widerrufen. Beim Ablauf über **Zugang verwalten** ersetzen.
+
+Die App prüft vor jedem PUT den Stand auf main. Sie sendet nach 30 Sekunden
+Ruhe, spätestens nach fünf Minuten fortlaufender Änderungen im Vordergrund
+und prüft offene Stände nach dem Start und bei Rückkehr. **Jetzt sichern**
+stösst den Vorgang manuell an. Eine verlorene Antwort wird anhand der
+vorgemerkten Fassung geprüft. Zeitweilige Netzwerkfehler werden erneut geprüft.
+Bei fehlendem Zugang oder beschädigten Daten die Ursache beheben und
+**Stand prüfen** wählen. Eine verschwundene bestätigte Datei wird nicht neu angelegt.
+
+Bei Abweichungen bleiben beide gültigen Stände unter **Sicherungskopien**.
+Vor der Auflösung beide exportieren. **GitHub-Stand laden** übernimmt die
+geprüfte Fassung und ihre SHA. Soll der frühere lokale Inhalt gelten, danach
+die lokale Kopie über **Vorschau** als neue Revision übernehmen. Bei abweichender
+bereits verknüpfter Garten-ID bleibt die Übernahme gesperrt.
 
 ## Lokale Sicherung
 
