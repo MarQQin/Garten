@@ -34,8 +34,47 @@ laufenden Commit mit dem veröffentlichten Stand und main vergleichen.
 Bei lokaler Entwicklung dient die Testversion als Vergleich.
 
 Die Versionsabfrage schreibt keine Gartendaten. Der aktive Spielstand liegt
-in IndexedDB. Test und Geschenk verwenden weiterhin nur lokale Daten und
-JSON-Export. Die GitHub-Sicherung ist nur für die lokale Entwicklung aktiv.
+in IndexedDB. Die App bestimmt das Schreibziel aus Build, Instanz und Adresse.
+
+| Umgebung | Schreibziel in MarQQin/Garten-data |
+| --- | --- |
+| `http://localhost:5173/` mit Instanz dev | `dev.json` |
+| `https://marqqin.github.io/Garten/test/` mit Test-Build | `test.json` |
+| Alle anderen Kombinationen, einschliesslich Geschenk | Kein Schreibzugriff |
+
+## Test-iPad einrichten
+
+1. [Garten Test](https://marqqin.github.io/Garten/test/) in Safari aufrufen.
+   Über Teilen und gegebenenfalls Mehr **Zum Home-Bildschirm** wählen,
+   **Als Web-App öffnen** aktivieren und hinzufügen.
+   Bei vorhandener Installation stattdessen über das Symbol öffnen und im
+   Zahnrad **GitHub prüfen** und gegebenenfalls **Aktualisieren** wählen.
+   Die App bei ungesicherten Daten nicht entfernen.
+2. Vom Home-Bildschirm aus online starten. Unter Einstellungen die Instanz
+   **Test**, mindestens Version 0.7.0 und **Offline bereit** prüfen.
+   Einstellungen und Garten direkt in der Web-App vornehmen, da Safari
+   einen anderen lokalen Speicher verwenden kann.
+3. Einen eigenen Fine-grained Token für das iPad anlegen, beispielsweise
+   `Garten-Test-iPad`, mit den unten genannten Rechten. Den Windows-Token
+   nicht wiederverwenden. Nur im Zahnrad der Test-App unter
+   **GitHub-Sicherung · test.json → GitHub-Zugang einrichten** einfügen.
+   Nicht in Chat, Screenshots oder Sicherungsdateien übernehmen.
+4. Falls `test.json` existiert und der lokale Garten leer ist, **GitHub-Stand laden**.
+   Andernfalls bei der Ersteinrichtung einmal giessen und **test.json anlegen**
+   ausdrücklich bestätigen. Bei einer unerwartet fehlenden Datei zuerst den
+   Repo-Stand prüfen. Jede hochgeladene Version ist öffentlich.
+5. Die bestätigte Revision prüfen. Im Flugmodus schneiden, App schliessen
+   und wieder öffnen. Schnitt und Trieb prüfen. Online zurückkehren und
+   kontrollieren, dass lokale und bestätigte Revision übereinstimmen.
+   Nach dem Wechsel in den Hintergrund kann iPadOS Uploads unterbrechen.
+   Im Zweifel vor dem Schliessen **Jetzt sichern** und die Bestätigung abwarten.
+
+Der Token liegt separat in IndexedDB. Die App verwendet pro Instanz eigene
+Zugangsdaten und Schreibsperren. GitHub beschränkt die Schreibrechte auf das
+gesamte gewählte Repository. Die Dateitrennung erfolgt in der App. Andere
+Projekte unter marqqin.github.io teilen sich einen Ursprung und können bei
+gemeinsamem Browserspeicher denselben Zugriff haben. Für die Geschenkversion
+ist deshalb ein eigener Ursprung vorzuziehen.
 
 ## GitHub-Sicherung für dev
 

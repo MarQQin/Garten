@@ -4,10 +4,10 @@
   "instanz.js",
   "austrieb.js",
   "datenformat.js",
-  "dev-sync.js",
+  "github-sync.js",
   "garten.js",
   "einstellungen.js",
   "sicherung.js",
-  "dev-ui.js",
+  "sync-ui.js",
   "pwa.js"
 ]

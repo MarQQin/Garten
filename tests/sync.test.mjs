@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
-function fixture(instanceId='dev',origin='http://localhost:5173') {
-  const api = {instanceId,location:{origin},buildInfo:{channel:'dev'},crypto,structuredClone,
-    version:'0.6.0',TextEncoder,TextDecoder,atob,btoa,AbortController,setTimeout,clearTimeout}
-  for (const name of ['datenformat.js','dev-sync.js']) {
+function fixture(instanceId='dev',origin='http://localhost:5173',channel='dev',pathname='/') {
+  const api = {instanceId,location:{origin,pathname},buildInfo:{channel},crypto,structuredClone,
+    version:'0.7.0',TextEncoder,TextDecoder,atob,btoa,AbortController,setTimeout,clearTimeout}
+  for (const name of ['datenformat.js','github-sync.js']) {
     runInNewContext(readFileSync(new URL('../'+name,import.meta.url),'utf8'),api)
   }
-  const state = api.createGarden('dev',true)
+  const state = api.createGarden(instanceId,true)
   api.stamp(state)
   const meta = {gardenId:state.gardenId,pendingRevision:1,confirmedSha:null}
   const remote = {state:structuredClone(state),sha:'a'.repeat(40)}
@@ -18,37 +18,37 @@ function fixture(instanceId='dev',origin='http://localhost:5173') {
 
 test('Erstanlage, verlorene Antwort und spätere Gesten',()=>{
   const {api,state,meta,remote} = fixture()
-  assert.equal(api.devDecision(null,null,null),'empty')
-  assert.equal(api.devDecision(null,null,remote),'load')
-  assert.equal(api.devDecision(state,meta,null),'create')
+  assert.equal(api.syncDecision(null,null,null),'empty')
+  assert.equal(api.syncDecision(null,null,remote),'load')
+  assert.equal(api.syncDecision(state,meta,null),'create')
   meta.flight=structuredClone(state)
   state.moisture[0]=0.55
   api.stamp(state)
   meta.pendingRevision=2
-  assert.equal(api.devDecision(state,meta,remote),'confirm')
+  assert.equal(api.syncDecision(state,meta,remote),'confirm')
   const next=api.acknowledged(meta,state,remote)
   assert.equal(next.confirmedRevision,1)
   assert.equal(next.pendingRevision,2)
-  assert.equal(api.devDecision(state,next,remote),'write')
-  assert.equal(api.devDecision(state,next,null),'missing')
-  assert.equal(api.devDecision(state,next,{...remote,sha:'b'.repeat(40)}),'conflict')
-  assert.equal(api.devDecision(state,next,{...remote,state:{...state,gardenId:'other'}}),'conflict')
+  assert.equal(api.syncDecision(state,next,remote),'write')
+  assert.equal(api.syncDecision(state,next,null),'missing')
+  assert.equal(api.syncDecision(state,next,{...remote,sha:'b'.repeat(40)}),'conflict')
+  assert.equal(api.syncDecision(state,next,{...remote,state:{...state,gardenId:'other'}}),'conflict')
 })
 
 test('Nur validierte dev.json lesen, UTF-8 und SHA korrekt übertragen',async()=>{
   const {api,state,remote}=fixture()
   const file={content:api.encodeGarden(state),encoding:'base64',sha:remote.sha,path:'dev.json',type:'file'}
-  assert.equal(JSON.stringify(api.readDevFile(file).state),JSON.stringify(state))
+  assert.equal(JSON.stringify(api.readSyncFile(file).state),JSON.stringify(state))
   for (const change of [{path:'prod.json'},{content:'!'},{sha:''},
     {content:api.encodeGarden({...state,instance:'test'})},{content:api.encodeGarden({...state,schemaVersion:4})}]) {
-    assert.throws(()=>api.readDevFile({...file,...change}))
+    assert.throws(()=>api.readSyncFile({...file,...change}))
   }
   let request
   api.fetch=async(url,options)=>{
     request={url,options}
     return Response.json({content:file})
   }
-  await api.devRequest('dummy',{state,sha:remote.sha})
+  await api.syncRequest('dummy',{state,sha:remote.sha})
   assert.equal(request.url,'https://api.github.com/repos/MarQQin/Garten-data/contents/dev.json')
   assert.equal(request.options.redirect,'error')
   const body=JSON.parse(request.options.body)
@@ -58,13 +58,34 @@ test('Nur validierte dev.json lesen, UTF-8 und SHA korrekt übertragen',async()=
   assert.ok(!request.options.body.includes('dummy'))
 })
 
-test('Nur die lokale dev-Instanz darf schreiben',async()=>{
-  for (const args of [['prod'],['test'],['dev','https://marqqin.github.io']]) {
+const pages='https://marqqin.github.io'
+test('Falsche Instanz, falscher Pfad und Geschenkversion verhindern jeden Schreibversuch',async()=>{
+  for (const args of [['prod'],['test'],['dev',pages],['test',pages,'test','/Garten/'],
+    ['prod',pages,'prod','/Garten/'],['dev',pages,'test','/Garten/test/'],
+    ['test',pages,'test','/Garten/test/fremd/'],['test','https://example.org','test','/Garten/test/']]) {
     const {api,state}=fixture(...args)
     let sent=false
     api.fetch=()=>{sent=true}
-    await assert.rejects(api.devRequest('dummy',{state}))
+    await assert.rejects(api.syncRequest('dummy',{state,create:true}))
     assert.equal(sent,false)
+  }
+})
+
+test('iPad-Testkanal akzeptiert nur test.json und passende Spielstände',async()=>{
+  for(const path of ['/Garten/test/','/Garten/test/index.html']){
+    const {api,state,remote}=fixture('test',pages,'test',path)
+    const file={type:'file',path:'test.json',sha:remote.sha,encoding:'base64',content:api.encodeGarden(state)}
+    assert.equal(api.readSyncFile(file).state.instance,'test')
+    assert.throws(()=>api.readSyncFile({...file,path:'dev.json'}))
+    assert.throws(()=>api.readSyncFile({...file,content:api.encodeGarden({...state,instance:'dev'})}))
+    const requests=[]
+    api.fetch=async(url,options)=>{
+      requests.push([url,options.method])
+      return Response.json({content:file})
+    }
+    await assert.rejects(api.syncRequest('dummy',{state:{...state,instance:'prod'},create:true}))
+    await api.syncRequest('dummy',{state,create:true})
+    assert.deepEqual(requests,[['https://api.github.com/repos/MarQQin/Garten-data/contents/test.json','PUT']])
   }
 })
 
@@ -72,9 +93,9 @@ test('Fehler sind keine Bestätigungen oder Aufforderungen zur Neuanlage',async(
   const {api,state}=fixture()
   for (const status of [401,403,404,409,422,500]) {
     api.fetch=async()=>new Response(null,{status})
-    await assert.rejects(api.devRequest('dummy',{state,create:true}), error=>error.status===status)
+    await assert.rejects(api.syncRequest('dummy',{state,create:true}), error=>error.status===status)
   }
   api.fetch=async()=>{throw Error('offline')}
-  await assert.rejects(api.devRequest('dummy',{state}), /Schreibbedingung/)
-  await assert.rejects(api.devRequest('dummy'),error=>error.retry)
+  await assert.rejects(api.syncRequest('dummy',{state}), /Schreibbedingung/)
+  await assert.rejects(api.syncRequest('dummy'),error=>error.retry)
 })

@@ -8,6 +8,8 @@ import {launch,serve,until} from './browser.mjs'
 
 // Unabhängige Dateihistorie. Jeder HTTP-Schreibversuch muss die richtige Basis haben.
 class Remote {
+  constructor(channel) { this.channel=channel }
+  get filename() { return this.channel+'.json' }
   history=[]
   attempts=0
   error=null
@@ -20,17 +22,17 @@ class Remote {
   file() {
     const {state,sha}=this.current
     const data=this.fault==='invalid' ? '{' : JSON.stringify(state)
-    return {type:'file',path:'dev.json',encoding:'base64',sha,content:Buffer.from(data).toString('base64')}
+    return {type:'file',path:this.filename,encoding:'base64',sha,content:Buffer.from(data).toString('base64')}
   }
   async handle(req,res) {
     if (req.method==='GET') {
-      assert.equal(req.url,'/fixture?ref=main')
+      assert.equal(req.url,'/fixture/'+this.filename+'?ref=main')
       if (this.status) return res.writeHead(this.status).end()
       if (!this.current) return res.writeHead(404).end()
       return res.end(JSON.stringify(this.file()))
     }
     assert.equal(req.method,'PUT')
-    assert.equal(req.url,'/fixture')
+    assert.equal(req.url,'/fixture/'+this.filename)
     assert.equal(req.headers.authorization,'Bearer fixture')
     this.attempts++
     let body=''
@@ -41,7 +43,7 @@ class Remote {
     // wiederholen. Der Server akzeptiert die veraltete Basis kein zweites Mal.
     if (sha!==this.current?.sha) return res.writeHead(409).end()
     const state=JSON.parse(Buffer.from(content,'base64'))
-    assert.equal(state.instance,'dev')
+    assert.equal(state.instance,this.channel)
     assert.ok(!JSON.stringify(state).includes('fixture'))
     if (this.fault==='race') {
       this.commit({...state,moisture:Array(17).fill(0.98)})
@@ -60,14 +62,14 @@ class Remote {
   }
 }
 
-async function setup(t,chrome) {
-  const remote=new Remote()
+async function setup(t,chrome,channel) {
+  const remote=new Remote(channel)
   const origin=await serve(t,remote)
   const js=chrome.evaluate
   const restart=()=>chrome.visit(origin)
-  const idle=()=>until(()=>js('!devBusy && !localState.pending'),'Ende der Speicherung')
-  const sync=mode=>js(`runDevSync('${mode}')`)
-  const configure=()=>js("configureDev(()=>({token:'fixture',auto:true}))")
+  const idle=()=>until(()=>js('!syncBusy && !localState.pending'),'Ende der Speicherung')
+  const sync=mode=>js(`runSync('${mode}')`)
+  const configure=()=>js("configureSync(()=>({token:'fixture',auto:true}))")
   const saved=()=>js('localState.saved')
   const meta=()=>js('localState.sync')
   const copies=()=>js(`new Promise(resolve=>{
@@ -95,13 +97,16 @@ async function setup(t,chrome) {
   }
   await restart()
   assert.equal(await saved(),null)
-  assert.equal(await js('devSyncEnabled'),true)
+  assert.equal(await js('syncEnabled'),true)
+  assert.equal(await js('instanceId'),channel)
+  assert.equal(await js('accessKey'),'garten-'+channel+':zugang')
+  assert.equal(await js("$('createRemote').textContent"),channel+'.json anlegen')
   return {remote,js,restart,idle,sync,configure,saved,meta,copies,edit,create,restore}
 }
 
-test('Chrome · isolierte Synchronisation mit echter IndexedDB',{timeout:90000},async t=>{
+for (const channel of ['dev','test']) test('Chrome · isolierte Synchronisation '+channel,{timeout:150000},async t=>{
   const chrome=await launch(t)
-  const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome),sub))
+  const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome,channel),sub))
 
   await scenario('Erstanlage nur nach Zustimmung, auch bei 404 und Offline-Neustart',
     async ({remote,js,sync,configure,edit,restart,meta})=>{
@@ -204,7 +209,7 @@ test('Chrome · isolierte Synchronisation mit echter IndexedDB',{timeout:90000},
       await create()
       await edit(0.48)
       remote.fault='wait'
-      await js("void runDevSync('save')")
+      await js("void runSync('save')")
       await until(()=>!!remote.release,'Verzögerter PUT')
       try {
         await edit(0.51)
@@ -258,7 +263,7 @@ test('Chrome · isolierte Synchronisation mit echter IndexedDB',{timeout:90000},
       remote.history.push(structuredClone(original))
       await sync('check')
       assert.equal(remote.attempts,1)
-      assert.equal(await js("$('loadDev').hidden"),false)
+      assert.equal(await js("$('loadRemote').hidden"),false)
       await js('window.confirm=()=>false;void 0')
       await sync('load')
       assert.match(await js("$('syncReport').textContent"),/Konflikt weiterhin offen/)
@@ -287,7 +292,7 @@ test('Chrome · isolierte Synchronisation mit echter IndexedDB',{timeout:90000},
       await idle()
       assert.match(await js("$('transferInfo').textContent"),/fehlgeschlagen/)
       await js('void (IDBObjectStore.prototype.put=put)')
-      await js('configureDev(()=>null)')
+      await js('configureSync(()=>null)')
       await restart()
       assert.deepEqual(await saved(),state)
       assert.deepEqual(await meta(),sync)
@@ -303,7 +308,7 @@ test('Chrome · isolierte Synchronisation mit echter IndexedDB',{timeout:90000},
       const old=structuredClone(remote.history)
       await chrome.visit(await serve(sub,remote))
       assert.equal(await saved(),null)
-      assert.equal(await js('devConfigured'),false)
+      assert.equal(await js('syncConfigured'),false)
       assert.equal(remote.attempts,2)
       await js('window.confirm=()=>true;void 0')
       await sync('load')

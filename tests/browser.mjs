@@ -93,11 +93,11 @@ async function start(profile,setStop) {
     return answer.result.value
   }
   async function visit(origin) {
-    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw Error('Nur lokale Testserver erlaubt')
-    const url=origin+'/?test='+serial
+    if (!/^http:\/\/127\.0\.0\.1:\d+(\/Garten\/test)?$/.test(origin)) throw Error('Nur lokale Testserver erlaubt')
+    const url=origin+'/?instanz=dev&test='+serial
     await call('Page.navigate',{url})
     await until(()=>evaluate(`location.href===${JSON.stringify(url)} && document.readyState==='complete' &&
-      typeof devStarted!=='undefined' && devStarted && !devBusy && ready && !localState.pending &&
+      typeof syncStarted!=='undefined' && syncStarted && !syncBusy && ready && !localState.pending &&
       !!$('syncReport').textContent`),'App-Start')
   }
   return {evaluate,visit}
@@ -106,19 +106,21 @@ async function start(profile,setStop) {
 // Nur die in den Speicher geladene Testkopie erhält eine andere Adresse.
 // Die App selbst hat keinen Schalter zum Umleiten von API-Aufrufen.
 export async function serve(t, remote) {
+  const base=remote.channel==='test'?'/Garten/test':''
   const read=path=>readFileSync(join(root,path),'utf8')
   const files=new Map(appFiles(read).map(name=>[name,read(name)]))
-  files.set('index.html',render(files.get('index.html'),'dev','0'.repeat(40)).page)
+  files.set('index.html',render(files.get('index.html'),remote.channel,'0'.repeat(40)).page)
   const server=createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'")
     const path=req.url.split('?')[0]
-    if (path==='/fixture') {
+    if (path.startsWith('/fixture/')) {
       try { await remote.handle(req,res) }
       catch(error) { remote.error=error; res.destroy() }
       return
     }
-    const name=path==='/'?'index.html':path.slice(1)
+    if (!path.startsWith(base+'/')) return res.writeHead(404).end()
+    const name=path.slice(base.length+1)||'index.html'
     if (!files.has(name)) return res.writeHead(404).end()
     res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html')
     res.end(files.get(name))
@@ -132,10 +134,10 @@ export async function serve(t, remote) {
   })
   const origin='http://127.0.0.1:'+server.address().port
   if (server.address().port===5173) throw Error('Port für echte Entwicklung reserviert')
-  const script=files.get('dev-sync.js')
-    .replace('http://localhost:5173',origin)
-    .replace('https://api.github.com/repos/MarQQin/Garten-data/contents/dev.json',origin+'/fixture')
+  const script=files.get('github-sync.js')
+    .replace(base ? 'https://marqqin.github.io' : 'http://localhost:5173',origin)
+    .replace('https://api.github.com/repos/MarQQin/Garten-data/contents/',origin+'/fixture/')
   if (!script.includes(origin+'/fixture') || script.includes('api.github.com')) throw Error('Testisolierung fehlgeschlagen')
-  files.set('dev-sync.js',script)
-  return origin
+  files.set('github-sync.js',script)
+  return origin+base
 }

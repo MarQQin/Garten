@@ -177,7 +177,7 @@ async function checkOne(name, read) {
 $('checkRepo').onclick = async () => {
   checking = true
   renderCheck()
-  await Promise.all([checkOne('code', getMain), devSyncEnabled ? runDevSync('check') : checkOne('data', getRemoteGarden),
+  await Promise.all([checkOne('code', getMain), syncEnabled ? runSync('check') : checkOne('data', getRemoteGarden),
     checkPublication()])
   check.at = Date.now()
   remember(checkKey, check)
