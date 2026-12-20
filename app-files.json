@@ -3,7 +3,9 @@
   "einstellungen.css",
   "instanz.js",
   "austrieb.js",
+  "datenformat.js",
   "garten.js",
   "einstellungen.js",
+  "sicherung.js",
   "pwa.js"
 ]

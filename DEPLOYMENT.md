@@ -33,8 +33,35 @@ die Hinweisseite. Nach dem Deployment im Zahnrad mit **GitHub prüfen** den
 laufenden Commit mit dem veröffentlichten Stand und main vergleichen.
 Bei lokaler Entwicklung dient die Testversion als Vergleich.
 
-Die Versionsabfrage schreibt keine Gartendaten. Der Spielstand liegt bisher
-ausschliesslich in IndexedDB.
+Die Versionsabfrage schreibt keine Gartendaten. Der aktive Spielstand liegt
+in IndexedDB. Eine externe Sicherung gibt es bisher nur über den JSON-Export.
+
+## Lokale Sicherung
+
+Im Zahnrad unter **Lokale Sicherung** exportiert **JSON exportieren** die letzte
+bestätigte lokale Revision. Die Datei separat ablegen, beispielsweise in Dateien
+auf dem iPad. Die automatischen Kopien liegen im selben Browserspeicher wie der
+aktive Garten und gehen beim Löschen der Websitedaten ebenfalls verloren.
+
+**JSON importieren** prüft die Datei und zeigt zuerst eine Vorschau. Öffnen
+allein ändert nichts. **Übernehmen** erzeugt eine Revision oberhalb von Quelle
+und Ziel. Ein vorhandener Garten behält seine ID. Bei leerem Ziel wird die
+ID aus der Datei übernommen. Die Instanz muss übereinstimmen. Dateien ohne
+Instanz aus der frühen Entwicklung sind nur in dev zulässig. Für die Zeit
+seit der Sicherung gelten dieselben Wachstumsregeln wie beim Neustart.
+
+Unter **Sicherungskopien** lässt sich der Stand vor einem Import oder einer
+Migration exportieren oder über **Vorschau** als neue Revision wiederherstellen.
+Der Wechsel von Schema 1 über 2 auf 3 erhält Schnitte und vorhandene Triebe.
+Für Schnitte aus Schema 1 fehlen die Triebformen. Diese werden einmal erzeugt.
+Als Erstellzeit dient bei alten Formaten der letzte bekannte Änderungszeitpunkt.
+Neuere, unbekannte Formate bleiben unverändert und können exportiert werden.
+
+Die Schlüssel im IndexedDB-Store `garten-demo/states` sind nach Instanz getrennt.
+Spielstand, Synchronisationsvermerk und gegebenenfalls Originalkopie werden in
+derselben Transaktion geschrieben. Der Export enthält weder die lokale
+Synchronisationsverwaltung noch die Debug-Einstellungen. Formattests laufen
+mit `node --test tests/datenformat.test.mjs` und vor jedem Pages-Build.
 
 ## Offline und Updates
 

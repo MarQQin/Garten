@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Basilikum</title>
-<meta name="app-version" content="0.4.0">
+<meta name="app-version" content="0.5.0">
 <meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
@@ -158,13 +158,35 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
     <button id="checkRepo">GitHub prüfen</button>
    </div>
   </div>
+  <section id="transfer">
+   <h2>Lokale Sicherung</h2>
+   <div class="backupButtons">
+    <button id="exportFile" disabled>JSON exportieren</button>
+    <button id="importFile" disabled>JSON importieren</button>
+    <button id="listCopies" disabled>Sicherungskopien</button>
+    <input type="file" id="chooseFile" accept=".json,application/json" hidden>
+   </div>
+   <div id="copies" hidden></div>
+   <p id="transferInfo" role="status"></p>
+   <div id="preview" hidden>
+    <strong id="previewTitle"></strong>
+    <p id="previewDetails"></p>
+    <p id="previewEffect"></p>
+    <div class="backupButtons">
+     <button id="cancelImport">Abbrechen</button>
+     <button id="acceptImport">Übernehmen</button>
+    </div>
+   </div>
+  </section>
   <footer id="storageStatus" role="status"></footer>
  </div>
 </dialog>
 <script src="instanz.js"></script>
 <script src="austrieb.js"></script>
+<script src="datenformat.js"></script>
 <script src="garten.js"></script>
 <script src="einstellungen.js"></script>
+<script src="sicherung.js"></script>
 <script src="pwa.js"></script>
 </html>
 

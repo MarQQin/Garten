@@ -40,22 +40,23 @@ function leaf(x,y,l,w,a,side,color){
   </g></g>`)
   leaves.push({el:$('plant').lastElementChild,pose,a,x,y,l,w,side,bend:0})
 }
-const green=['#508239','#719936','#8eb63d','#407742','#a3c64a']
-for(const [x,y,l,w,a,s,c] of [
- [350,158,103,66,-73,-1,2],[351,158,105,68,-57,1,4],
- [360,204,151,87,-35,-1,1],[410,173,124,73,-26,1,2],
- [262,260,112,70,-55,-1,2],[458,229,120,72,-58,1,1],
- [368,234,118,88,-8,1,3],[315,251,150,91,-17,-1,0],
- [265,283,142,87,3,-1,1],[460,239,153,95,1,1,2],
- [367,303,122,78,-55,-1,2],[434,302,126,80,2,1,0],
- [303,360,141,82,-15,-1,3],[220,337,108,71,32,-1,2],
- [357,362,138,92,-26,1,1],[355,360,130,80,-7,-1,2],
- [432,361,127,79,-17,1,3],[360,405,136,91,6,1,0],
- [357,425,135,86,8,-1,1],[354,405,93,77,51,-1,2]
-])leaf(x,y,l,w,a,s,green[c])
+function drawGarden(){
+ for(const b of leaves)b.el.remove()
+ for(const view of shootViews.values())view.stem.remove()
+ leaves.length=0
+ shootViews.clear()
+ for(const b of garden.plants[0].leaves){
+   leaf(b.x,b.y,b.l,b.w,b.a,b.side,b.color)
+   leaves.at(-1).id=b.id
+ }
+ paintSoil()
+ showCuts()
+ $('soundOption').checked=garden.settings.sound
+ setSound(garden.settings.sound)
+}
 
 const statusText=document.querySelector('output')
-let garden={schemaVersion:1,gardenId:'prototyp',revision:0,plants:[{id:'b1',species:'basilikum',x:366,y:491}],moisture:Array(17).fill(0),updated:0}
+let garden
 let db,ready=false
 function failed(message){
  localState.error=typeof message==='string'?message:'Lokaler Speicher nicht verfügbar'
@@ -70,20 +71,17 @@ try{
    db=request.result
    readInstance(db,stored=>{
      try {
-       const raw=stored ?? garden
-       garden=loadGarden(raw,leaves)
-       garden.instance=instanceId
-       if(!stored?.instance)garden.gardenId=crypto.randomUUID()
+       garden=stored === undefined ? createGarden(instanceId,sound) : loadGarden(stored,instanceId,sound)
        const before=garden.bioTime
        advanceClock(garden)
-       paintSoil();showCuts()
+       drawGarden()
        ready=true
        localState.loaded=true
        const matured=garden.plants[0].shoots.some(s=>before<s.born+s.duration && garden.bioTime>=s.born+s.duration)
-       if(stored && (!stored.instance || matured))save()
+       if(stored && (stored.schemaVersion!==schemaVersion || matured))save()
        storageChanged()
-     } catch {
-       failed('Spielstand nicht lesbar. Original bleibt erhalten.')
+     } catch (error) {
+       failed(error instanceof GardenError ? error.message : 'Spielstand nicht lesbar. Original bleibt erhalten.')
      }
    },failed)
  }
@@ -91,7 +89,7 @@ try{
 function save(){
  if(!ready)return
  advanceClock(garden)
- garden.updated=Date.now();garden.revision++
+ stamp(garden)
  try{
    writeInstance(db,garden,failed)
  }catch{failed()}
@@ -234,10 +232,7 @@ function frame(now){
 
 const shears=$('shears'),undo=$('undo')
 let cutting=null,selected=null,zoom=false
-const ids=['crown-l','crown-r','upper-l','upper-r','shoot-l','shoot-r',
- 'inner-r','inner-l','west','east','middle','east-low','west-low','west-tip',
- 'front-r','front-l','east-tip','lower-r','lower-l','base']
-leaves.forEach((b,i)=>b.id=ids[i])
+
 const shootViews=new Map()
 function renderShoots(){
  for(const shoot of garden.plants[0].shoots){
@@ -267,7 +262,7 @@ function renderShoots(){
  }
 }
 function refreshGrowth(){
- if(!ready||cutting||drag)return
+ if(!ready||cutting||drag||localState.restoring)return
  const shoots=garden.plants[0].shoots
  if(!shoots.some(s=>garden.bioTime<s.born+s.duration))return
  const before=garden.bioTime

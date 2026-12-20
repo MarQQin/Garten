@@ -11,7 +11,7 @@ function remember(key, value) {
   catch { $('prefsError').hidden = false }
 }
 const prefs = readOption(prefKey)
-$('soundOption').checked = prefs.sound !== false
+$('soundOption').checked = ready ? garden.settings.sound : prefs.sound !== false
 $('debugOption').checked = prefs.debug !== false
 function applyOptions() {
   setSound($('soundOption').checked)
@@ -25,6 +25,10 @@ function changeOptions() {
 $('debugOption').onchange = changeOptions
 $('soundOption').onchange = () => {
   changeOptions()
+  if (ready && !localState.restoring && garden.settings.sound !== sound) {
+    garden.settings.sound = sound
+    save()
+  }
   if (sound) enableAudio()
 }
 $('soundButton').onclick = () => $('soundOption').click()
@@ -41,7 +45,6 @@ function field(id, title, detail) {
   }
 }
 
-const version = document.querySelector('meta[name="app-version"]').content
 const channel = fixedChannel ? buildInfo.channel : 'test'
 const pagesUrl = fixedChannel ? new URL('./',location.href).href : 'https://marqqin.github.io/Garten/test/'
 $('instance').disabled = fixedChannel
@@ -61,7 +64,7 @@ function renderStorage() {
   else if (pending) status.textContent = 'Speichert lokal …'
   else if (!loaded) status.textContent = 'Lädt lokalen Garten …'
   else status.textContent = (saved ? 'Lokal gespeichert' : 'Speicherung ab der ersten Handlung') +
-    ' · Keine GitHub-Synchronisation'
+    (localState.sync?.pendingRevision ? ' · Revision ' + localState.sync.pendingRevision + ' noch nicht extern gesichert' : ' · Keine GitHub-Synchronisation')
   field('localRevision', saved ? 'Revision ' + saved.revision : (loaded ? 'Noch kein Spielstand' : '—'),
     saved ? timeLabel(saved.updated) + ' · Schema ' + saved.schemaVersion : '')
   field('gardenIdentity', loaded && saved ? garden.gardenId : '—')
@@ -89,7 +92,7 @@ $('gear').onclick = () => {
 }
 $('closeSettings').onclick = () => settings.close()
 settings.onclick = event => {
-  if (event.target !== settings) return
+  if (event.target !== settings || localState.restoring) return
   const box = settings.getBoundingClientRect()
   if (event.clientX < box.left || event.clientX > box.right ||
       event.clientY < box.top || event.clientY > box.bottom) settings.close()

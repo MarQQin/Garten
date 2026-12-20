@@ -41,35 +41,3 @@ function shootForm(shoot, time) {
     }))
   }
 }
-
-function loadGarden(raw, baseLeaves) {
-  if (![1, 2].includes(raw.schemaVersion) || !Array.isArray(raw.moisture) ||
-      raw.moisture.length !== 17 || !raw.moisture.every(Number.isFinite) ||
-      !Number.isSafeInteger(raw.revision) || raw.plants?.[0]?.id !== 'b1') {
-    throw Error('Unbekannter Spielstand')
-  }
-  const state = structuredClone(raw)
-  const plant = state.plants[0]
-  const cuts = plant.cuts ??= []
-  const known = new Map(baseLeaves.map(b => [b.id, b]))
-  if (!Array.isArray(cuts) || new Set(cuts).size !== cuts.length) throw Error('Schnitte')
-  if (state.schemaVersion === 1) {
-    // Frühere Schnitte haben keinen eigenen Zeitstempel.
-    Object.assign(state, {schemaVersion: 2, bioTime: 0, lastSeen: Date.now(), lastShoot: 0})
-    plant.shoots = cuts.map(id => newShoot(state, known.get(id)))
-  }
-  if (![state.bioTime, state.lastSeen, state.lastShoot].every(n => Number.isSafeInteger(n) && n >= 0)
-      || !Array.isArray(plant.shoots) || cuts.length !== plant.shoots.length) throw Error('Zeit oder Triebe')
-  for (const [i, shoot] of plant.shoots.entries()) {
-    if (shoot.source !== cuts[i] || !known.has(shoot.source) ||
-        ![shoot.x,shoot.y,shoot.dx,shoot.dy,shoot.duration,shoot.born].every(Number.isFinite) ||
-        shoot.duration <= 0 || shoot.pair.length !== 2) throw Error('Trieb')
-    for (const part of shoot.pair) {
-      if (!part.id || known.has(part.id) || ![-1,1].includes(part.side) ||
-          ![part.length,part.width,part.angle].every(Number.isFinite) ||
-          !/^#[0-9a-f]{6}$/i.test(part.color)) throw Error('Blatt')
-      known.set(part.id, part)
-    }
-  }
-  return state
-}

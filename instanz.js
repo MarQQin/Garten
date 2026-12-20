@@ -1,10 +1,13 @@
+const version = document.querySelector('meta[name="app-version"]').content
 const buildInfo = JSON.parse(document.querySelector('meta[name="app-build"]')?.content ?? 'null')
 const fixedChannel = ['test','prod'].includes(buildInfo?.channel)
 const requestedInstance = new URLSearchParams(location.search).get('instanz')
 const instanceId = fixedChannel ? buildInfo.channel :
   ['dev','test','prod'].includes(requestedInstance) ? requestedInstance : 'dev'
 const key = 'garten-' + instanceId
-const localState = {saved: null, pending: 0, error: '', loaded: false}
+const backupPrefix = key + ':kopie:'
+const syncKey = key + ':sync'
+const localState = {saved:null, pending:0, error:'', loaded:false, restoring:false, sync:null}
 
 function storageChanged() {
   window.dispatchEvent(new Event('garden-storage'))
@@ -16,6 +19,7 @@ function readInstance(db, onLoad, onError) {
   const tx = db.transaction('states')
   const store = tx.objectStore('states')
   const current = store.get(key)
+  const sync = store.get(syncKey)
   const legacy = instanceId === 'dev' ? store.get('topf-1') : null
   tx.onabort = onError
   tx.oncomplete = () => {
@@ -30,14 +34,17 @@ function readInstance(db, onLoad, onError) {
       return
     }
     if (raw !== undefined) localState.saved = raw
+    localState.sync = sync.result ?? null
     onLoad(raw)
   }
 }
 
-function writeInstance(db, state, onError) {
-  const tx = db.transaction('states', 'readwrite')
-  const snapshot = structuredClone(state)
+function writeInstance(db, state, onError, onRestore = null) {
+  const snapshot = structuredClone(validateGarden(state, instanceId))
+  const tx = db.transaction('states', 'readwrite', {durability:'strict'})
   const store = tx.objectStore('states')
+  const metadata = store.get(syncKey)
+  let sync
   let conflict = false
   localState.pending++
   tx.onabort = () => {
@@ -47,7 +54,9 @@ function writeInstance(db, state, onError) {
   tx.oncomplete = () => {
     localState.pending--
     localState.saved = snapshot
+    localState.sync = sync
     localState.error = ''
+    if (onRestore) onRestore(snapshot)
     storageChanged()
   }
   // Die Transaktion serialisiert auch Schreibvorgänge aus anderen Tabs.
@@ -57,13 +66,20 @@ function writeInstance(db, state, onError) {
     const base = localState.saved
     const matches = current === undefined ? !base?.instance :
       current?.instance === instanceId && current.gardenId === snapshot.gardenId &&
-      current.revision === base?.revision
+      JSON.stringify(current) === JSON.stringify(base)
     if (!matches) {
       conflict = true
       tx.abort()
       return
     }
+    if (base && (base.schemaVersion !== schemaVersion || onRestore)) {
+      const reason = onRestore ? 'Import' : 'Migration'
+      store.add(base, backupPrefix + Date.now() + ':' + reason + ':' + base.revision + ':' + crypto.randomUUID())
+    }
+    sync = {confirmedRevision:null, confirmedSha:null, ...metadata.result,
+      gardenId:snapshot.gardenId, pendingRevision:snapshot.revision}
     store.put(snapshot, key)
+    store.put(sync, syncKey)
   }
   storageChanged()
 }

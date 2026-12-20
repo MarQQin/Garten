@@ -1,0 +1,141 @@
+const ids=['crown-l','crown-r','upper-l','upper-r','shoot-l','shoot-r',
+ 'inner-r','inner-l','west','east','middle','east-low','west-low','west-tip',
+ 'front-r','front-l','east-tip','lower-r','lower-l','base']
+const green=['#508239','#719936','#8eb63d','#407742','#a3c64a']
+const initialLeaves=[
+ [350,158,103,66,-73,-1,2],[351,158,105,68,-57,1,4],
+ [360,204,151,87,-35,-1,1],[410,173,124,73,-26,1,2],
+ [262,260,112,70,-55,-1,2],[458,229,120,72,-58,1,1],
+ [368,234,118,88,-8,1,3],[315,251,150,91,-17,-1,0],
+ [265,283,142,87,3,-1,1],[460,239,153,95,1,1,2],
+ [367,303,122,78,-55,-1,2],[434,302,126,80,2,1,0],
+ [303,360,141,82,-15,-1,3],[220,337,108,71,32,-1,2],
+ [357,362,138,92,-26,1,1],[355,360,130,80,-7,-1,2],
+ [432,361,127,79,-17,1,3],[360,405,136,91,6,1,0],
+ [357,425,135,86,8,-1,1],[354,405,93,77,51,-1,2]
+].map(([x,y,l,w,a,side,c],i)=>({id:ids[i],x,y,l,w,a,side,color:green[c]}))
+
+const schemaVersion = 3
+const sceneObjects = [
+  {id:'topf',x:370,y:492}, {id:'kanne',x:919,y:591}, {id:'schere',x:815,y:761}
+]
+class GardenError extends Error {}
+function valid(condition, message = 'Ungültiger Spielstand.') {
+  if (!condition) throw new GardenError(message)
+}
+function fields(value, names) {
+  valid(value && typeof value === 'object' && !Array.isArray(value))
+  const keys = names.split(' ')
+  valid(Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value,k)))
+}
+function count(n) {
+  return Number.isSafeInteger(n) && n >= 0 && n < 8640000000000000
+}
+function geometry(x,y) {
+  valid([x,y].every(n => Number.isFinite(n) && Math.abs(n) < 1e7))
+}
+function blade(side, length, width, angle, color) {
+  valid([-1,1].includes(side) && [length,width].every(n => Number.isFinite(n) && n>0 && n<=500))
+  valid(Number.isFinite(angle) && Math.abs(angle)<=360 && typeof color==='string' && /^#[0-9a-f]{6}$/i.test(color))
+}
+function validateGarden(state, target) {
+  fields(state,'schemaVersion gardenId instance revision createdAt updated appVersion bioTime lastSeen lastShoot plants moisture objects settings')
+  valid(state.schemaVersion === schemaVersion && state.instance === target)
+  valid(typeof state.gardenId === 'string' && /^[a-z0-9_-]{1,128}$/i.test(state.gardenId))
+  valid(typeof state.appVersion === 'string' && /^\d+\.\d+\.\d+$/.test(state.appVersion))
+  valid([state.revision,state.createdAt,state.updated,state.bioTime,state.lastSeen,state.lastShoot].every(count))
+  valid(Array.isArray(state.moisture) && state.moisture.length===17 &&
+    state.moisture.every(n => Number.isFinite(n) && n>=0 && n<=1))
+  fields(state.settings,'sound')
+  valid(typeof state.settings.sound === 'boolean')
+  valid(Array.isArray(state.objects) && state.objects.length === sceneObjects.length)
+  for (const item of sceneObjects) {
+    const saved = state.objects.find(o => o?.id===item.id)
+    fields(saved,'id x y')
+    valid(saved.x===item.x && saved.y===item.y)
+  }
+  valid(Array.isArray(state.plants) && state.plants.length===1)
+  const plant = state.plants[0]
+  fields(plant,'id species x y plantedAt leaves cuts shoots')
+  valid(plant.id==='b1' && plant.species==='basilikum' && plant.x===366 && plant.y===491)
+  valid(count(plant.plantedAt) && plant.plantedAt<=state.bioTime)
+  valid(Array.isArray(plant.leaves) && plant.leaves.length===ids.length)
+  const known = new Map()
+  for (const leaf of plant.leaves) {
+    fields(leaf,'id x y side l w a color')
+    valid(ids.includes(leaf.id) && !known.has(leaf.id))
+    geometry(leaf.x,leaf.y)
+    blade(leaf.side,leaf.l,leaf.w,leaf.a,leaf.color)
+    known.set(leaf.id,plant.id)
+  }
+  valid(Array.isArray(plant.cuts) && new Set(plant.cuts).size===plant.cuts.length &&
+    Array.isArray(plant.shoots) && plant.shoots.length===plant.cuts.length)
+  let previous = 0
+  for (const [i,shoot] of plant.shoots.entries()) {
+    fields(shoot,'id source parent x y dx dy born duration pair')
+    valid(typeof shoot.id==='string' && /^trieb-[1-9]\d*$/.test(shoot.id))
+    const number = Number(shoot.id.slice(6))
+    valid(number>previous && number<=state.lastShoot)
+    previous = number
+    valid(shoot.source===plant.cuts[i] && known.has(shoot.source) && known.get(shoot.source)===shoot.parent)
+    geometry(shoot.x,shoot.y)
+    geometry(shoot.dx,shoot.dy)
+    valid(count(shoot.duration) && shoot.duration>0 && count(shoot.born) && shoot.born<=state.bioTime)
+    valid(Array.isArray(shoot.pair) && shoot.pair.length===2)
+    for (const [j,part] of shoot.pair.entries()) {
+      fields(part,'id side length width angle color')
+      valid(part.side===(j ? 1 : -1) && part.id===shoot.id+(j ? '-r' : '-l'))
+      blade(part.side,part.length,part.width,part.angle,part.color)
+      known.set(part.id,shoot.id)
+    }
+  }
+  return state
+}
+
+function createGarden(instance,sound) {
+  const now = Date.now()
+  return {
+    schemaVersion, instance, gardenId:crypto.randomUUID(), revision:0,
+    createdAt:now, updated:now, appVersion:version, bioTime:0, lastSeen:now, lastShoot:0,
+    plants:[{id:'b1',species:'basilikum',x:366,y:491,plantedAt:0,
+      leaves:structuredClone(initialLeaves),cuts:[],shoots:[]}],
+    moisture:Array(17).fill(0), objects:structuredClone(sceneObjects), settings:{sound}
+  }
+}
+
+function loadGarden(raw,target,sound) {
+  if (raw?.schemaVersion > schemaVersion) throw new GardenError('Neueres Datenformat. Nur Lesen und Export möglich.')
+  valid([1,2,3].includes(raw?.schemaVersion))
+  valid(raw.instance===target || (raw.schemaVersion<3 && raw.instance===undefined && target==='dev'),
+    'Die Datei gehört nicht zur ausgewählten Instanz.')
+  const state = structuredClone(raw)
+  valid(Array.isArray(state.plants) && state.plants.length===1 && state.plants[0]?.id==='b1')
+  const plant = state.plants[0]
+  if (state.schemaVersion===1) {
+    const base = new Map(initialLeaves.map(b=>[b.id,b]))
+    Object.assign(state,{schemaVersion:2,bioTime:0,lastShoot:0,lastSeen:Date.now()})
+    if (plant.cuts===undefined) plant.cuts=[]
+    valid(Array.isArray(plant.cuts))
+    plant.shoots=plant.cuts.map(id=>{
+      valid(base.has(id))
+      return newShoot(state,base.get(id))
+    })
+  }
+  if (state.schemaVersion===2) {
+    if (state.instance===undefined) {
+      state.instance=target
+      state.gardenId=crypto.randomUUID()
+    }
+    // Das alte Format kennt nur den Zeitpunkt der letzten Änderung.
+    Object.assign(state,{schemaVersion:3,createdAt:state.updated || state.lastSeen,
+      appVersion:version,objects:structuredClone(sceneObjects),settings:{sound}})
+    Object.assign(plant,{plantedAt:0,leaves:structuredClone(initialLeaves)})
+  }
+  return validateGarden(state,target)
+}
+
+function stamp(state) {
+  state.updated=Date.now()
+  state.appVersion=version
+  state.revision++
+}

@@ -41,6 +41,13 @@
 .checkRow{margin:16px 0}
 #settings footer{padding-top:12px;border-top:1px solid #ddcda9}
 #settings footer.error,#settings #prefsError{color:#9d2e19}
+#transfer{padding:14px 0;border-top:1px solid #ddcda9}
+.backupButtons{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px}
+#copies,#preview{padding:12px;margin-top:10px;background:#f6ecd5;border-radius:12px;overflow-wrap:anywhere}
+#copies span{margin-right:auto;font-size:14px}
+#settings #transferInfo:not(:empty),#settings #preview p{margin:10px 0}
+#settings #transferInfo.error{color:#9d2e19}
+#settings #acceptImport{background:#345f50;color:#fff8e9}
 @media(max-width:630px){
   .panels{grid-template-columns:1fr}
   #settings .inside{padding:8px 14px 16px}
