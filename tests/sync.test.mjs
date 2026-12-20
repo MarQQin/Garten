@@ -22,7 +22,7 @@ test('Erstanlage, verlorene Antwort und spätere Gesten',()=>{
   assert.equal(api.syncDecision(null,null,remote),'load')
   assert.equal(api.syncDecision(state,meta,null),'create')
   meta.flight=structuredClone(state)
-  state.moisture[0]=0.55
+  state.pots[0].moisture[0]=0.55
   api.stamp(state)
   meta.pendingRevision=2
   assert.equal(api.syncDecision(state,meta,remote),'confirm')
@@ -40,7 +40,7 @@ test('Nur validierte dev.json lesen, UTF-8 und SHA korrekt übertragen',async()=
   const file={content:api.encodeGarden(state),encoding:'base64',sha:remote.sha,path:'dev.json',type:'file'}
   assert.equal(JSON.stringify(api.readSyncFile(file).state),JSON.stringify(state))
   for (const change of [{path:'prod.json'},{content:'!'},{sha:''},
-    {content:api.encodeGarden({...state,instance:'test'})},{content:api.encodeGarden({...state,schemaVersion:4})}]) {
+    {content:api.encodeGarden({...state,instance:'test'})},{content:api.encodeGarden({...state,schemaVersion:5})}]) {
     assert.throws(()=>api.readSyncFile({...file,...change}))
   }
   let request

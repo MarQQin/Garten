@@ -31,6 +31,7 @@ export async function launch(t) {
   return {
     restartBrowser,
     visit:origin=>session.visit(origin),
+    touch:(type,x,y)=>session.touch(type,x,y),
     evaluate:expression=>session.evaluate(expression)
   }
 }
@@ -100,7 +101,15 @@ async function start(profile,setStop) {
       typeof syncStarted!=='undefined' && syncStarted && !syncBusy && ready && !localState.pending &&
       !!$('syncReport').textContent`),'App-Start')
   }
-  return {evaluate,visit}
+  async function touch(type,x,y) {
+    if (type==='Start') await call('Emulation.setTouchEmulationEnabled',{enabled:true})
+    const points=x===undefined ? [] : [await evaluate(`(()=>{
+      const p=new DOMPoint(${x},${y}).matrixTransform($('scene').getScreenCTM())
+      return {x:p.x,y:p.y}
+    })()`)]
+    await call('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:points})
+  }
+  return {evaluate,visit,touch}
 }
 
 // Nur die in den Speicher geladene Testkopie erhält eine andere Adresse.

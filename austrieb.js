@@ -6,6 +6,63 @@ function advanceClock(state, now = Date.now()) {
   state.lastSeen = Math.max(state.lastSeen, now)
 }
 
+// Die individuelle Form und das Spieltempo stehen schon bei der Aussaat fest.
+function sow(state,x,y) {
+  if (state.plants.length!==1) return
+  const pot=state.pots[1]
+  const shapes=[
+    [-50,-87,36,'#73a946',0,20], [49,-109,42,'#8db644',3,30],
+    [-82,-183,57,'#4d9351',65,65], [68,-211,68,'#599e50',110,70],
+    [-13,-288,65,'#79ac43',180,90]
+  ]
+  state.plants.push({
+    id:crypto.randomUUID(),species:'kapuzinerkresse',potId:pot.id,
+    x:pot.x+Math.max(-40,Math.min(40,x-pot.x)), y:pot.y+Math.max(-14,Math.min(14,y-pot.y)),
+    plantedAt:state.bioTime,coveredAt:null,wateredAt:null,germination:8*60000,
+    leaves:shapes.map(([dx,dy,r,color,start,minutes],i)=>({
+      id:'schild-'+i,dx:dx+Math.random()*12-6,dy:dy+Math.random()*12-6,
+      radius:r*(.93+Math.random()*.14),angle:Math.random()*42-21,color,
+      delay:start*60000,duration:minutes*60000
+    }))
+  })
+}
+
+function seedStage(plant,time) {
+  if (!plant) return 'empty'
+  if (plant.coveredAt===null) return 'seed'
+  if (plant.wateredAt===null) return 'covered'
+  return time-plant.wateredAt<plant.germination ? 'watered' : 'sprout'
+}
+
+function waterPot(state,index,cell,amount) {
+  const pot=state.pots[index]
+  pot.moisture[cell]=Math.min(1,pot.moisture[cell]+amount)
+  const plant=state.plants.find(p=>p.potId===pot.id)
+  if (plant?.species==='kapuzinerkresse' && plant.coveredAt!==null && plant.wateredAt===null) {
+    advanceClock(state)
+    plant.wateredAt=state.bioTime
+    return true
+  }
+  return false
+}
+
+function growingLeaves(plant,time) {
+  if (seedStage(plant,time)!=='sprout') return []
+  const age=time-plant.wateredAt-plant.germination
+  return plant.leaves.filter(leaf=>age>=leaf.delay).map(leaf=>{
+    const progress=Math.min(1,(age-leaf.delay)/leaf.duration)
+    const reach=.32+.68*Math.sqrt(progress)
+    return {...leaf,progress,dx:leaf.dx*reach,dy:leaf.dy*reach,radius:leaf.radius*(.28+.72*Math.sqrt(progress))}
+  })
+}
+
+function growthMilestone(state) {
+  const plant=state.plants[1]
+  const leaves=growingLeaves(plant,state.bioTime)
+  return state.plants[0].shoots.filter(s=>state.bioTime>=s.born+s.duration).length+
+    leaves.length+leaves.filter(l=>l.progress===1).length
+}
+
 function newShoot(state, source) {
   const id = 'trieb-' + (++state.lastShoot)
   const length = 69 + Math.random() * 17

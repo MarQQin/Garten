@@ -50,11 +50,12 @@ function showPreview(raw,label) {
   const revision = Math.max(base?.revision ?? 0,state.revision) + 1
   const plant = state.plants[0]
   const copy = base && state.gardenId !== base.gardenId
-  previewState = {state,base}
+  previewState = {state,base,raw}
   $('previewTitle').textContent = label + ' · ' + instanceId + ' · Revision ' + state.revision
   $('previewDetails').textContent = timeLabel(state.updated) + ' · Schema ' + raw.schemaVersion +
     (raw.schemaVersion < schemaVersion ? ' → ' + schemaVersion : '') + ' · ' +
-    'Schnitte: ' + plant.cuts.length + ' · Triebe: ' + plant.shoots.length
+    'Schnitte: ' + plant.cuts.length + ' · Triebe: ' + plant.shoots.length +
+    (state.plants[1] ? ' · mit Kapuzinerkresse' : ' · zweiter Topf leer')
   $('previewEffect').textContent = (copy ? 'Andere Garten-ID. Der Inhalt wird in deinen Garten kopiert. ' : '') +
     (base ? 'Revision ' + base.revision + ' bleibt als lokale Kopie erhalten. ' : '') +
     'Nach Übernahme gilt Revision ' + revision + '.'
@@ -95,7 +96,7 @@ $('chooseFile').onchange = async event => {
 $('cancelImport').onclick = clearPreview
 $('acceptImport').onclick = () => {
   if (!previewState || !transferEnabled() || localState.saved !== previewState.base) return
-  const {base,state} = previewState
+  const {base,state,raw} = previewState
   const next = structuredClone(state)
   if (base) {
     next.gardenId = base.gardenId
@@ -120,7 +121,7 @@ $('acceptImport').onclick = () => {
       drawGarden()
       renderCheck()
       transferInfo('Revision ' + next.revision + ' lokal übernommen.')
-    })
+    },null,raw)
   } catch (error) {
     rejected(error instanceof GardenError ? error.message : '')
   }

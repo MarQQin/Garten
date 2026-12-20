@@ -2,8 +2,8 @@
 <html lang="de">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Garten · Basilikum</title>
-<meta name="app-version" content="1.0.0">
+<title>Garten · Basilikum und Kapuzinerkresse</title>
+<meta name="app-version" content="1.1.0">
 <meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
@@ -16,7 +16,10 @@ body>button{position:fixed;top:18px;left:18px;border:1px solid #74563155;backgro
 button svg{width:25px;height:25px;margin:auto}
 output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 
-#shears{cursor:grab}
+#shears,#packet{cursor:grab}
+#packet:active{cursor:grabbing}
+#sowingArea{cursor:pointer}
+#seedHint{pointer-events:none}
 #undo{left:134px;font-size:30px}
 #plant .selected{filter:drop-shadow(0 0 5px #ffed88);translate:0 -5px}
 #plant .selected path:first-child{stroke:#fff2a3;stroke-width:5}
@@ -30,6 +33,23 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <filter id="soft"><feGaussianBlur stdDeviation="8"/></filter>
 <clipPath id="window"><path d="M710 530V258a253 253 0 0 1 506 0V530Z"/></clipPath>
 <clipPath id="bed"><ellipse cx="370" cy="492" rx="166" ry="39"/></clipPath>
+<clipPath id="seedBed"><ellipse rx="130" ry="38"/></clipPath>
+<linearGradient id="ochre"><stop stop-color="#ae592f"/><stop offset=".23" stop-color="#ffbe71"/><stop offset=".58" stop-color="#efa059"/><stop offset=".91" stop-color="#b66036"/><stop offset="1" stop-color="#cd7944"/></linearGradient>
+<linearGradient id="paperBag" x2=".8" y2="1"><stop stop-color="#ffefbc"/><stop offset=".6" stop-color="#fff5d4"/><stop offset="1" stop-color="#edc58f"/></linearGradient>
+<g id="grainSeed" stroke="#663c22" stroke-width="2.6">
+ <path fill="#d8a35b" d="M-15 0Q-18-12-5-14Q6-20 13-8Q22-1 11 11Q3 17-7 12Q-17 10-15 0Z"/>
+ <path fill="none" stroke="#995727" d="M-6-12Q-10-3-4 11M4-14Q0-3 6 11M11-9Q8-1 13 5"/>
+ <path fill="none" stroke="#ffe39a" d="M-12-4Q-13-9-10-10M-3-7L-2-3M6-9L5-6"/>
+</g>
+<g id="shieldLeaf" stroke-linejoin="round">
+ <path d="M-48-2Q-52-19-36-27Q-29-42-12-39Q4-48 16-37Q34-38 39-25Q54-12 48 2Q50 17 35 23Q28 38 11 34Q0 42-14 33Q-30 36-36 23Q-52 17-48-2Z" stroke="#335933" stroke-width="2.6"/>
+ <path d="M-45-11Q-22-50 26-33Q-8-25-12-4Z" fill="#e1f689" opacity=".26"/>
+ <path d="M-35 21Q10 30 46-6Q49 18 34 20Q26 36 10 32Q1 39-14 31Q-23 32-35 21" fill="#144834" opacity=".18"/>
+ <path d="M0 2Q-18-6-45-5M0 2Q-11-9-31-29M0 2L-6-36M0 2Q6-17 22-32M0 2Q19-10 43-15M0 2L42 12M0 2Q14 16 19 31M0 2L-10 31M0 2Q-23 8-37 19" fill="none" stroke="#e6ed9d" stroke-width="1.55"/>
+ <path d="M-24-3L-35-14M-16-14L-22-26M-3-18L-14-28M12-20L25-23M25-9L35-5M21 7L33 18M13 19L27 24M-6 19L-18 26M-26 12L-39 8" fill="none" stroke="#e7f5ac" opacity=".68"/>
+ <path d="M-34-23Q-27-36-15-35" stroke="#e7f5ac" opacity=".64" stroke-width="2.5" fill="none"/>
+ <ellipse cy="2" rx="5" ry="4" fill="#e8ee9a"/>
+</g>
 </defs>
 <path fill="url(#wall)" d="M-2000 -1500H3200V560H-2000Z"/>
 <path fill="#aa795a" opacity=".19" filter="url(#soft)" d="M-600 -600H640L-150 550H-600Z"/>
@@ -53,7 +73,9 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <path fill="#dcba92" d="M-100 558H1300V579L-100 598Z M0 850L1210 758V1300H0Z"/>
 <path fill="none" stroke="#bd9874" stroke-width="3" d="M-400 882L644 810l14-7 24 4 1000-83M683 807L564 558M88 558L-258 926"/>
 <g id="flecks"></g>
-<g filter="url(#soft)" fill="#73452b" opacity=".34"><ellipse cx="478" cy="712" rx="240" ry="42"/><ellipse id="shadow" cx="963" cy="686" rx="195" ry="32"/></g>
+<ellipse id="shadow" cx="1053" cy="702" rx="154" ry="27" filter="url(#soft)" fill="#73452b" opacity=".34"/>
+<g id="basilPot" transform="translate(-90 0)">
+<ellipse cx="444" cy="712" rx="220" ry="42" filter="url(#soft)" fill="#73452b" opacity=".34"/>
 <g stroke="#743c29" stroke-width="4">
 <path fill="url(#clay)" d="M202 522L236 702C242 757 498 757 504 702L538 522Z"/>
 <path fill="#703223" opacity=".43" stroke="none" d="M207 549Q330 617 530 565L536 529H203Z"/>
@@ -68,10 +90,58 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <path fill="#d09c5f" d="M-8 10V-87H8V10"/>
 <path fill="#ffe0a2" d="M-74-108L69-111L75-64L-72-60Z"/>
 <text y="-76" fill="#573c27" stroke="none" font-family="Georgia,serif" font-style="italic" font-size="28" text-anchor="middle">Basilikum</text></g>
+</g>
+<g id="nursery" transform="translate(659 518)">
+ <ellipse cx="48" cy="175" rx="167" ry="34" filter="url(#soft)" fill="#73452b" opacity=".35"/>
+ <g stroke="#763e29" stroke-width="4">
+  <path fill="url(#ochre)" d="M-137 26L-111 159C-104 207 104 207 111 159L137 26Z"/>
+  <path fill="#864825" opacity=".56" stroke="none" d="M-134 46C-124 113 120 114 133 49L137 21H-137Z"/>
+  <path fill="url(#ochre)" d="M-151-4L-147 39C-141 98 140 102 147 39L151-4Z"/>
+  <ellipse cy="-4" rx="151" ry="47" fill="#ffc886"/>
+  <ellipse cy="-4" rx="130" ry="38" fill="#673722"/>
+ </g>
+ <path d="M-143 17Q-119 51-12 52M-119 86L-106 148M-95 162Q-68 180-18 180" stroke="#ffe8ae" opacity=".78" fill="none" stroke-width="4"/>
+ <path d="M-120 103C-77 143 78 141 120 103L116 126C73 166-78 165-116 126Z" fill="#367568" stroke="#754430" stroke-width="2.5"/>
+ <g id="potPattern" fill="#ffe7a2"/>
+ <g clip-path="url(#seedBed)">
+  <ellipse cy="11" rx="145" ry="41" fill="#90542f"/>
+  <g id="seedWet"/><g id="seedCrumbs"/>
+ </g>
+ <g id="seedling"/>
+ <g id="seedLabel" display="none" transform="translate(0 123)">
+  <path d="M-105-27Q0-13 105-27L101 22Q0 36-101 22Z" fill="#ffedbd" stroke="#864826" stroke-width="3"/>
+  <text y="11" text-anchor="middle" fill="#573c27" font-family="Georgia,serif" font-style="italic" font-size="24">Kapuzinerkresse</text>
+ </g>
+</g>
 </svg>
 <canvas id="water"></canvas>
 <svg id="tools" viewBox="0 0 1200 850" stroke-linejoin="round" stroke-linecap="round">
-<g id="can" transform="translate(919 591)" stroke="#264e45" stroke-width="4">
+<ellipse id="sowingArea" cx="659" cy="518" rx="154" ry="65" fill="transparent"/>
+<g id="seedHint" display="none">
+ <path fill="#fff0c8" stroke="#8c613c" stroke-width="2.5" d="M-151-51Q-151-66-136-66H136Q151-66 151-51V-28Q151-14 136-14H10L0 0L-10-14H-136Q-151-14-151-28Z"/>
+ <text id="hintText" y="-32" text-anchor="middle" fill="#613d25" font-family="Georgia,serif" font-size="24"/>
+</g>
+<g id="packet" transform="translate(520 718) rotate(-10)" stroke="#734526" stroke-width="3.5">
+ <path fill="#855730" opacity=".3" filter="url(#soft)" stroke="none" d="M-74-80H103V111H-74Z"/>
+ <path fill="url(#paperBag)" d="M-88-96L84-98L87 95L-86 98Z"/>
+ <path fill="#407464" d="M-88-96L84-98L84-77L-88-75Z"/>
+ <path d="M-79-85H78M-77 84H80" fill="none" stroke="#ffda86" stroke-width="3" stroke-dasharray="5 6"/>
+ <path d="M-78-65V75H77V-66" fill="none" stroke="#ca8f4c" stroke-width="1.7"/>
+ <g transform="translate(0 -11)">
+  <path fill="none" stroke="#487039" stroke-width="5" d="M-29 47Q1 14 17-20M5 48Q-6-8-33-3M-1 31Q25-6 41 16"/>
+  <use href="#shieldLeaf" fill="#74a549" transform="translate(-40 -3) rotate(-24) scale(.66)"/>
+  <use href="#shieldLeaf" fill="#51894d" transform="translate(35 22) rotate(17) scale(.65)"/>
+  <g transform="translate(10 -17) rotate(16)" fill="#ff7e27" stroke="#a13f1e" stroke-width="2.5">
+   <path d="M0 4C-38-6-45-38-22-41Q-2-47 1-18Q8-49 33-38Q53-18 6 5Z"/>
+   <path d="M1 1C-20-24-53-18-44 9Q-42 30-16 18Q-23 45 0 44Q26 47 18 18Q54 28 45-3Q35-24 1 1Z" fill="#f45726"/>
+   <path fill="#ffc339" stroke="none" d="M-22-32L-4-11L0-1L23-31L9-3L25 4L10 6L4 25L-3 13L-22 9L-10 0Z"/>
+   <path d="M-15-19L0 5L15-19M-10 6L1 4L12 7" fill="none"/>
+   <circle cy="4" r="5" fill="#fff0a4"/>
+  </g>
+ </g>
+ <text y="64" text-anchor="middle" fill="#593824" stroke="none" font-family="Georgia,serif" font-weight="bold" font-size="19" textLength="145" lengthAdjust="spacingAndGlyphs">Kapuzinerkresse</text>
+</g>
+<g id="can" transform="translate(1025 620) scale(.75)" stroke="#264e45" stroke-width="4">
 <rect x="-145" y="-218" width="340" height="327" fill="transparent" stroke="none"/>
 <path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke-width="27"/>
 <path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke="#71a389" stroke-width="19"/>
@@ -86,7 +156,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <path fill="none" d="M-119-47C-96-10 99-10 119-47M-124 62C-102 101 103 101 124 62"/>
 <path stroke="#c7dfb6" stroke-width="4" fill="none" d="M-109-31Q-80-15-22-15M-111 75Q-71 95 0 94M-91-6L-92 56"/>
 </g>
-<g id="shears" transform="translate(815 761)" stroke="#593c2d" stroke-width="4">
+<g id="shears" transform="translate(914 774)" stroke="#593c2d" stroke-width="4">
 <rect x="-143" y="-60" width="286" height="120" fill="transparent" stroke="none"/>
 <g id="blades">
 <path fill="#b6bdb1" d="M-133-26Q-92 5 0 9L75 40L82 25L4-8Z"/>
@@ -209,6 +279,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <script src="austrieb.js"></script>
 <script src="datenformat.js"></script>
 <script src="github-sync.js"></script>
+<script src="aussaat.js"></script>
 <script src="garten.js"></script>
 <script src="einstellungen.js"></script>
 <script src="sicherung.js"></script>

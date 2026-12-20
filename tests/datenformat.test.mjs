@@ -19,7 +19,7 @@ test('Schema 1 bleibt unverändert und liefert ein dauerhaftes Blattpaar', () =>
   const before=structuredClone(source)
   const garden=api.loadGarden(source,'dev',false)
   assert.deepEqual(source,before)
-  assert.equal(garden.schemaVersion,3)
+  assert.equal(garden.schemaVersion,4)
   assert.equal(garden.plants[0].shoots[0].source,'upper-l')
   const json=JSON.stringify(garden)
   assert.equal(JSON.stringify(api.loadGarden(JSON.parse(json),'dev',true)),json)
@@ -57,7 +57,7 @@ test('Fremde, neuere und beschädigte Daten werden abgewiesen', () => {
   const garden=api.loadGarden(old(),'dev',true)
   assert.throws(()=>api.loadGarden(garden,'prod',true))
   for(const modify of [
-    s=>s.schemaVersion++, s=>s.moisture[3]=2, s=>s.revision=-2,
+    s=>s.schemaVersion++, s=>s.pots[0].moisture[3]=2, s=>s.revision=-2,
     s=>s.plants[0].shoots[0].parent='falsch', s=>s.plants[0].leaves[1].color='url(test)',
     s=>s.plants[0].shoots[0].pair.pop(), s=>s.settings.extra=true,
     s=>s.plants[0].leaves[1].id=s.plants[0].leaves[0].id
@@ -65,5 +65,52 @@ test('Fremde, neuere und beschädigte Daten werden abgewiesen', () => {
     const copy=structuredClone(garden)
     modify(copy)
     assert.throws(()=>api.loadGarden(copy,'dev',false))
+  }
+})
+
+test('Aussaat, Abwesenheit, Giessen und erneutes Laden lassen beide Töpfe unabhängig',()=>{
+  const g=api.createGarden('test',true)
+  api.sow(g,659,518)
+  api.sow(g,680,520)
+  const plant=g.plants[1]
+  assert.equal(g.plants.length,2)
+  const form=structuredClone(plant.leaves)
+  api.waterPot(g,1,8,.4)
+  api.advanceClock(g,g.lastSeen+900000)
+  assert.equal(api.seedStage(plant,g.bioTime),'seed')
+  plant.coveredAt=g.bioTime
+  api.waterPot(g,0,6,.7)
+  assert.equal(api.seedStage(plant,g.bioTime),'covered')
+  assert.equal(api.waterPot(g,1,8,.3),true)
+  const start=plant.wateredAt
+  api.advanceClock(g,g.lastSeen+8*60000-1)
+  assert.equal(api.growingLeaves(plant,g.bioTime).length,0)
+  api.waterPot(g,1,8,.5)
+  assert.equal(plant.wateredAt,start)
+  api.advanceClock(g,g.lastSeen+1)
+  assert.equal(api.growingLeaves(plant,g.bioTime).length,1)
+  api.advanceClock(g,g.lastSeen-60000)
+  const restored=api.loadGarden(JSON.parse(JSON.stringify(g)),'test',true)
+  assert.equal(restored.bioTime,start+8*60000)
+  assert.equal(restored.pots[0].moisture[6],.7)
+  assert.equal(restored.pots[0].moisture[8],0)
+  assert.equal(restored.pots[1].moisture[8],1)
+  assert.deepEqual(structuredClone(restored.plants[1].leaves),form)
+  api.advanceClock(restored,restored.lastSeen+86400000)
+  assert.equal(api.growingLeaves(restored.plants[1],restored.bioTime).filter(l=>l.progress===1).length,5)
+})
+
+test('Ungültige Zuordnungen und unplausible Aussaatzeiten werden abgewiesen',()=>{
+  const garden=api.createGarden('test',true)
+  api.sow(garden,659,518)
+  for(const change of [
+    s=>s.pots[1].moisture.pop(),s=>s.pots[1].id=s.pots[0].id,
+    s=>s.plants[1].potId=s.pots[0].id,s=>s.plants[1].id='b1',
+    s=>s.plants[1].wateredAt=0,s=>s.plants[1].coveredAt=s.bioTime+1,
+    s=>s.plants[1].leaves[1].color='url(test)',s=>s.plants[1].leaves[2].dx=NaN
+  ]){
+    const copy=structuredClone(garden)
+    change(copy)
+    assert.throws(()=>api.loadGarden(copy,'test',true))
   }
 })

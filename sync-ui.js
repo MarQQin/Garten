@@ -119,7 +119,7 @@ async function confirmRemote(remote) {
 }
 
 function restoreRemote(remote) {
-  if (!transferEnabled() || drag || cutting) throw new SyncError('Bitte die lokale Speicherung abwarten.')
+  if (!transferEnabled() || drag || cutting || sowing) throw new SyncError('Bitte die lokale Speicherung abwarten.')
   if (localState.sync?.confirmedSha && localState.saved?.gardenId !== remote.state.gardenId) {
     throw new SyncError('Abweichende Garten-ID. Keine Übernahme.')
   }
@@ -137,7 +137,9 @@ function restoreRemote(remote) {
       reject(new SyncError('Übernahme abgebrochen. Lokalen Stand prüfen.'))
     }
     try {
-      writeInstance(db,remote.state,failedRestore,snapshot => {
+      const next=loadGarden(remote.state,instanceId,sound)
+      if (remote.state.schemaVersion<schemaVersion) stamp(next)
+      writeInstance(db,next,failedRestore,snapshot => {
         localState.restoring = false
         garden = structuredClone(snapshot)
         advanceClock(garden)
@@ -167,7 +169,7 @@ async function syncLocked(mode) {
     throw error
   }
   showRemote(remote)
-  if (!transferEnabled() || drag || cutting) throw new SyncError('Lokaler Spielstand wird bearbeitet.',true)
+  if (!transferEnabled() || drag || cutting || sowing) throw new SyncError('Lokaler Spielstand wird bearbeitet.',true)
   const {saved,sync} = localState
   const action = syncDecision(saved,sync,remote)
   if (mode === 'load' && remote && before?.sha === remote.sha) return restoreRemote(remote)
@@ -289,7 +291,7 @@ if (syncEnabled) {
     : 'Nur einen eigenen Fine-grained Token für Garten-data verwenden. Er bleibt im Browser. Skripte auf diesem lokalen Ursprung können ihn lesen.'
   $('prepareGift').onclick = () => {
     if (!giftBuild || !syncConfigured || remoteFile !== null || localState.saved || localState.sync ||
-        !transferEnabled() || syncBusy || !navigator.onLine || drag || cutting) return
+        !transferEnabled() || syncBusy || !navigator.onLine || drag || cutting || sowing) return
     // Nur lokal speichern. Erst „prod.json anlegen“ prüft erneut und fragt vor dem Upload nach.
     save()
   }

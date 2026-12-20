@@ -182,10 +182,23 @@ seit der Sicherung gelten dieselben Wachstumsregeln wie beim Neustart.
 
 Unter **Sicherungskopien** lässt sich der Stand vor einem Import oder einer
 Migration exportieren oder über **Vorschau** als neue Revision wiederherstellen.
-Der Wechsel von Schema 1 über 2 auf 3 erhält Schnitte und vorhandene Triebe.
+Der Wechsel von Schema 1 über 2 und 3 auf 4 erhält Schnitte und vorhandene Triebe.
 Für Schnitte aus Schema 1 fehlen die Triebformen. Diese werden einmal erzeugt.
 Als Erstellzeit dient bei alten Formaten der letzte bekannte Änderungszeitpunkt.
 Neuere, unbekannte Formate bleiben unverändert und können exportiert werden.
+
+Version 1.1.0 führt mit Schema 4 zwei Töpfe mit eigener Position und
+Bodenfeuchtigkeit ein. Aus Schema 3 kommt die gesamte bisherige Feuchtigkeit
+zum Basilikum. Der zweite Topf startet leer und trocken. Beim Laden einer
+GitHub-Datei im Schema 3 bleibt die alte SHA als Schreibbedingung erhalten.
+Die migrierte Revision wird separat zur Sicherung vorgemerkt. Ältere Apps
+mit Schema 3 können den neuen Stand nicht laden. Vor einem Gerätewechsel
+die App aktualisieren und offene Sicherungen prüfen.
+
+Das Samentütchen auf die Erde im zweiten Topf ziehen oder nacheinander
+Tütchen und Erde antippen. Über den Samen streichen und danach angiessen.
+Jeder Schritt wird einzeln gespeichert. Die Kapuzinerkresse keimt nach
+acht Minuten Spielzeit. Erneutes Giessen lässt die Keimuhr unverändert.
 
 Die Schlüssel im IndexedDB-Store `garten-demo/states` sind nach Instanz getrennt.
 Spielstand, Synchronisationsvermerk und gegebenenfalls Originalkopie werden in

@@ -39,7 +39,7 @@ function readInstance(db, onLoad, onError) {
   }
 }
 
-function writeInstance(db, state, onError, onRestore = null, fromGitHub = null) {
+function writeInstance(db, state, onError, onRestore = null, fromGitHub = null, original = fromGitHub?.state) {
   const snapshot = structuredClone(validateGarden(state, instanceId))
   const tx = db.transaction('states', 'readwrite', {durability:'strict'})
   const store = tx.objectStore('states')
@@ -76,6 +76,9 @@ function writeInstance(db, state, onError, onRestore = null, fromGitHub = null) 
     if (base && (base.schemaVersion !== schemaVersion || onRestore)) {
       const reason = fromGitHub ? 'GitHub-Übernahme' : onRestore ? 'Import' : 'Migration'
       store.add(base, backupPrefix + Date.now() + ':' + reason + ':' + base.revision + ':' + crypto.randomUUID())
+    }
+    if (original && original.schemaVersion<schemaVersion) {
+      store.add(original,backupPrefix + Date.now() + ':Migration:' + original.revision + ':' + crypto.randomUUID())
     }
     sync = {confirmedRevision:null, confirmedSha:null, ...metadata.result,
       gardenId:snapshot.gardenId, pendingRevision:snapshot.revision}

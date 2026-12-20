@@ -46,7 +46,8 @@ class Remote {
     assert.equal(state.instance,this.channel)
     assert.ok(!JSON.stringify(state).includes('fixture'))
     if (this.fault==='race') {
-      this.commit({...state,moisture:Array(17).fill(0.98)})
+      state.pots[0].moisture.fill(0.98)
+      this.commit(state)
       return res.writeHead(409).end()
     }
     const interrupt=()=>{
@@ -78,7 +79,7 @@ async function setup(t,chrome,channel) {
     read.onsuccess=()=>resolve(read.result)
   })`)
   async function edit(value) {
-    await js(`garden.moisture[0]=${value};save()`)
+    await js(`garden.pots[0].moisture[0]=${value};save()`)
     await until(()=>js('localState.pending===0'),'IndexedDB')
     assert.equal(await js('localState.error'),'')
   }
@@ -104,9 +105,109 @@ async function setup(t,chrome,channel) {
   return {remote,js,restart,idle,sync,configure,saved,meta,copies,edit,create,restore}
 }
 
+function previousFormat(snapshot) {
+  const state=structuredClone(snapshot)
+  const [plant]=state.plants
+  Object.assign(plant,{x:366,y:491})
+  delete plant.potId
+  state.schemaVersion=3
+  state.appVersion='1.0.0'
+  state.objects=[{id:'topf',x:370,y:492},{id:'kanne',x:919,y:591},{id:'schere',x:815,y:761}]
+  state.moisture=state.pots[0].moisture
+  delete state.pots
+  return state
+}
+
 for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchronisation '+channel,{timeout:150000},async t=>{
   const chrome=await launch(t)
   const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome,channel),sub))
+
+  if (channel==='test') {
+    await scenario('Lokale und entfernte Migration von Schema 3 mit Originalkopie und bestätigter SHA',
+      async ({remote,js,edit,idle,restart,saved,meta,copies,sync,configure},sub)=>{
+        await edit(.57)
+        await js("cutting={id:1};highlight(leaves[0]);endCut({type:'pointerup',pointerId:1})")
+        await idle()
+        const old=previousFormat(await saved())
+        remote.commit(old)
+        const sha=remote.current.sha
+        await js(`new Promise(resolve=>{
+          const tx=db.transaction('states','readwrite')
+          tx.objectStore('states').put(${JSON.stringify(old)},key)
+          tx.objectStore('states').put(acknowledged({},localState.saved,{state:localState.saved,sha:'${sha}'}),syncKey)
+          tx.oncomplete=()=>resolve(true)
+        })`)
+        await restart()
+        for (const fresh of [false,true]) {
+          if (fresh) {
+            await chrome.visit(await serve(sub,remote))
+            await js('window.confirm=()=>true;void 0')
+            await sync('load')
+          }
+          const migrated=await saved()
+          assert.equal(migrated.schemaVersion,4)
+          assert.equal(migrated.revision,old.revision+1)
+          assert.equal(migrated.gardenId,old.gardenId)
+          assert.deepEqual(migrated.plants[0].shoots,old.plants[0].shoots)
+          assert.deepEqual(migrated.pots[0].moisture,old.moisture)
+          assert.deepEqual(migrated.pots[1].moisture,Array(17).fill(0))
+          assert.deepEqual(await copies(),[old])
+          assert.equal((await meta()).confirmedSha,sha)
+          assert.equal((await meta()).pendingRevision,migrated.revision)
+          assert.equal(remote.attempts,0)
+        }
+        await configure()
+        await sync('auto')
+        assert.equal(remote.attempts,1)
+        assert.deepEqual(remote.current.state,await saved())
+        assert.equal((await meta()).pendingRevision,null)
+      })
+
+    await scenario('Touch-Aussaat mit Abbruch, Neustart, getrenntem Wasser und Keimung',
+      async ({remote,js,create,idle,saved,restart,sync})=>{
+        await create()
+        const touch=chrome.touch
+        const stage=()=>js('seedStage(garden.plants[1],garden.bioTime)')
+        await touch('Start',520,718)
+        await touch('Move',655,520)
+        await touch('Cancel')
+        assert.equal(await stage(),'empty')
+        assert.equal((await saved()).revision,1)
+        await touch('Start',520,718)
+        await touch('Move',655,520)
+        await touch('End')
+        await idle()
+        assert.equal((await saved()).revision,2)
+        await restart()
+        assert.equal(await stage(),'seed')
+        for (const end of ['Cancel','End']) {
+          await touch('Start',580,520)
+          await touch('Move',725,518)
+          await touch(end)
+          await idle()
+          assert.equal(await stage(),end==='Cancel'?'seed':'covered')
+        }
+        assert.equal((await saved()).revision,3)
+        await touch('Start',1025,620)
+        await touch('Move',875,370)
+        await until(()=>js("garden.plants[1].wateredAt!==null"),'Wasser im zweiten Topf')
+        await touch('End')
+        await idle()
+        const planted=await saved()
+        assert.equal(planted.revision,4)
+        assert.equal(planted.pots[0].moisture[0],.12)
+        assert.equal(planted.pots[0].moisture.reduce((a,b)=>a+b),.12)
+        await sync('auto')
+        assert.deepEqual(remote.current.state,planted)
+        await restart()
+        assert.equal(await stage(),'watered')
+        await js('garden.lastSeen-=8*60000;refreshGrowth()')
+        await idle()
+        assert.equal(await stage(),'sprout')
+        assert.equal(await js("$('seedling').querySelectorAll('use').length"),1)
+        assert.deepEqual((await saved()).plants[1],planted.plants[1])
+      })
+  }
 
   if (channel==='prod') await scenario('Geschenk ohne ersten Guss vorbereiten und im einfachen Modus sichern',
     async ({remote,js,configure,idle,restart,saved,sync,meta,edit})=>{
@@ -120,7 +221,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await idle()
       await sync('auto')
       assert.equal(remote.attempts,0)
-      assert.deepEqual((await saved()).moisture,Array(17).fill(0))
+      assert.deepEqual((await saved()).pots[0].moisture,Array(17).fill(0))
       assert.equal(await js("$('prepareGift').hidden && !$('createRemote').hidden"),true)
       await js("window.confirm=()=>true;$('createRemote').click()")
       await idle()
@@ -170,7 +271,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await sync('save')
       assert.equal(remote.attempts,1)
       assert.deepEqual(remote.history[0],good)
-      assert.equal((await saved()).moisture[0],0.34)
+      assert.equal((await saved()).pots[0].moisture[0],0.34)
       assert.equal((await meta()).confirmedSha,good.sha)
     })
 
@@ -190,7 +291,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await chrome.restartBrowser()
       await restart()
       const pending=await saved()
-      assert.equal(pending.moisture[0],0.55)
+      assert.equal(pending.pots[0].moisture[0],0.55)
       remote.status=0
       remote.fault=''
       await js("dispatchEvent(new Event('online'))")
@@ -262,8 +363,8 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       assert.equal((await meta()).conflictSha,other.sha)
       const pair=await copies()
       assert.equal(pair.length,2)
-      assert.deepEqual(pair.find(c=>c.moisture[0]===0.72),local)
-      assert.deepEqual(pair.find(c=>c.moisture[0]===0.98),other.state)
+      assert.deepEqual(pair.find(c=>c.pots[0].moisture[0]===0.72),local)
+      assert.deepEqual(pair.find(c=>c.pots[0].moisture[0]===0.98),other.state)
       remote.fault=''
       await restart()
       await sync('save')
@@ -272,10 +373,10 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await js('window.confirm=()=>true;void 0')
       await sync('load')
       assert.deepEqual(await saved(),other.state)
-      await restore(pair.find(c=>c.moisture[0]===0.72))
+      await restore(pair.find(c=>c.pots[0].moisture[0]===0.72))
       await sync('save')
       assert.equal(remote.current.state.revision,3)
-      assert.deepEqual(remote.current.state.moisture,local.moisture)
+      assert.deepEqual(remote.current.state.pots[0].moisture,local.pots[0].moisture)
       assert.deepEqual(remote.history[1],other)
       assert.equal((await meta()).pendingRevision,null)
     })
@@ -285,7 +386,9 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await create()
       const original=remote.current
       await edit(0.75)
-      remote.commit({...original.state,revision:2,moisture:Array(17).fill(0.9)})
+      const other=structuredClone(original.state)
+      other.pots[0].moisture.fill(0.9)
+      remote.commit({...other,revision:2})
       await sync('save')
       assert.ok((await meta()).conflictSha)
       // Ein Revert erzeugt einen neuen Commit mit derselben Datei-SHA.
@@ -296,7 +399,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await js('window.confirm=()=>false;void 0')
       await sync('load')
       assert.match(await js("$('syncReport').textContent"),/Konflikt weiterhin offen/)
-      assert.equal((await saved()).moisture[0],0.75)
+      assert.equal((await saved()).pots[0].moisture[0],0.75)
       assert.ok((await meta()).conflictSha)
       await js('window.confirm=()=>true;void 0')
       await sync('load')
@@ -344,7 +447,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       assert.deepEqual(await saved(),old[1].state)
       await restore(JSON.parse(exported))
       assert.equal((await saved()).revision,3)
-      assert.equal((await saved()).moisture[0],0.12)
+      assert.equal((await saved()).pots[0].moisture[0],0.12)
       assert.equal((await meta()).pendingRevision,3)
       assert.deepEqual(remote.history,old)
     })

@@ -41,6 +41,10 @@ function leaf(x,y,l,w,a,side,color){
   leaves.push({el:$('plant').lastElementChild,pose,a,x,y,l,w,side,bend:0})
 }
 function drawGarden(){
+ const pot=garden.pots[0]
+ $('basilPot').setAttribute('transform',`translate(${pot.x-370} ${pot.y-492})`)
+ choosingSeed=false
+ showSowing()
  for(const b of leaves)b.el.remove()
  for(const view of shootViews.values())view.stem.remove()
  leaves.length=0
@@ -72,12 +76,12 @@ try{
    readInstance(db,stored=>{
      try {
        garden=stored === undefined ? createGarden(instanceId,sound) : loadGarden(stored,instanceId,sound)
-       const before=garden.bioTime
+       const before=growthMilestone(garden)
        advanceClock(garden)
        drawGarden()
        ready=true
        localState.loaded=true
-       const matured=garden.plants[0].shoots.some(s=>before<s.born+s.duration && garden.bioTime>=s.born+s.duration)
+       const matured=growthMilestone(garden)!==before
        if(stored && (stored.schemaVersion!==schemaVersion || matured))save()
        storageChanged()
      } catch (error) {
@@ -95,7 +99,11 @@ function save(){
  }catch{failed()}
 }
 function paintSoil(){
- $('wet').innerHTML=garden.moisture.map((v,i)=>v?`<ellipse cx="${210+i*20}" cy="${497+7*Math.sin(i*4)}" rx="${19+v*17}" ry="${10+v*19}" fill="#382119" opacity="${v*.71}"/>`:'').join('')
+ garden.pots.forEach((pot,index)=>{
+   const step=(soilWidths[index]-6)/8
+   const cx=index===0?370:0,cy=index===0?492:0
+   $(index===0?'wet':'seedWet').innerHTML=pot.moisture.map((v,i)=>v?`<ellipse cx="${cx+(i-8)*step}" cy="${cy+5+7*Math.sin(i*4)}" rx="${19+v*17}" ry="${10+v*19}" fill="#382119" opacity="${v*.71}"/>`:'').join('')
+ })
 }
 let audio,gain,sound=true,noise,nextDrop=0
 function enableAudio(){
@@ -154,9 +162,11 @@ function resize(){
 }
 resize();window.addEventListener('resize',resize)
 const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($('scene').getScreenCTM().inverse())
-let drag=null,x=919,y=591,angle=0,dirty=false,previous=0,drops=[]
+const canHome=sceneObjects.find(o=>o.id==='kanne')
+let drag=null,x=canHome.x,y=canHome.y,angle=0,dirty=false,previous=0,drops=[]
 can.onpointerdown=e=>{
- if(!ready||cutting||drag||e.button!==0)return
+ if(!ready||cutting||drag||sowing||localState.restoring||e.button!==0)return
+ if(choosingSeed){choosingSeed=false;showSowing()}
  const p=point(e)
  drag={id:e.pointerId,dx:p.x-x,dy:p.y-y,x,y}
  can.setPointerCapture(e.pointerId);enableAudio()
@@ -170,36 +180,48 @@ can.onpointermove=e=>{
 }
 function finish(){
  if(!drag)return
+ const watered=drag.watered
  drag=null
  if(dirty)save()
  dirty=false
-
+ if(watered)seedFeedback()
 }
 for(const event of ['pointerup','pointercancel','lostpointercapture'])can.addEventListener(event,e=>{if(e.pointerId===drag?.id)finish()})
 window.addEventListener('blur',finish)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()})
 let running=false
+function potAt(px,margin=0){
+ return garden.pots.findIndex((pot,i)=>Math.abs(px-pot.x)<=soilWidths[i]+margin)
+}
+function landing(d){
+ const index=potAt(d.x)
+ return index===-1?710:garden.pots[index].y+10
+}
 function frame(now){
  if(running&&now===previous)return
  const dt=Math.min(.04,(now-previous)/1000)
  previous=now
  const k=1-Math.exp(-dt*12)
- x+=((drag?.x??919)-x)*k;y+=((drag?.y??591)-y)*k
- const aimed=drag&&x<813&&x>422&&y<526
+ x+=((drag?.x??canHome.x)-x)*k;y+=((drag?.y??canHome.y)-y)*k
+ const aimed=drag&&potAt(x-217,42)>=0&&y<543&&Math.abs(drag.x-x)<75
  angle+=((aimed?-36:0)-angle)*k
  const rad=angle*Math.PI/180
- const lifted=y+angle*3
- const tx=x-247*Math.cos(rad)+117*Math.sin(rad),ty=lifted-247*Math.sin(rad)-117*Math.cos(rad)
- const flow=aimed&&angle<-23&&ty<480
- can.setAttribute('transform',`translate(${x} ${lifted}) rotate(${angle})`)
- $('shadow').style.opacity=drag?.32:1
+ const scale=.75
+ const lifted=y+angle*3*scale
+ const tx=x+scale*(-247*Math.cos(rad)+117*Math.sin(rad)),ty=lifted-scale*(247*Math.sin(rad)+117*Math.cos(rad))
+ const target=potAt(tx-15)
+ const flow=aimed&&angle<-23&&ty<(garden.pots[target]?.y??510)-12
+ can.setAttribute('transform',`translate(${x} ${lifted}) rotate(${angle}) scale(${scale})`)
+ $('shadow').style.opacity=drag?.1:.34
 
  if(flow){
    for(let i=0;i<dt*145;i++)drops.push({x:tx+rand()*24-12,y:ty,v:240+rand()*90,u:-60+rand()*56})
-   const impact=tx-15
-   if(impact>206&&impact<534){
-     const index=Math.round((impact-210)/20)
-     garden.moisture[index]=Math.min(1,garden.moisture[index]+dt*1.7)
+   if(target!==-1){
+     const cell=Math.round(8+8*(tx-15-garden.pots[target].x)/soilWidths[target])
+     if(waterPot(garden,target,cell,dt*1.7)){
+       drag.watered=true
+       showSowing()
+     }
      dirty=true;paintSoil()
    }
  }
@@ -211,22 +233,24 @@ function frame(now){
    ctx.lineWidth=5;ctx.strokeStyle='#398ea9aa';ctx.stroke()
    ctx.lineWidth=2;ctx.strokeStyle='#e5ffff';ctx.stroke()
  }
- if(drops.some(d=>d.y>=(d.x>200&&d.x<540?502:680)))impact()
- drops=drops.filter(d=>d.y<(d.x>200&&d.x<540?502:680))
+ if(drops.some(d=>d.y>=landing(d)))impact()
+ drops=drops.filter(d=>d.y<landing(d))
+ sprinkleShields(flow,tx-12,ty,dt,k,now)
  for(const b of leaves){
    if(b.el.style.display==="none")continue
    const a=b.a*Math.PI/180
-   const bx=b.x+b.side*b.l*.62*Math.cos(a),by=b.y+b.l*.62*Math.sin(a)
+   const baseX=b.x+garden.pots[0].x-370,baseY=b.y+garden.pots[0].y-492
+   const bx=baseX+b.side*b.l*.62*Math.cos(a),by=baseY+b.l*.62*Math.sin(a)
    const hit=flow&&ty<by&&Math.abs(tx-12-bx)<b.l*.46
    if(hit && rand()<dt*3){
      const t=a+b.bend*Math.PI/180
-     drops.push({x:b.x+b.side*(b.l*Math.cos(t)-b.w*.4*Math.sin(t)),
-       y:b.y+b.l*Math.sin(t)+b.w*.4*Math.cos(t),v:15,u:0})
+     drops.push({x:baseX+b.side*(b.l*Math.cos(t)-b.w*.4*Math.sin(t)),
+       y:baseY+b.l*Math.sin(t)+b.w*.4*Math.cos(t),v:15,u:0})
    }
    b.bend+=((hit?9+3*Math.sin(now*.022):0)-b.bend)*k
    b.el.setAttribute('transform',b.pose+' rotate('+(b.a+b.bend)+')')
  }
- running=!!drag||Math.abs(x-919)+Math.abs(y-591)+Math.abs(angle)>.05||drops.length>0
+ running=!!drag||Math.abs(x-canHome.x)+Math.abs(y-canHome.y)+Math.abs(angle)>.05||drops.length>0
  if(running)requestAnimationFrame(frame)
 }
 
@@ -262,13 +286,17 @@ function renderShoots(){
  }
 }
 function refreshGrowth(){
- if(!ready||cutting||drag||localState.restoring)return
+ if(!ready||cutting||drag||sowing||localState.restoring)return
  const shoots=garden.plants[0].shoots
- if(!shoots.some(s=>garden.bioTime<s.born+s.duration))return
- const before=garden.bioTime
+ const plant=garden.plants[1]
+ const growing=plant && plant.wateredAt!==null && plant.leaves.some(l=>
+   garden.bioTime<plant.wateredAt+plant.germination+l.delay+l.duration)
+ if(!growing&&!shoots.some(s=>garden.bioTime<s.born+s.duration))return
+ const before=growthMilestone(garden)
  advanceClock(garden)
  renderShoots()
- if(shoots.some(s=>before<s.born+s.duration && garden.bioTime>=s.born+s.duration))save()
+ if(growing)drawNasturtium()
+ if(growthMilestone(garden)!==before)save()
 }
 setInterval(refreshGrowth,5000)
 document.addEventListener('visibilitychange',refreshGrowth)
@@ -280,7 +308,7 @@ function showCuts(){
  undo.hidden=!cuts.length
 }
 undo.onclick=()=>{
- if(!ready||drag||cutting)return
+ if(!ready||drag||cutting||sowing)return
  garden.plants[0].cuts.pop()
  const shoot=garden.plants[0].shoots.pop()
  const view=shootViews.get(shoot.id)
@@ -293,16 +321,18 @@ undo.onclick=()=>{
  showCuts();save()
 }
 function putBack(){
- shears.setAttribute('transform',zoom?'translate(709 495) scale(.86)':'translate(815 761)')
+ const home=sceneObjects.find(o=>o.id==='schere')
+ shears.setAttribute('transform',zoom?'translate(620 495) scale(.86)':`translate(${home.x} ${home.y})`)
 }
 $('tools').onclick=e=>{
- if(e.target!==$('tools')||drag||cutting||running)return
+ if(!ready||e.target!==$('tools')||drag||cutting||sowing||running)return
+ if(choosingSeed){choosingSeed=false;showSowing();return}
  const p=point(e)
- if(!zoom&&(p.x>610||p.y>750||p.x<95))return
+ if(!zoom&&(p.x>500||p.y>750||p.x<10))return
  zoom=!zoom
- for(const id of ['tools','scene'])$(id).setAttribute('viewBox',zoom?'0 0 850 602':'0 0 1200 850')
- can.style.display=zoom?'none':''
- $('shadow').style.display=zoom?'none':''
+ for(const id of ['tools','scene'])$(id).setAttribute('viewBox',zoom?'-90 0 850 602':'0 0 1200 850')
+ for(const id of ['can','shadow','nursery','sowingArea'])$(id).style.display=zoom?'none':''
+ showSowing()
  putBack();resize()
 }
 function highlight(b){
@@ -325,7 +355,7 @@ function moveShears(e){
  }))
 }
 shears.onpointerdown=e=>{
- if(!ready||drag||cutting||e.button!==0)return
+ if(!ready||drag||cutting||sowing||localState.restoring||e.button!==0)return
  cutting={id:e.pointerId}
  shears.setPointerCapture(e.pointerId)
  enableAudio()
@@ -340,7 +370,7 @@ function endCut(e){
  const falling=b.el.cloneNode(true)
  const wrapper=document.createElementNS('http://www.w3.org/2000/svg','g')
  wrapper.append(falling)
- $('scene').append(wrapper)
+ $('basilPot').append(wrapper)
  wrapper.style.transformOrigin=b.x+'px '+b.y+'px'
  const distance=(zoom?590:748)-b.y
  const animation=wrapper.animate([
@@ -358,3 +388,4 @@ function endCut(e){
 for(const event of ['pointerup','pointercancel','lostpointercapture'])shears.addEventListener(event,endCut)
 window.addEventListener('blur',endCut)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)endCut()})
+setupSowing()
