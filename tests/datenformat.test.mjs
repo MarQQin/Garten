@@ -18,10 +18,51 @@ function beforeWater(g){
   delete g.kresseTime
   delete g.soilRemainder
   for(const pot of g.pots)delete pot.reserve
-  if(g.plants[1])delete g.plants[1].flowers
+  if(g.plants[1]){
+    const p=g.plants[1]
+    delete p.flowers
+    delete p.vines
+    delete p.cuts
+    p.leaves.length=5
+  }
 }
 
 const hour=3600000
+test('Schema 7 erhält offene Blüten bis zum ersten Ansehen, danach reifen drei Teilfrüchte',()=>{
+  const old=api.createGarden('test',true)
+  api.sow(old,659,518)
+  const p=old.plants[1]
+  p.coveredAt=p.wateredAt=0
+  old.kresseTime=300*hour
+  old.schemaVersion=7
+  p.leaves.length=5
+  p.flowers.length=2
+  for(const f of p.flowers)delete f.seenAt
+  delete p.cuts
+  delete p.vines
+  const before=structuredClone(old)
+  const g=api.loadGarden(old,'test',true)
+  const k=g.plants[1]
+  assert.deepEqual(structuredClone(old),before)
+  assert.deepEqual(structuredClone(k.leaves.slice(0,5)),before.plants[1].leaves)
+  assert.equal(k.vines.length,2)
+  assert.equal(api.growingLeaves(k,g.kresseTime).length,9)
+  const phases=()=>api.growingFlowers(k,g.kresseTime)
+  assert.equal(phases().length,4)
+  assert.ok(phases().every(f=>f.phase==='open'))
+  assert.equal(api.observeFlowers(k,g.kresseTime),true)
+  for(const [h,phase] of [[47,'open'],[48,'fading'],[60,'fruit'],[108,'ripening'],[156,'ripe'],[999,'ripe']]){
+    g.kresseTime=(300+h)*hour
+    assert.equal(api.observeFlowers(k,g.kresseTime),false)
+    assert.ok(phases().every(f=>f.phase===phase))
+  }
+  k.cuts.push({id:'bluete-0',after:0})
+  assert.equal(phases().length,3)
+  api.validateGarden(g,'test')
+  k.cuts.push({id:'bluete-0',after:0})
+  assert.throws(()=>api.validateGarden(g,'test'))
+})
+
 test('Wasser verteilt sich, ausgewachsener Basilikum verbraucht mehr, trockene Pflanzen erholen sich',()=>{
   const g=api.createGarden('dev',true)
   for(const pot of g.pots)pot.moisture[8]=1
@@ -77,7 +118,7 @@ test('Schema 5 übernimmt verzweigte Triebe unverändert und weist unbekannte Zw
   const next=api.loadGarden(oldGarden,'test',true)
   assert.deepEqual(structuredClone(oldGarden),before)
   assert.deepEqual(structuredClone(next.plants),before.plants)
-  assert.equal(next.schemaVersion,7)
+  assert.equal(next.schemaVersion,8)
   next.plants[0].cuts.push('branch:missing')
   assert.throws(()=>api.validateGarden(next,'test'))
 })
@@ -93,9 +134,10 @@ test('Schema 4 behält Kresse und Schnitte, neue Achsen beginnen beim Update',()
   const next=api.loadGarden(g,'dev',false)
   api.resumeGarden(next,4)
   assert.deepEqual(structuredClone(g),before)
-  const {flowers,...kresse}=structuredClone(next.plants[1])
+  const {flowers,cuts,vines,...kresse}=structuredClone(next.plants[1])
+  kresse.leaves.length=5
   assert.deepEqual(kresse,before.plants[1])
-  assert.equal(flowers.length,2)
+  assert.equal(flowers.length,4)
   assert.deepEqual(structuredClone(next.plants[0].shoots),before.plants[0].shoots)
   assert.equal(next.plants[0].axes[0].born,next.bioTime)
   assert.ok(next.bioTime>=8*3600000)
@@ -135,7 +177,7 @@ test('Schema 1 bleibt unverändert und liefert ein dauerhaftes Blattpaar', () =>
   const before=structuredClone(source)
   const garden=api.loadGarden(source,'dev',false)
   assert.deepEqual(source,before)
-  assert.equal(garden.schemaVersion,7)
+  assert.equal(garden.schemaVersion,8)
   assert.equal(garden.plants[0].shoots[0].source,'upper-l')
   const json=JSON.stringify(garden)
   assert.equal(JSON.stringify(api.loadGarden(JSON.parse(json),'dev',true)),json)

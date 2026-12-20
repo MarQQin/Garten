@@ -369,10 +369,11 @@ function refreshGrowth(switching=false){
  const plant=garden.plants[1]
  const growing=plant && plant.wateredAt!==null && (
    plant.leaves.some(l=>garden.kresseTime<plant.wateredAt+plant.germination+l.delay+l.duration) ||
-   plant.flowers.some(f=>garden.kresseTime<plant.wateredAt+f.delay+f.duration))
+   plant.flowers.some(f=>f.seenAt===null || garden.kresseTime<f.seenAt+156*hour))
  const soil=garden.pots[0].moisture
  const before=growthMilestone(garden)
  advanceGardenTime()
+ const observed=!zoom && !document.hidden && observeFlowers(plant,garden.kresseTime)
  const changed=soil!==garden.pots[0].moisture
  const matured=growthMilestone(garden)!==before
  if(changed || matured || visibleBasil(garden.plants[0]).shoots.some(s=>garden.bioTime<s.born+s.duration))renderShoots()
@@ -382,7 +383,7 @@ function refreshGrowth(switching=false){
  }
  if(growing || (changed && plant?.wateredAt!=null))drawNasturtium()
  const saved=localState.saved
- if(saved && (matured || waterCheckpoint(saved) ||
+ if(saved && (observed || matured || waterCheckpoint(saved) ||
    (growthSpeed>1 && (switching || garden.bioTime-saved.bioTime>=6*hour))))save()
 }
 function setGrowthSpeed(speed){
@@ -407,11 +408,13 @@ function showCuts(){
  renderShoots()
  const cuts=garden.plants[0].cuts??=[]
  for(const b of leaves)b.el.style.display=cuts.includes(b.id)?'none':''
- undo.hidden=!cuts.length
+ undo.hidden=!cuts.length && !garden.plants[1]?.cuts.length
 }
 undo.onclick=()=>{
  if(!ready||drag||cutting||sowing)return
- undoBasilCut(garden.plants[0])
+ const [basil,kresse]=garden.plants
+ if(kresse?.cuts.at(-1)?.after===basil.cuts.length)kresse.cuts.pop()
+ else undoBasilCut(basil)
  drawGarden();save()
 }
 function putBack(){
@@ -469,6 +472,11 @@ function moveShears(e){
  const sx=p.x-65,sy=p.y-14
  shears.setAttribute('transform','translate('+sx+' '+sy+') scale(.82)')
  const tip=new DOMPoint(sx-88,sy).matrixTransform($('scene').getScreenCTM())
+ if(!zoom && kresseTargets.length){
+   const pt=tip.matrixTransform($('seedling').getScreenCTM().inverse())
+   const hit=kresseTargets.findLast(b=>Math.hypot(pt.x-b.x,pt.y-b.y)<=b.r)
+   if(hit)return highlight(hit)
+ }
  const local=tip.matrixTransform($('plant').getScreenCTM().inverse())
  const stem=stemTargets.find(t=>t.el.style.display!=='none' && Math.hypot(local.x-t.x,local.y-t.y)<28)
  if(stem)return highlight(stem)
@@ -491,6 +499,7 @@ shears.onpointerdown=e=>{
  if(!ready||drag||cutting||sowing||localState.restoring||e.button!==0)return
  cutting={id:e.pointerId}
  $('plant').classList.add('pruning')
+ $('seedling').classList.add('pruning')
  shears.setPointerCapture(e.pointerId)
  enableAudio()
 }
@@ -500,23 +509,35 @@ function endCut(e){
  const b=selected
  cutting=null
  $('plant').classList.remove('pruning')
+ $('seedling').classList.remove('pruning')
  highlight(null);putBack()
  if(!b||e?.type!=='pointerup')return
  const wrapper=document.createElementNS('http://www.w3.org/2000/svg','g')
  for(const el of b.stem?branchParts(b):[b.el])wrapper.append(el.cloneNode(true))
  for(const el of wrapper.querySelectorAll('[id]'))el.removeAttribute('id')
- $('plant').append(wrapper)
+ const kresse=kresseTargets.includes(b)
+ if(kresse){
+   const plant=garden.plants[1]
+   const layer=document.createElementNS('http://www.w3.org/2000/svg','g')
+   layer.setAttribute('transform',`translate(${plant.x} ${plant.y})`)
+   $('scene').append(layer)
+   layer.append(wrapper)
+ }else $('plant').append(wrapper)
  wrapper.style.transformOrigin=b.x+'px '+b.y+'px'
- const distance=((zoom?590:748)-69)/.86-b.y
+ const distance=kresse?748-garden.plants[1].y-b.y:((zoom?590:748)-69)/.86-b.y
  const animation=wrapper.animate([
    {transform:'translate(0,0) rotate(0deg)'},
    {transform:'translate(-42px,'+distance*.4+'px) rotate(-54deg)',offset:.48},
    {transform:'translate(21px,'+distance+'px) rotate(91deg)',opacity:0}
  ],{duration:1250,easing:'ease-in'})
- animation.onfinish=()=>wrapper.remove()
+ animation.onfinish=()=>kresse?wrapper.parentNode?.remove():wrapper.remove()
  impact(true)
  advanceGardenTime()
- if(b.tip||b.stem){
+ if(kresse){
+   garden.plants[1].cuts.push({id:b.id,after:garden.plants[0].cuts.length})
+   drawNasturtium()
+   showCuts()
+ }else if(b.tip||b.stem){
    if(b.branch)garden.plants[0].cuts.push('branch:'+b.id)
    else if(b.stem)cutStem(garden,b)
    else pinchTip(garden,b.id)

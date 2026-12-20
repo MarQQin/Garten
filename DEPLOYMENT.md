@@ -232,6 +232,17 @@ nach dem Angiessen. Sie öffnen sich innerhalb von jeweils sechs Stunden
 und bleiben auch nach längerer Abwesenheit erhalten.
 Im Debug-Modus stehen 1×, 10×, 100× und 1000× zur Verfügung.
 
+Version 1.5.0 ergänzt 10000× und migriert die Kapuzinerkresse auf Schema 8.
+Zwei Ranken tragen vier weitere Schildblätter und zwei zusätzliche Blüten.
+Die erste Anzeige jeder offenen Blüte im sichtbaren Garten startet ihre
+48 Wachstumsstunden Blühzeit. In der Basilikum-Nahansicht startet sie nicht.
+Nach zwölf Stunden Verblühen wächst über 48 Stunden eine dreiteilige
+grüne Frucht. Innerhalb weiterer 48 Stunden reift sie hellbraun aus.
+Die Samenstände bleiben an der Pflanze, bis man sie abschneidet.
+Die Schere markiert sie mit gestrichelten Kreisen. Auch einzelne
+Schildblätter lassen sich schneiden. Rückgängig folgt der Reihenfolge
+der Schnitte über beide Töpfe hinweg. Es gibt keine automatische Aussaat.
+
 Die Schlüssel im IndexedDB-Store `garten-demo/states` sind nach Instanz getrennt.
 Spielstand, Synchronisationsvermerk und gegebenenfalls Originalkopie werden in
 derselben Transaktion geschrieben. Der Export enthält weder die lokale

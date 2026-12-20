@@ -126,6 +126,49 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
   const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome,channel),sub))
 
   if (channel==='test') {
+    await scenario('10000×, Samenstand und Schildblatt schneiden, Abbruch und Rückgängig nach Neustart',
+      async ({js,create,idle,saved,restart})=>{
+        await create()
+        await js(`let now=garden.lastSeen
+          Date.now=()=>now
+          sow(garden,659,518)
+          garden.plants[1].coveredAt=garden.kresseTime
+          waterPot(garden,1,8,1)
+          $('growthControls').lastElementChild.click()
+          now+=1000
+          refreshGrowth()`)
+        assert.equal(await js('growthSpeed'),10000)
+        assert.equal(await js('garden.kresseTime-garden.plants[1].wateredAt'),10000000)
+        await js(`for(let i=0;i<54;i++){
+            now+=4320
+            refreshGrowth()
+          }
+          setGrowthSpeed(1)`)
+        await idle()
+        assert.equal(await js("document.querySelectorAll('.fruit').length"),4)
+        for(const [id,end] of [['bluete-0','Cancel'],['bluete-0','End'],['schild-6','End']]){
+          const [x,y]=await js(`(()=>{
+            const b=kresseTargets.find(t=>t.id==='${id}')
+            return [garden.plants[1].x+b.x+153,garden.plants[1].y+b.y+14]
+          })()`)
+          await chrome.touch('Start',980,765)
+          await chrome.touch('Move',x,y)
+          assert.equal(await js('selected?.id'),id)
+          await chrome.touch(end)
+          await idle()
+        }
+        assert.deepEqual((await saved()).plants[1].cuts.map(c=>c.id),['bluete-0','schild-6'])
+        await restart()
+        assert.equal(await js("document.querySelectorAll('.fruit').length"),3)
+        assert.equal(await js('shields.length'),8)
+        await js("$('undo').click()")
+        await idle()
+        assert.equal(await js('shields.length'),9)
+        await js("$('undo').click()")
+        await idle()
+        assert.equal(await js("document.querySelectorAll('.fruit').length"),4)
+      })
+
     await scenario('Einzelnen verzweigten Seitentrieb schneiden, Nachbar erhalten und Schnitt zurücknehmen',
       async ({js,create,idle,saved,restart,sync,remote})=>{
         await create()
@@ -317,7 +360,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
             await sync('load')
           }
           const migrated=await saved()
-          assert.equal(migrated.schemaVersion,7)
+          assert.equal(migrated.schemaVersion,8)
           assert.equal(migrated.revision,old.revision+1)
           assert.equal(migrated.gardenId,old.gardenId)
           assert.deepEqual(migrated.plants[0].shoots,old.plants[0].shoots)

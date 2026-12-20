@@ -26,22 +26,43 @@ function seedMound(wet) {
     (wet?'#58341e':'#aa683e')+'"/><path d="M-32-3l7-2m10-4l10-2m13 4l7 1m8 7l5 1" stroke="#e3ac71" stroke-width="4" opacity=".66"/>'
 }
 
-function drawFlower(f,tip,stress){
+const kresseTargets=[]
+function drawFruit(f,x,y){
+  const color=(green,brown)=>'rgb('+green.map((n,i)=>Math.round(n+(brown[i]-n)*f.ripe)).join(',')+')'
+  const fill=color([154,182,64],[198,151,89])
+  const edge=color([66,100,33],[109,66,37])
+  const lobes=[0,120,240].map(angle=>`
+    <g transform="rotate(${angle})">
+      <path d="M0 3Q-12 0-12-12C-14-22-3-28 4-24Q15-22 11-10Q10 0 0 3" fill="${fill}" stroke="${edge}" stroke-width="2.4"/>
+      <path d="M-4-3Q-12-13-5-19M2-4Q10-12 5-19M-1-5Q-5-12 0-21" fill="none" stroke="${edge}" stroke-width="1.6" opacity=".72"/>
+      <path d="M-8-17Q-5-23 2-22M-6-10L-5-8" stroke="#fff3a9" opacity=".72" stroke-width="2.6" fill="none"/>
+    </g>`).join('')
+  add('seedling',`<g class="fruit" transform="translate(${x} ${y}) rotate(${f.angle})">
+    <path d="M0 5L-25-4L-9-8L-11-24L3-12L18-21L14-4L23 9Z" fill="#83933b" stroke="#536224" stroke-width="2"/>
+    <g transform="scale(${.42+.58*f.fruit})">${lobes}<circle r="3" fill="${edge}"/></g>
+    <circle class="fruitTarget" r="31" fill="none" stroke="#fff8be" stroke-width="3" stroke-dasharray="6 6"/>
+  </g>`)
+  kresseTargets.push({id:f.id,x,y,r:34,el:$('seedling').lastElementChild})
+}
+
+function drawFlower(f,tip,stress,vine){
   const reach=Math.min(1,f.progress*2)
   const open=Math.max(0,2*f.progress-1)
-  const x=f.dx*reach,y=tip+(f.dy-tip+stress*20)*reach
-  const stem='M0 '+tip+' Q'+x*.42+' '+(y-15*reach)+' '+x+' '+y
+  const fromX=vine?.dx??0,fromY=vine?.dy??tip
+  const x=fromX+(f.dx-fromX)*reach,y=fromY+(f.dy-fromY+stress*20)*reach+f.fruit*12
+  const stem='M'+fromX+' '+fromY+' Q'+(fromX+(x-fromX)*.42)+' '+(y-15*reach)+' '+x+' '+y
+  add('seedling',`<path d="${stem}" stroke="#425823" stroke-width="7" fill="none"/>
+    <path d="${stem}" stroke="#bed355" stroke-width="3" fill="none"/>`)
+  if(f.fade===1)return drawFruit(f,x,y)
   const petals=[-39,39,-111,111,180].map((angle,i)=>`
-    <g transform="rotate(${angle}) scale(${i<2?1:.86} ${i<2?1:.9})">
+    <g opacity="${1-f.fade**4}" transform="translate(${(i-2)*f.fade**3*24} ${f.fade**4*(112+i*32)}) rotate(${angle+f.fade*i*15}) scale(${(i<2?1:.86)*(1-f.fade*.48)} ${i<2?1:.9})">
       <path d="M0 2C-4-10-25-14-23-31Q-22-44-10-42Q-2-50 7-43Q21-46 23-31C25-15 5-10 0 2Z"
         fill="${f.color}" stroke="#aa4119" stroke-width="2.2"/>
       <path d="M0 0Q-3-12-14-24L-5-19L0-34L5-20L14-26Q5-13 0 0" fill="#ffc437"/>
       <path d="M0-6L-3-24M2-8L9-22M-3-9L-12-19" stroke="#b03816" stroke-width="1.6" fill="none"/>
       <path d="M-18-31Q-14-41-7-38Q-2-44 5-39" stroke="#ffda75" stroke-width="3" fill="none" opacity=".72"/>
     </g>`).join('')
-  add('seedling',`<path d="${stem}" stroke="#425823" stroke-width="7" fill="none"/>
-    <path d="${stem}" stroke="#bed355" stroke-width="3" fill="none"/>
-    <g class="blossom" transform="translate(${x} ${y}) rotate(${f.angle}) scale(${reach*f.radius/45})">
+  add('seedling',`<g class="blossom" transform="translate(${x} ${y}) rotate(${f.angle}) scale(${reach*f.radius/45})">
       <path d="M-3 4Q-32-8-43 10Q-16 6 0 17" fill="#ee7623" stroke="#a94717" stroke-width="2"/>
       <path d="M0 9Q-22-9-6-28Q14-26 12-7L16-10Q16 6 0 9" fill="#96ae35" stroke="#526021" stroke-width="2"/>
       <g transform="scale(${.18+.82*open} ${.54+.46*open})">${petals}
@@ -57,6 +78,7 @@ function drawNasturtium() {
   const stage=seedStage(plant,garden.kresseTime)
   const view=$('seedling')
   shields.length=0
+  kresseTargets.length=0
   view.replaceChildren()
   if (!plant) {
     if (choosingSeed) add('seedling','<ellipse rx="84" ry="26" fill="#ffe3a5" fill-opacity=".16" stroke="#ffe4a6" stroke-dasharray="9 9" stroke-width="3"/><use href="#grainSeed" opacity=".8"/>')
@@ -70,8 +92,9 @@ function drawNasturtium() {
   add('seedling',seedMound(stage!=='covered' && Math.max(...pot.moisture)>.08))
   if (stage!=='sprout') return
   showSeedHint('')
-  const leaves=growingLeaves(plant,garden.kresseTime)
-  const tip=Math.min(...leaves.map(leaf=>leaf.dy))*.56
+  const all=growingLeaves(plant,garden.kresseTime)
+  const tip=Math.min(...all.slice(0,5).map(leaf=>leaf.dy))*.56
+  const leaves=all.filter(l=>!l.cut)
   const stress=droop(pot)
   for(const leaf of leaves){
     leaf.dy+=stress*leaf.radius*.65
@@ -81,18 +104,33 @@ function drawNasturtium() {
   const stalk='M0-4 Q-22 '+(tip*.65)+' 0 '+tip
   add('seedling',`<path d="${stalk}" stroke="#3c5827" stroke-width="10" fill="none"/>
     <path d="${stalk}" stroke="#9fbc4b" stroke-width="6" fill="none"/>`)
-  for (const [i,{dx,dy}] of leaves.entries()) {
+  for(const v of plant.vines){
+    const t=Math.min(1,(garden.kresseTime-plant.wateredAt-v.delay)/v.duration)
+    if(t<=0)continue
+    const x=v.dx*t,y=tip+(v.dy-tip)*t+36*Math.sin(t*Math.PI)
+    const d=`M0 ${tip} Q${x*.72+22*t} ${tip+55*t} ${x} ${y}`
+    add('seedling',`<path d="${d}" fill="none" stroke="#405b25" stroke-width="9"/>
+      <path d="${d}" fill="none" stroke="#97b94c" stroke-width="5"/>
+      <path d="M${x} ${y}q16-24 26-9t-9 10" stroke="#608035" stroke-width="4" fill="none"/>`)
+  }
+  for (const {id,dx,dy} of leaves) {
+    const i=plant.leaves.findIndex(l=>l.id===id)
+    const v=plant.vines[Math.floor((i-5)/2)]
     const t=(i+1)/6
-    const d='M'+stemX(t)+' '+(tip*t)+' Q'+(dx*.25)+' '+(dy*.87)+' '+dx+' '+dy
+    const d=v ? `M${v.dx} ${v.dy} Q${v.dx} ${dy} ${dx} ${dy}` :
+      'M'+stemX(t)+' '+(tip*t)+' Q'+(dx*.25)+' '+(dy*.87)+' '+dx+' '+dy
     add('seedling',`<path d="${d}" stroke="#3f602b" stroke-width="8" fill="none"/>
       <path d="${d}" stroke="#b1c958" stroke-width="4" fill="none"/>`)
   }
-  for (const {dx,dy,radius,angle,color,progress} of leaves) {
+  for (const {id,dx,dy,radius,angle,color,progress} of leaves) {
     const scale=radius/50
     add('seedling',`<g transform="translate(${dx} ${dy})"><use href="#shieldLeaf" fill="${color}" transform="rotate(${angle}) scale(${scale} ${scale*(.63+.37*progress)})"/></g>`)
     shields.push({el:view.lastElementChild,x:plant.x+dx,y:plant.y+dy,dx,dy,radius,bend:0})
+    kresseTargets.push({id,x:dx,y:dy,r:radius,el:view.lastElementChild})
   }
-  for(const flower of growingFlowers(plant,garden.kresseTime))drawFlower(flower,tip,stress)
+  for(const f of growingFlowers(plant,garden.kresseTime)){
+    drawFlower(f,tip,stress,plant.vines[plant.flowers.findIndex(item=>item.id===f.id)-2])
+  }
 }
 
 function sprinkleShields(flow,streamX,streamY,dt,k,now) {

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Basilikum und Kapuzinerkresse</title>
-<meta name="app-version" content="1.4.0">
+<meta name="app-version" content="1.5.0">
 <meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
@@ -21,7 +21,10 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 #sowingArea{cursor:pointer}
 #seedHint{pointer-events:none}
 #undo{left:134px;font-size:30px}
-#plant .selected{filter:drop-shadow(0 0 5px #ffed88);translate:0 -5px}
+#plant .selected,#seedling .selected{filter:drop-shadow(0 0 5px #ffed88);translate:0 -5px}
+.fruitTarget{display:none}
+#seedling.pruning .fruitTarget{display:inline}
+#seedling .selected .fruitTarget{stroke:#fff;stroke-width:5;stroke-dasharray:none}
 #plant .selected path:first-child{stroke:#fff2a3;stroke-width:5}
 #plant .tipTarget{display:none}
 #plant.pruning .tipTarget{display:inline}
@@ -192,6 +195,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
  <button value="10" aria-pressed="false" title="Zehnfaches Wachstumstempo">10×</button>
  <button value="100" aria-pressed="false" title="Hundertfaches Wachstumstempo">100×</button>
  <button value="1000" aria-pressed="false" title="Tausendfaches Wachstumstempo">1000×</button>
+ <button value="10000" aria-pressed="false" title="Zehntausendfaches Wachstumstempo">10000×</button>
 </div>
 <output></output>
 <dialog id="settings" aria-labelledby="settingsTitle" lang="de">

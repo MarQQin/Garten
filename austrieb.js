@@ -37,7 +37,7 @@ function advanceClock(state, now = Date.now(), speed = 1) {
     const base=plant.leaves.filter(l=>!basil.hidden.has(l.id)&&!plant.cuts.includes(l.id)).length
     const pairs=basil.shoots.reduce((n,s)=>n+Math.min(1,(state.bioTime-s.born)/s.duration),0)
     updateSoil(state,0,Math.min(1,.12+(base+2*pairs)/22))
-    const leaves=growingLeaves(state.plants[1],state.kresseTime)
+    const leaves=growingLeaves(state.plants[1],state.kresseTime).filter(l=>!l.cut)
     updateSoil(state,1,leaves.reduce((n,l)=>n+l.radius**2,0)/16000)
   }
 }
@@ -53,10 +53,46 @@ function nasturtiumFlowers(){
     id:'bluete-'+i,dx,dy,angle,color,radius:42-i*5,delay:h*hour,duration:6*hour
   }))
 }
+function extendNasturtium(plant){
+  plant.cuts=[]
+  plant.vines=[
+    {id:'ranke-0',dx:157,dy:-170,delay:48*hour,duration:24*hour},
+    {id:'ranke-1',dx:-28,dy:-354,delay:96*hour,duration:30*hour}
+  ]
+  for(const [dx,dy,r,color,h] of [[135,-97,42,'#84b445',72],[196,-212,50,'#539858',78],
+    [-98,-353,43,'#569947',126],[27,-382,38,'#8eba4c',132]]){
+    plant.leaves.push({id:'schild-'+plant.leaves.length,dx,dy,radius:r,color,angle:dx%29,
+      delay:h*hour,duration:10*hour})
+  }
+  for(const [dx,dy,angle,color,h] of [[195,-285,24,'#eb5423',84],[-48,-414,-17,'#ffae24',144]]){
+    plant.flowers.push({id:'bluete-'+plant.flowers.length,dx,dy,angle,color,radius:39,delay:h*hour,duration:6*hour})
+  }
+  for(const flower of plant.flowers)flower.seenAt=null
+}
+
+function observeFlowers(plant,time){
+  if(plant?.wateredAt==null)return false
+  let changed=false
+  for(const f of plant.flowers){
+    if(f.seenAt===null && time>=plant.wateredAt+f.delay+f.duration){
+      f.seenAt=time
+      changed=true
+    }
+  }
+  return changed
+}
+
 function growingFlowers(plant,time){
   if(seedStage(plant,time)!=='sprout')return []
   const age=time-plant.wateredAt
-  return plant.flowers.filter(f=>age>=f.delay).map(f=>({...f,progress:Math.min(1,(age-f.delay)/f.duration)}))
+  return plant.flowers.filter(f=>age>=f.delay && !plant.cuts.some(c=>c.id===f.id)).map(f=>{
+    const progress=Math.min(1,(age-f.delay)/f.duration)
+    // Erst nach der ersten sichtbaren offenen Blüte beginnt die Blühdauer.
+    const h=f.seenAt===null ? 0 : (time-f.seenAt)/hour
+    const phase=progress<1?'bud':h<48?'open':h<60?'fading':h<108?'fruit':h<156?'ripening':'ripe'
+    const fraction=(start,length)=>Math.max(0,Math.min(1,(h-start)/length))
+    return {...f,progress,phase,fade:fraction(48,12),fruit:fraction(60,48),ripe:fraction(108,48)}
+  })
 }
 
 // Die individuelle Form und das Spieltempo stehen schon bei der Aussaat fest.
@@ -79,6 +115,7 @@ function sow(state,x,y) {
       delay:start*60000,duration:minutes*60000
     }))
   })
+  extendNasturtium(state.plants[1])
 }
 
 function seedStage(plant,time) {
@@ -106,7 +143,10 @@ function growingLeaves(plant,time) {
   return plant.leaves.filter(leaf=>age>=leaf.delay).map(leaf=>{
     const progress=Math.min(1,(age-leaf.delay)/leaf.duration)
     const reach=.32+.68*Math.sqrt(progress)
-    return {...leaf,progress,dx:leaf.dx*reach,dy:leaf.dy*reach,radius:leaf.radius*(.28+.72*Math.sqrt(progress))}
+    const vine=plant.vines[Math.floor((plant.leaves.indexOf(leaf)-5)/2)]
+    const x=vine?.dx??0,y=vine?.dy??0
+    return {...leaf,progress,cut:plant.cuts.some(c=>c.id===leaf.id),
+      dx:x+(leaf.dx-x)*reach,dy:y+(leaf.dy-y)*reach,radius:leaf.radius*(.28+.72*Math.sqrt(progress))}
   })
 }
 
@@ -161,10 +201,13 @@ function visibleBasil(plant){
 
 function growthMilestone(state) {
   const plant=state.plants[1]
-  const leaves=[...growingLeaves(plant,state.kresseTime),...growingFlowers(plant,state.kresseTime)]
+  const leaves=growingLeaves(plant,state.kresseTime)
+  const stages=['bud','open','fading','fruit','ripening','ripe']
+  const flowers=growingFlowers(plant,state.kresseTime)
   const basil=state.plants[0]
   return visibleBasil(basil).shoots.filter(s=>state.bioTime>=s.born+s.duration).length+
-    leaves.length+leaves.filter(l=>l.progress===1).length
+    leaves.length+leaves.filter(l=>l.progress===1).length+
+    flowers.reduce((n,f)=>n+1+stages.indexOf(f.phase),0)
 }
 
 // Die jüngsten gegenständigen Blätter sitzen direkt unter der Endknospe.
