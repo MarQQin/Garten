@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Garten · Basilikum</title>
+<style>
+body{margin:0;background:#eed9b5;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+svg,canvas{position:absolute;width:100%;height:100%;inset:0}
+canvas,#grain{pointer-events:none}
+#can{cursor:grab;touch-action:none}#can:active{cursor:grabbing}
+button{position:fixed;top:18px;left:18px;border:1px solid #74563155;background:#fff5deaa;color:#604c35;border-radius:50%;width:48px;height:48px;cursor:pointer}
+button svg{width:25px;height:25px;margin:auto}
+output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
+
+#shears{cursor:grab}
+#undo{left:76px;font-size:30px}
+#plant .selected{filter:drop-shadow(0 0 5px #ffed88);translate:0 -5px}
+#plant .selected path:first-child{stroke:#fff2a3;stroke-width:5}
+</style>
+<svg id="scene" viewBox="0 0 1200 850" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<linearGradient id="wall" x2=".85" y2=".4"><stop stop-color="#fff0cc"/><stop offset="1" stop-color="#e4bc8f"/></linearGradient>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8ec5c8"/><stop offset=".78" stop-color="#ffedc2"/></linearGradient>
+<linearGradient id="clay"><stop stop-color="#b65a38"/><stop offset=".18" stop-color="#f49c63"/><stop offset=".48" stop-color="#e8804d"/><stop offset=".9" stop-color="#aa492f"/><stop offset="1" stop-color="#c56642"/></linearGradient>
+<linearGradient id="tin"><stop stop-color="#40726a"/><stop offset=".2" stop-color="#99c6a6"/><stop offset=".55" stop-color="#609987"/><stop offset=".94" stop-color="#31675f"/><stop offset="1" stop-color="#578f78"/></linearGradient>
+<filter id="soft"><feGaussianBlur stdDeviation="8"/></filter>
+<clipPath id="window"><path d="M710 530V258a253 253 0 0 1 506 0V530Z"/></clipPath>
+<clipPath id="bed"><ellipse cx="370" cy="492" rx="166" ry="39"/></clipPath>
+</defs>
+<path fill="url(#wall)" d="M-2000 -1500H3200V560H-2000Z"/>
+<path fill="#aa795a" opacity=".19" filter="url(#soft)" d="M-600 -600H640L-150 550H-600Z"/>
+<g id="shade" fill="#846941" opacity=".19" filter="url(#soft)"></g>
+<path d="M674 530V258a289 289 0 0 1 578 0V530" fill="#ffebbf" stroke="#b28157" stroke-width="3"/>
+<g clip-path="url(#window)">
+<path fill="url(#sky)" d="M700 0H1220V540H700Z"/>
+<circle cx="888" cy="150" r="53" fill="#fff6cf"/>
+<path fill="#fff5df" opacity=".72" d="M962 197q25-20 55-16 31-46 73-12 39-14 78 24Z M716 245q51-29 84-13l59 12Z"/>
+<path fill="#93aaa0" d="M700 339Q787 312 870 268T1050 267L1220 212V530H700"/>
+<path fill="#839678" d="M700 276Q795 264 950 330T1220 319V530H700"/>
+<path fill="#c1bd74" d="M700 430Q988 310 1220 277V530H700"/>
+<path fill="#8b9a56" d="M700 362Q889 355 1220 472V530H700"/>
+<path fill="#657f53" d="M700 500Q1050 379 1220 364V530H700"/>
+<g fill="#405f47" id="trees"></g>
+<path fill="#4d5639" opacity=".15" d="M710 0H1060Q758 30 752 280V530H710Z"/>
+</g>
+<path fill="#ffdfaa" stroke="#bc946d" stroke-width="3" d="M710 499H1216L1280 537H650Z"/>
+<path fill="#c29265" d="M650 538H1280V561H650Z"/>
+<path fill="#f5dfba" d="M-2000 558H3200V2300H-2000Z"/>
+<path fill="#dcba92" d="M-100 558H1300V579L-100 598Z M0 850L1210 758V1300H0Z"/>
+<path fill="none" stroke="#bd9874" stroke-width="3" d="M-400 882L644 810l14-7 24 4 1000-83M683 807L564 558M88 558L-258 926"/>
+<g id="flecks"></g>
+<g filter="url(#soft)" fill="#73452b" opacity=".34"><ellipse cx="478" cy="712" rx="240" ry="42"/><ellipse id="shadow" cx="963" cy="686" rx="195" ry="32"/></g>
+<g stroke="#743c29" stroke-width="4">
+<path fill="url(#clay)" d="M202 522L236 702C242 757 498 757 504 702L538 522Z"/>
+<path fill="#703223" opacity=".43" stroke="none" d="M207 549Q330 617 530 565L536 529H203Z"/>
+<path fill="url(#clay)" d="M183 488L187 541C204 602 542 601 553 541L557 488Z"/>
+<ellipse cx="370" cy="488" rx="187" ry="50" fill="#ffa974"/>
+<ellipse cx="370" cy="488" rx="166" ry="39" fill="#693922"/>
+</g>
+<path fill="none" stroke="#ffd299" stroke-width="4" opacity=".65" d="M195 519Q224 547 342 549M238 590L254 674M260 696Q279 720 362 721"/>
+<g clip-path="url(#bed)"><ellipse cx="370" cy="504" rx="172" ry="40" fill="#945b36"/><g id="wet"/><g id="crumbs"/></g>
+<g id="plant"></g>
+<g transform="translate(507 482) rotate(10)" stroke="#795533" stroke-width="3">
+<path fill="#d09c5f" d="M-8 10V-87H8V10"/>
+<path fill="#ffe0a2" d="M-74-108L69-111L75-64L-72-60Z"/>
+<text y="-76" fill="#573c27" stroke="none" font-family="Georgia,serif" font-style="italic" font-size="28" text-anchor="middle">Basilikum</text></g>
+</svg>
+<canvas id="water"></canvas>
+<svg id="tools" viewBox="0 0 1200 850" stroke-linejoin="round" stroke-linecap="round">
+<g id="can" transform="translate(919 591)" stroke="#264e45" stroke-width="4">
+<rect x="-145" y="-218" width="340" height="327" fill="transparent" stroke="none"/>
+<path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke-width="27"/>
+<path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke="#71a389" stroke-width="19"/>
+<path fill="none" stroke="#c2dab1" stroke-width="4" d="M-98-105Q-86-207 7-200M134-78Q199-91 194-34"/>
+<path fill="url(#tin)" d="M-89 78Q-150 65-236-90L-216-102Q-159-28-85 0Z"/>
+<path stroke="#d7e1ad" stroke-width="4" fill="none" d="M-207-80L-143-14"/>
+<path fill="#d9a050" stroke="#734426" d="M-214-80L-198-96Q-203-129-229-134L-264-100Q-250-78-214-80Z"/>
+<ellipse fill="#ffcf75" stroke="#734426" cx="-247" cy="-117" rx="30" ry="9" transform="rotate(-45 -247 -117)"/>
+<path fill="url(#tin)" d="M-119-81L-125 78C-118 121 114 121 124 78L118-81Z"/>
+<ellipse cy="-81" rx="119" ry="30" fill="#9bc6a7"/>
+<ellipse cy="-83" rx="90" ry="18" fill="#254e47"/>
+<path fill="none" d="M-119-47C-96-10 99-10 119-47M-124 62C-102 101 103 101 124 62"/>
+<path stroke="#c7dfb6" stroke-width="4" fill="none" d="M-109-31Q-80-15-22-15M-111 75Q-71 95 0 94M-91-6L-92 56"/>
+</g>
+<g id="shears" transform="translate(815 761)" stroke="#593c2d" stroke-width="4">
+<rect x="-143" y="-60" width="286" height="120" fill="transparent" stroke="none"/>
+<g id="blades">
+<path fill="#b6bdb1" d="M-133-26Q-92 5 0 9L75 40L82 25L4-8Z"/>
+<path fill="#ebe9ce" d="M-133 26Q-82 33 6 8L80-23L76-40L-3-8Z"/>
+<path stroke="white" stroke-width="2" d="M-110 24L-19 6"/>
+<g fill="none" stroke-width="19">
+<ellipse cx="91" cy="-29" rx="39" ry="23"/><ellipse cx="91" cy="29" rx="39" ry="23"/>
+</g>
+<g fill="none" stroke-width="12" stroke="#bc5536">
+<ellipse cx="91" cy="-29" rx="39" ry="23"/><ellipse cx="91" cy="29" rx="39" ry="23"/>
+</g>
+<circle r="11" fill="#eeb95b"/><path d="M-4 4L4-4" stroke-width="3"/>
+</g></g></svg>
+<canvas id="grain"></canvas>
+<button aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg></button>
+<button hidden id="undo" aria-label="Letzten Schnitt zur&uuml;cknehmen">&#8630;</button>
+<output></output>
+<script src="austrieb.js"></script>
+<script src="garten.js"></script>
+</html>
+
