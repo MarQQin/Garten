@@ -36,7 +36,9 @@ function advanceClock(state, now = Date.now(), speed = 1) {
     basil??=visibleBasil(plant)
     const base=plant.leaves.filter(l=>!basil.hidden.has(l.id)&&!plant.cuts.includes(l.id)).length
     const pairs=basil.shoots.reduce((n,s)=>n+Math.min(1,(state.bioTime-s.born)/s.duration),0)
-    updateSoil(state,0,Math.min(1,.12+(base+2*pairs)/22))
+    const newPairs=plant.life.tips.reduce((n,t)=>n+(basil.hidden.has(t.id)?0:t.nodes.length),0)
+    updateSoil(state,0,Math.min(1,.12+(base+2*pairs+newPairs)/22))
+    advanceBasil(state,basil.shoots)
     renewNasturtium(state.plants[1],state.kresseTime)
     const leaves=growingLeaves(state.plants[1],state.kresseTime).filter(l=>!l.cut)
     updateSoil(state,1,leaves.reduce((n,l)=>n+l.radius**2,0)/16000)
@@ -270,10 +272,70 @@ function growthMilestone(state) {
   const stages=['bud','open','fading','fruit','ripening','ripe']
   const flowers=growingFlowers(plant,state.kresseTime)
   const basil=state.plants[0]
-  return (plant?.cycle.serial??0)*100+
+  return (plant?.cycle.serial??0)*100+basil.life.tips.reduce((n,t)=>
+    n+10*t.round+t.count+Number(state.bioTime>=t.bud)+Number(t.seenAt!==null),0)+
     visibleBasil(basil).shoots.filter(s=>state.bioTime>=s.born+s.duration).length+
     leaves.length+leaves.filter(l=>l.progress===1).length+
     flowers.reduce((n,f)=>n+1+stages.indexOf(f.phase),0)
+}
+
+// Gegenständige Blattpaare und endständige Blüten. Die beiden obersten
+// Knoten bleiben in der Krone, ältere werden beim Austrieb abgelöst.
+function basilSeason(shoot,start,round=0){
+  const id=shoot.id
+  const offset=Array.from(id).reduce((n,c)=>n+c.charCodeAt(0),0)-97
+  const period=(24+6*((offset+round)%3))*hour
+  const lean=(id.startsWith('b')?-1:id.startsWith('c')?1:round%2?1:-1)*(13+offset%13)
+  return {id,start,round,period,lean,bud:start+4*period,seenAt:null,count:0,nodes:[]}
+}
+function advanceBasil(state,shoots){
+  const life=state.plants[0].life,time=state.bioTime
+  for(const shoot of shoots){
+    if(shoot.pinchedAt!=null)continue
+    let tip=life.tips.find(t=>t.id===shoot.id)
+    if(!tip){
+      const start=Math.max(life.since,shoot.born)
+      if(time<start+24*hour)continue
+      tip=basilSeason(shoot,start)
+      life.tips.push(tip)
+    }
+    if(tip.seenAt!==null && time>=tip.seenAt+120*hour){
+      Object.assign(tip,basilSeason(shoot,tip.seenAt+120*hour,tip.round+1))
+    }
+    while(tip.count<(tip.round?4:3)){
+      const born=tip.start+(tip.round?4*hour:tip.period)+tip.count*tip.period
+      if(time<born)break
+      const number=++tip.count
+      const size=Math.min(67,shoot.pair[0].length*.83)*(number%2?1:.78)
+      tip.nodes.push({number,born,size,angle:number%2?16:34})
+      if(tip.nodes.length>2)tip.nodes.shift()
+    }
+  }
+}
+function observeBasil(state){
+  const plant=state.plants[0]
+  const active=new Set(visibleBasil(plant).shoots.filter(s=>s.pinchedAt==null).map(s=>s.id))
+  let changed=false
+  for(const t of plant.life.tips){
+    if(active.has(t.id) && t.seenAt===null && state.bioTime>=t.bud+24*hour){
+      t.seenAt=state.bioTime
+      changed=true
+    }
+  }
+  return changed
+}
+function cutBasilTip(state,id){
+  const plant=state.plants[0]
+  const shoot=visibleBasil(plant).shoots.find(s=>s.id===id)
+  if(!shoot || shoot.pinchedAt!=null)return
+  if(!shoot.source && axisDepth(id)<3)return pinchTip(state,id)
+  // Am Rand der Krone geht es mit einem neuen Seitentrieb am selben Ansatz weiter.
+  const life=plant.life
+  const old=life.tips.find(t=>t.id===id)
+  if(!old)return
+  plant.cuts.push('trim:'+life.trims.length)
+  life.trims.push(structuredClone(old))
+  Object.assign(old,basilSeason(shoot,state.bioTime,old.round+1))
 }
 
 // Die jüngsten gegenständigen Blätter sitzen direkt unter der Endknospe.
@@ -311,10 +373,17 @@ function pinchTip(state,id) {
 
 function undoBasilCut(plant) {
   const id=plant.cuts.pop()
+  if(id.startsWith('pick:'))return
+  if(id.startsWith('trim:')){
+    const old=plant.life.trims.pop()
+    Object.assign(plant.life.tips.find(t=>t.id===old.id),old)
+    return
+  }
   if(id.startsWith('branch:'))return
   if(id.startsWith('stem-')){
     const [,stem,generation]=id.split('-')
     plant.axes=plant.axes.filter(a=>a.id!==stem+generation+'L' && a.id!==stem+generation+'R')
+    plant.life.tips=plant.life.tips.filter(t=>plant.axes.some(a=>a.id===t.id)||plant.shoots.some(s=>s.id===t.id))
     return
   }
   const axis=plant.axes.find(a=>a.id===id)
@@ -322,6 +391,7 @@ function undoBasilCut(plant) {
     axis.pinchedAt=null
     plant.axes=plant.axes.filter(a=>a.parent!==id)
   }else plant.shoots.pop()
+  plant.life.tips=plant.life.tips.filter(t=>plant.axes.some(a=>a.id===t.id)||plant.shoots.some(s=>s.id===t.id))
 }
 
 function newShoot(state, source) {

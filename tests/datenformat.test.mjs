@@ -15,6 +15,7 @@ const old = () => ({
 })
 
 function beforeWater(g){
+  delete g.plants[0].life
   delete g.kresseTime
   delete g.soilRemainder
   for(const pot of g.pots)delete pot.reserve
@@ -29,6 +30,66 @@ function beforeWater(g){
 }
 
 const hour=3600000
+function basilHours(g,hours,visible=true){
+  for(let n=0;n<hours;n+=12){
+    g.pots[0].moisture.fill(1)
+    api.advanceClock(g,g.lastSeen+Math.min(12,hours-n)*hour)
+    if(visible)api.observeBasil(g)
+  }
+}
+
+test('Schema 9 startet Blattpaare und Blüten versetzt, ungesehene Blüten bleiben erhalten',()=>{
+  const old=api.createGarden('dev',true)
+  old.schemaVersion=9
+  delete old.plants[0].life
+  old.bioTime=500*hour
+  const before=structuredClone(old)
+  const g=api.loadGarden(old,'dev',true)
+  assert.deepEqual(structuredClone(old),before)
+  const p=g.plants[0]
+  assert.equal(p.life.since,g.bioTime)
+  basilHours(g,24)
+  assert.deepEqual(Array.from(p.life.tips,t=>t.count),[1,0,0])
+  basilHours(g,96)
+  assert.deepEqual(Array.from(p.life.tips,t=>t.seenAt),[g.bioTime,null,null])
+  basilHours(g,132,false)
+  assert.equal(p.life.tips[0].round,1)
+  assert.equal(p.life.tips[1].round,0)
+  assert.equal(p.life.tips[1].seenAt,null)
+  api.observeBasil(g)
+  assert.equal(p.life.tips[1].seenAt,g.bioTime)
+  const restored=api.loadGarden(JSON.parse(JSON.stringify(g)),'dev',true)
+  basilHours(restored,24*40)
+  const tips=restored.plants[0].life.tips
+  assert.equal(tips.length,3)
+  assert.ok(tips.every(t=>t.round>=3 && t.nodes.length<=2))
+  api.validateGarden(restored,'dev')
+  tips[0].seenAt=restored.bioTime+1
+  assert.throws(()=>api.validateGarden(restored,'dev'))
+})
+
+test('Schnitt bis zur letzten Verzweigung, erneute Blüte und Rückgängig nach Neustart',()=>{
+  const g=api.createGarden('dev',true),p=g.plants[0]
+  for(const id of ['a','al','all']){
+    basilHours(g,180)
+    const t=p.life.tips.find(t=>t.id===id)
+    assert.ok(t.seenAt)
+    api.cutBasilTip(g,id)
+    api.validateGarden(g,'dev')
+  }
+  assert.equal(p.axes.length,7)
+  const last=p.life.tips.find(t=>t.id==='all')
+  assert.equal(last.seenAt,null)
+  basilHours(g,4)
+  assert.equal(last.count,1)
+  const restored=api.loadGarden(g,'dev',true)
+  api.undoBasilCut(restored.plants[0])
+  api.validateGarden(restored,'dev')
+  assert.ok(restored.plants[0].life.tips.find(t=>t.id==='all').seenAt)
+  basilHours(g,176)
+  assert.ok(last.seenAt)
+  api.validateGarden(g,'dev')
+})
 function matureGarden(){
   const g=api.createGarden('test',true)
   api.sow(g,659,518)
@@ -38,6 +99,7 @@ function matureGarden(){
   for(const f of k.flowers)f.seenAt=f.delay+f.duration
   delete k.cycle
   g.schemaVersion=8
+  delete g.plants[0].life
   return g
 }
 
@@ -105,6 +167,7 @@ test('Schema 7 erhält offene Blüten bis zum ersten Ansehen, danach reifen drei
   p.coveredAt=p.wateredAt=0
   old.kresseTime=300*hour
   old.schemaVersion=7
+  delete old.plants[0].life
   p.leaves.length=5
   p.flowers.length=2
   for(const f of p.flowers)delete f.seenAt
@@ -188,8 +251,9 @@ test('Schema 5 übernimmt verzweigte Triebe unverändert und weist unbekannte Zw
   const before=structuredClone(oldGarden)
   const next=api.loadGarden(oldGarden,'test',true)
   assert.deepEqual(structuredClone(oldGarden),before)
-  assert.deepEqual(structuredClone(next.plants),before.plants)
-  assert.equal(next.schemaVersion,9)
+  const {life,...basil}=structuredClone(next.plants[0])
+  assert.deepEqual(basil,before.plants[0])
+  assert.equal(next.schemaVersion,10)
   next.plants[0].cuts.push('branch:missing')
   assert.throws(()=>api.validateGarden(next,'test'))
 })
@@ -248,7 +312,7 @@ test('Schema 1 bleibt unverändert und liefert ein dauerhaftes Blattpaar', () =>
   const before=structuredClone(source)
   const garden=api.loadGarden(source,'dev',false)
   assert.deepEqual(source,before)
-  assert.equal(garden.schemaVersion,9)
+  assert.equal(garden.schemaVersion,10)
   assert.equal(garden.plants[0].shoots[0].source,'upper-l')
   const json=JSON.stringify(garden)
   assert.equal(JSON.stringify(api.loadGarden(JSON.parse(json),'dev',true)),json)

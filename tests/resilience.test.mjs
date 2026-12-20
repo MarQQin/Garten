@@ -111,6 +111,7 @@ function previousFormat(snapshot) {
   Object.assign(plant,{x:366,y:491})
   delete plant.potId
   delete plant.axes
+  delete plant.life
   state.schemaVersion=3
   delete state.kresseTime
   delete state.soilRemainder
@@ -126,6 +127,42 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
   const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome,channel),sub))
 
   if (channel==='test') {
+    await scenario('Basilikum-Blütenstand schneiden, Nachbarn erhalten und nach Neustart zurücknehmen',
+      async ({js,create,idle,saved,restart})=>{
+        await create()
+        await js(`for(let n=0;n<16;n++){
+          garden.pots[0].moisture.fill(1)
+          garden.lastSeen-=12*hour
+          refreshGrowth()
+        }
+        save()`)
+        await idle()
+        // Den gerade abfallenden Blütenstand in der Animationsgruppe auslassen.
+        const spikes=()=>js("document.querySelectorAll('#plant > .basilSpike').length")
+        assert.equal(await spikes(),3)
+        const before=await saved()
+        for(const end of ['Cancel','End']){
+          const [x,y]=await js(`(()=>{
+            const t=shootViews.get('a').tip
+            return [t.x-90+153,491+(t.y-t.height*.6-491)*basilScale+14]
+          })()`)
+          await chrome.touch('Start',980,765)
+          await chrome.touch('Move',x,y)
+          assert.equal(await js("selected?.tip && selected.id"),'a')
+          await chrome.touch(end)
+          await idle()
+          if(end==='Cancel')assert.deepEqual(await saved(),before)
+        }
+        assert.equal(await spikes(),2)
+        await restart()
+        assert.equal(await spikes(),2)
+        assert.equal(await js("shootViews.has('al') && shootViews.has('ar')"),true)
+        await js("$('undo').click()")
+        await idle()
+        assert.equal(await spikes(),3)
+        assert.deepEqual((await saved()).plants[0],before.plants[0])
+      })
+
     await scenario('10000×, Samenstand und Schildblatt schneiden, Abbruch und Rückgängig nach Neustart',
       async ({js,create,idle,saved,restart})=>{
         await create()
@@ -362,7 +399,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
             await sync('load')
           }
           const migrated=await saved()
-          assert.equal(migrated.schemaVersion,9)
+          assert.equal(migrated.schemaVersion,10)
           assert.equal(migrated.revision,old.revision+1)
           assert.equal(migrated.gardenId,old.gardenId)
           assert.deepEqual(migrated.plants[0].shoots,old.plants[0].shoots)

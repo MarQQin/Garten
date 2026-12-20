@@ -67,6 +67,7 @@ function drawGarden(){
  for(const b of leaves)b.el.remove()
  for(const view of shootViews.values()){
    view.stem.remove()
+   view.extension?.remove()
    view.tip?.el.remove()
  }
  leaves.length=0
@@ -276,13 +277,13 @@ function frame(now){
  for(const b of leaves){
    if(b.el.style.display==="none")continue
    const a=leafAngle(b)*Math.PI/180
-   const baseX=b.x+garden.pots[0].x-370,baseY=69+b.y*.86+garden.pots[0].y-492
-   const bx=baseX+b.side*b.l*.62*Math.cos(a),by=baseY+.86*b.l*.62*Math.sin(a)
+   const baseX=b.x+garden.pots[0].x-370,baseY=491+(b.y-491)*basilScale+garden.pots[0].y-492
+   const bx=baseX+b.side*b.l*.62*Math.cos(a),by=baseY+basilScale*b.l*.62*Math.sin(a)
    const hit=flow&&ty<by&&Math.abs(tx-12-bx)<b.l*.46
    if(hit && rand()<dt*3){
      const t=a+b.bend*Math.PI/180
      drops.push({x:baseX+b.side*(b.l*Math.cos(t)-b.w*.4*Math.sin(t)),
-       y:baseY+.86*(b.l*Math.sin(t)+b.w*.4*Math.cos(t)),v:15,u:0})
+       y:baseY+basilScale*(b.l*Math.sin(t)+b.w*.4*Math.cos(t)),v:15,u:0})
    }
    b.bend+=((hit?9+3*Math.sin(now*.022):0)-b.bend)*k
    poseLeaf(b)
@@ -295,6 +296,96 @@ const shears=$('shears'),undo=$('undo')
 let cutting=null,selected=null,zoom=false
 
 const shootViews=new Map()
+let basilScale=.86
+const fraction=n=>Math.min(1,Math.max(0,n))
+function basilSpike(season,time){
+ const growth=fraction((time-season.bud)/(24*hour))
+ const hours=season.seenAt===null?0:(time-season.seenAt)/hour
+ const height=24+69*growth
+ const tilt=season.lean*.48
+ const mature=fraction((hours-72)/40)
+ const stalk=`M0 1Q0 ${-height*.58} ${tilt} ${-height}`
+ let html=`<path d="${stalk}" stroke="#435124" stroke-width="7" fill="none"/>
+   <path d="${stalk}" stroke="${mature>.5?'#cf9f56':'#b7ce63'}" stroke-width="3" fill="none"/>`
+ for(let i=0;i<6;i++){
+   const t=.23+i*.15
+   const open=season.seenAt===null?0:fraction((hours+4-i*8)/8)*fraction((72+i*5-hours)/18)
+   const seed=fraction((hours-60-i*5)/24)
+   for(const side of [-1,1]){
+     html+=`<g transform="translate(${tilt*t*t} ${-height*t}) scale(${side*(.5+.5*growth)} ${.5+.5*growth})" stroke-width="1.7">
+       <path d="M0 3Q5-6 14-8Q13 4 0 3Z" fill="${seed>.55?'#be985a':'#94b84a'}" stroke="#51622d"/>
+       <ellipse cx="8" cy="-5" rx="4" ry="6" transform="rotate(38 8 -5)" fill="${seed>.65?'#65402c':'#e1eba0'}" stroke="#697734"/>
+       ${open>0?`<g transform="translate(8 -5) scale(${open})">
+         <path d="M-3 2Q-6-8 0-12Q5-16 8-10L8-5Q16-9 17-3Q22 2 15 5Q15 12 8 10Q3 11-3 2Z" fill="#fffef4" stroke="#957e88"/>
+         <path d="M1 0Q9 0 12 5L6 5Z" fill="#d8b6d2" stroke="none"/>
+         <path d="M1 0L9-3M0-2L6-6" stroke="#ad8c70"/><circle cx="9" cy="-3" r="2" fill="#ffd458" stroke="none"/>
+       </g>`:''}</g>`
+   }
+ }
+ html+=`<circle class="tipTarget" cx="${tilt*.4}" cy="${-height*.55}" r="27" fill="none" stroke="#fff4b5" stroke-dasharray="5 5"/>`
+ return {html,height}
+}
+
+function renderBasilSeason(view,shoot,form,season){
+ const time=garden.bioTime
+ const active=shoot.pinchedAt==null
+ // Ein neuer Knoten lässt das vorherige Blattpaar eine Etage tiefer rücken.
+ const stamp=[season.round,season.start,season.count,season.seenAt,Math.floor(time/soilStep)].join('/')
+ if(view.stamp===stamp)return
+ view.stamp=stamp
+ for(const leaf of view.fresh??[]){
+   leaf.el.remove()
+   leaves.splice(leaves.indexOf(leaf),1)
+ }
+ view.fresh=[]
+ view.extension?.remove()
+ view.tip?.el.remove()
+ view.tip=null
+ const tag=el=>{
+   el.dataset.shoot=shoot.id
+   if(view.stem.dataset.branch)el.dataset.branch=view.stem.dataset.branch
+ }
+ if(!active)return
+ const nodes=season.nodes
+ const length=nodes.length?Math.min(2,season.count-1+fraction((time-nodes.at(-1).born)/(5*hour))):0
+ const x=form.x+Math.max(121-form.x,Math.min(560-form.x,season.lean*1.2))*length/2
+ const y=form.y-length*19
+ const d=`M${form.x} ${form.y}Q${form.x} ${y} ${x} ${y}`
+ add('plant',`<g><path d="${d}" stroke="#405523" stroke-width="7" fill="none"/>
+   <path d="${d}" stroke="#aacc56" stroke-width="3.5" fill="none"/></g>`)
+ view.extension=$('plant').lastElementChild
+ tag(view.extension)
+ for(const [i,node] of nodes.entries()){
+   const pos=nodes.length===1?1:(i?1:.55)
+   const growth=fraction((time-node.born)/(5*hour))
+   const age=node.number===(season.round?4:3)?
+     (season.seenAt===null?0:fraction((time-season.seenAt-72*hour)/(24*hour))):
+     fraction((time-node.born-season.period*1.55)/(.45*season.period))
+   if(age===1)continue
+   for(const side of [-1,1]){
+     const id='pick:'+shoot.id+':'+season.round+':'+node.number+':'+(side<0?'l':'r')
+     if(garden.plants[0].cuts.includes(id))continue
+     const size=node.size*(.18+.82*growth)*(1-age*.26)
+     leaf(form.x+(x-form.x)*pos*pos,form.y+(y-form.y)*pos,size,size*.6,
+       -node.angle-36*(1-growth)+age*46,side,age>.65?'#d8b753':age>.3?'#b2b64d':side<0?'#78a935':'#a4c948')
+     const b=leaves.at(-1)
+     Object.assign(b,{id,seasonal:true})
+     tag(b.el)
+     view.fresh.push(b)
+   }
+ }
+ if(season.round && time<season.start+4*hour)return
+ view.tip=createTip(shoot)
+ tag(view.tip.el)
+ Object.assign(view.tip,{x,y,height:44})
+ view.tip.el.setAttribute('transform',`translate(${x} ${y})`)
+ if(time>=season.bud){
+   const spike=basilSpike(season,time)
+   view.tip.el.innerHTML=spike.html
+   view.tip.el.classList.add('basilSpike')
+   view.tip.height=spike.height
+ }
+}
 function createTip(axis){
  add('plant',`<g class="tip" stroke="#3c612b" stroke-width="2.5">
    <path d="M0 1V-21" fill="none" stroke-width="6"/>
@@ -307,6 +398,16 @@ function createTip(axis){
 }
 function renderShoots(){
  const basil=garden.plants[0]
+ const age=(garden.bioTime-basil.life.since)/hour
+ basilScale=.86-.14*fraction((age-24)/72)
+ $('plant').setAttribute('transform',`translate(0 ${491*(1-basilScale)}) scale(1 ${basilScale})`)
+ for(const [i,id] of ['base','lower-l','lower-r'].entries()){
+   const b=leaves.find(l=>l.id===id)
+   if(!b)continue
+   const yellow=fraction((age-120-i*48)/24)
+   b.el.querySelector('path').setAttribute('fill',yellow>.65?'#d7af47':yellow>.25?'#abae43':basil.leaves.find(l=>l.id===id).color)
+   b.el.style.display=yellow===1 || basil.cuts.includes(id)?'none':''
+ }
  let added=false
  for(const shoot of visibleBasil(basil).shoots){
    if(restingStem(shoot,garden.bioTime) && !basil.cuts.some(id=>id===shoot.id+'-l'||id===shoot.id+'-r'))continue
@@ -333,7 +434,11 @@ function renderShoots(){
        if(branch)el.dataset.branch=branch
      }
    }
-   if(view.tip){
+   const season=basil.life.tips.find(t=>t.id===shoot.id)
+   if(season){
+     renderBasilSeason(view,shoot,form,season)
+     added=true
+   }else if(view.tip){
      Object.assign(view.tip,{x:form.x,y:form.y})
      view.tip.el.setAttribute('transform',`translate(${form.x} ${form.y})`)
    }
@@ -373,7 +478,8 @@ function refreshGrowth(switching=false){
  const soil=garden.pots[0].moisture
  const before=growthMilestone(garden)
  advanceGardenTime()
- const observed=!zoom && !document.hidden && observeFlowers(plant,garden.kresseTime)
+ const seenBasil=!document.hidden && observeBasil(garden)
+ const observed=(!zoom && !document.hidden && observeFlowers(plant,garden.kresseTime)) || seenBasil
  const changed=soil!==garden.pots[0].moisture
  const matured=growthMilestone(garden)!==before
  if(changed || matured || visibleBasil(garden.plants[0]).shoots.some(s=>garden.bioTime<s.born+s.duration))renderShoots()
@@ -406,9 +512,9 @@ for(const button of $('growthControls').children){
  }
 }
 function showCuts(){
- renderShoots()
  const cuts=garden.plants[0].cuts??=[]
  for(const b of leaves)b.el.style.display=cuts.includes(b.id)?'none':''
+ renderShoots()
  undo.hidden=!cuts.length && !garden.plants[1]?.cuts.length
 }
 undo.onclick=()=>{
@@ -484,7 +590,9 @@ function moveShears(e){
  let nearest=null,distance=30
  for(const {tip:bud} of shootViews.values()){
    if(!bud)continue
-   const delta=Math.hypot(local.x-bud.x,local.y-bud.y+22)
+   const delta=bud.height && bud.el.classList.contains('basilSpike')?
+     Math.hypot(local.x-bud.x,Math.max(0,local.y-bud.y+10,bud.y-bud.height-local.y)):
+     Math.hypot(local.x-bud.x,local.y-bud.y+22)
    if(delta<distance){nearest=bud;distance=delta}
  }
  if(nearest)return highlight(nearest)
@@ -525,7 +633,7 @@ function endCut(e){
    layer.append(wrapper)
  }else $('plant').append(wrapper)
  wrapper.style.transformOrigin=b.x+'px '+b.y+'px'
- const distance=kresse?748-garden.plants[1].y-b.y:((zoom?590:748)-69)/.86-b.y
+ const distance=kresse?748-garden.plants[1].y-b.y:491+((zoom?590:748)-491)/basilScale-b.y
  const animation=wrapper.animate([
    {transform:'translate(0,0) rotate(0deg)'},
    {transform:'translate(-42px,'+distance*.4+'px) rotate(-54deg)',offset:.48},
@@ -545,11 +653,11 @@ function endCut(e){
  }else if(b.tip||b.stem){
    if(b.branch)garden.plants[0].cuts.push('branch:'+b.id)
    else if(b.stem)cutStem(garden,b)
-   else pinchTip(garden,b.id)
+   else cutBasilTip(garden,b.id)
    drawGarden()
  }else{
    garden.plants[0].cuts.push(b.id)
-   garden.plants[0].shoots.push(newShoot(garden,b))
+   if(!b.seasonal)garden.plants[0].shoots.push(newShoot(garden,b))
    showCuts()
  }
  save()

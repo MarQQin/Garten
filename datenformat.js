@@ -15,7 +15,7 @@ const initialLeaves=[
  [357,425,135,86,8,-1,1],[354,405,93,77,51,-1,2]
 ].map(([x,y,l,w,a,side,c],i)=>({id:ids[i],x,y,l,w,a,side,color:green[c]}))
 
-const schemaVersion = 9
+const schemaVersion = 10
 const oldObjects = [
   {id:'topf',x:370,y:492}, {id:'kanne',x:919,y:591}, {id:'schere',x:815,y:761}
 ]
@@ -116,6 +116,45 @@ function validateNasturtium(plant,pot,time,basilCuts) {
     previous=c.after
   }
 }
+function validateBasilLife(plant,time){
+  const life=plant.life
+  fields(life,'since tips trims')
+  valid(count(life.since) && life.since<=time && Array.isArray(life.tips) && Array.isArray(life.trims))
+  const shoots=new Map([...plant.axes,...plant.shoots].map(s=>[s.id,s]))
+  const tips=new Map()
+  for(const t of [...life.tips,...life.trims]){
+    fields(t,'id start round period lean bud seenAt count nodes')
+    valid(shoots.has(t.id) && count(t.start) && t.start>=Math.max(life.since,shoots.get(t.id).born) && t.start<=time)
+    valid(count(t.round) && [24,30,36].includes(t.period/hour) && t.bud===t.start+4*t.period)
+    valid(Number.isFinite(t.lean) && Math.abs(t.lean)<=32)
+    valid(t.seenAt===null || (count(t.seenAt) && t.seenAt>=t.bud+24*hour && t.seenAt<=time))
+    valid(count(t.count) && t.count<=(t.round?4:3) && Array.isArray(t.nodes) && t.nodes.length===Math.min(t.count,2))
+    for(const [i,node] of t.nodes.entries()){
+      fields(node,'number born size angle')
+      valid(node.number===t.count-t.nodes.length+i+1 && count(node.born) && node.born<=time &&
+        node.born===t.start+(t.round?4*hour:t.period)+(node.number-1)*t.period)
+      valid(Number.isFinite(node.size) && node.size>0 && node.size<=100 && [16,34].includes(node.angle))
+    }
+  }
+  for(const t of life.tips){
+    valid(!tips.has(t.id))
+    tips.set(t.id,t)
+  }
+  let trims=0
+  for(const cut of plant.cuts){
+    if(cut.startsWith('trim:')){
+      const old=life.trims[trims]
+      valid(cut==='trim:'+trims && old && tips.get(old.id)?.round>old.round)
+      trims++
+    }
+    if(cut.startsWith('pick:')){
+      const m=/^pick:([^:]+):(0|[1-9]\d*):([1-4]):[lr]$/.exec(cut)
+      const t=m && tips.get(m[1])
+      valid(t && (Number(m[2])<t.round || (Number(m[2])===t.round && Number(m[3])<=t.count)))
+    }
+  }
+  valid(trims===life.trims.length)
+}
 function validateGarden(state, target) {
   fields(state,'schemaVersion gardenId instance revision createdAt updated appVersion bioTime kresseTime soilRemainder lastSeen lastShoot plants pots objects settings')
   valid(count(state.kresseTime) && count(state.soilRemainder) && state.soilRemainder<soilStep)
@@ -139,7 +178,7 @@ function validateGarden(state, target) {
   valid(Array.isArray(state.plants) && [1,2].includes(state.plants.length))
   if (state.plants.length===2) validateNasturtium(state.plants[1],state.pots[1],state.kresseTime,state.plants[0]?.cuts)
   const plant = state.plants[0]
-  fields(plant,'id species potId x y plantedAt leaves cuts shoots axes')
+  fields(plant,'id species potId x y plantedAt leaves cuts shoots axes life')
   valid(plant.id==='b1' && plant.species==='basilikum' && plant.potId===state.pots[0].id &&
     plant.x===state.pots[0].x-4 && plant.y===state.pots[0].y-1)
   valid(count(plant.plantedAt) && plant.plantedAt<=state.bioTime)
@@ -194,8 +233,9 @@ function validateGarden(state, target) {
   for(const id of roots.keys())valid(axes.has(id))
   valid(forks.every(id=>axes.has(id+'l') && axes.has(id+'r') && plant.cuts.includes(id)))
   const branches=plant.cuts.filter(id=>id.startsWith('branch:'))
-  const leafCuts=plant.cuts.filter(id=>!axes.has(id)&&!stems.has(id)&&!id.startsWith('branch:'))
-  valid(leafCuts.length===plant.shoots.length && plant.cuts.length===leafCuts.length+forks.length+stems.size+branches.length)
+  const leafCuts=plant.cuts.filter(id=>!axes.has(id)&&!stems.has(id)&&!id.includes(':'))
+  const seasonal=plant.cuts.filter(id=>id.startsWith('trim:')||id.startsWith('pick:'))
+  valid(leafCuts.length===plant.shoots.length && plant.cuts.length===leafCuts.length+forks.length+stems.size+branches.length+seasonal.length)
   for(const [i,id] of plant.cuts.entries()){
     const axis=axes.get(id)??axes.get(known.get(id))
     if(axis)valid((roots.get(axis.id)??plant.cuts.indexOf(axis.parent))<i)
@@ -226,6 +266,7 @@ function validateGarden(state, target) {
       plant.cuts.indexOf(axis?.parent ?? plant.shoots.find(s=>s.id===id)?.source)
     valid((source>=0 || roots.has(id)) && source<plant.cuts.indexOf(cut))
   }
+  validateBasilLife(plant,state.bioTime)
   return state
 }
 
@@ -237,14 +278,14 @@ function createGarden(instance,sound) {
     schemaVersion, instance, gardenId:crypto.randomUUID(), revision:0,kresseTime:0,soilRemainder:0,
     createdAt:now, updated:now, appVersion:version, bioTime:0, lastSeen:now, lastShoot:0,
     plants:[{id:'b1',species:'basilikum',potId:pots[0].id,x:pots[0].x-4,y:pots[0].y-1,plantedAt:0,
-      leaves:structuredClone(initialLeaves),cuts:[],shoots:[],axes:basilAxes(0)}],
+      leaves:structuredClone(initialLeaves),cuts:[],shoots:[],axes:basilAxes(0),life:{since:0,tips:[],trims:[]}}],
     pots, objects:structuredClone(sceneObjects), settings:{sound}
   }
 }
 
 function loadGarden(raw,target,sound) {
   if (raw?.schemaVersion > schemaVersion) throw new GardenError('Neueres Datenformat. Nur Lesen und Export möglich.')
-  valid([1,2,3,4,5,6,7,8,schemaVersion].includes(raw?.schemaVersion))
+  valid([1,2,3,4,5,6,7,8,9,schemaVersion].includes(raw?.schemaVersion))
   valid(raw.instance===target || (raw.schemaVersion<3 && raw.instance===undefined && target==='dev'),
     'Die Datei gehört nicht zur ausgewählten Instanz.')
   const state = structuredClone(raw)
@@ -252,6 +293,7 @@ function loadGarden(raw,target,sound) {
   if(state.schemaVersion===6)return migrateWater(state,target)
   if(state.schemaVersion===7)return migrateFlowers(state,target)
   if(state.schemaVersion===8)return migrateRenewal(state,target)
+  if(state.schemaVersion===9)return migrateBasil(state,target)
   if (state.schemaVersion===schemaVersion) return validateGarden(state,target)
   valid(Array.isArray(state.plants) && (state.schemaVersion===4 || state.plants.length===1) && state.plants[0]?.id==='b1')
   const plant = state.plants[0]
@@ -335,6 +377,13 @@ function migrateRenewal(state,target){
     }
     startRenewal(p,state.kresseTime)
   }
+  return migrateBasil(state,target)
+}
+
+function migrateBasil(state,target){
+  const plant=state.plants?.[0]
+  fields(plant,'id species potId x y plantedAt leaves cuts shoots axes')
+  plant.life={since:state.bioTime,tips:[],trims:[]}
   state.schemaVersion=schemaVersion
   return validateGarden(state,target)
 }

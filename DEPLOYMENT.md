@@ -259,6 +259,21 @@ zurückgenommen werden. Der Nachfolger erhält eine eigene ID.
 Beim Update bleiben Formen, Blühzeiten und Schnitte erhalten. Für ältere
 Schnitte ohne Zeitstempel beginnt die Wartezeit mit der Übernahme.
 
+Version 1.7.0 ergänzt mit Schema 10 den Wachstumszyklus des Basilikums.
+Bestehende Triebe behalten ihre Form und Schnitte. Ihre erste neue
+Wachstumsperiode beginnt beim Update. Je nach Trieb entsteht vor der
+Blüte alle 24, 30 oder 36 Wachstumsstunden ein gegenständiges Blattpaar.
+Die beiden jüngsten Knoten bleiben in der Krone. Ältere Blätter vergilben.
+
+Nach vier bis sechs Wachstumstagen wächst an der freien Spitze für einen
+Tag ein Blütenstand. Die weissen Blüten öffnen sich von unten nach oben
+über zwei Tage. Weitere drei Tage vergehen bis zum Ende der Samenreife.
+Diese fünf Tage beginnen erst mit der Anzeige im sichtbaren Garten.
+Der nächste Seitentrieb wächst am selben Ansatz. Samen werden nicht
+automatisch ausgesät. Die Schere kann den Blütenstand direkt greifen.
+Ein Schnitt fördert die Verzweigung. Ab der zweiten Verzweigung wächst
+nach vier Wachstumsstunden ein Ersatztrieb, damit die Krone begrenzt bleibt.
+
 Die Schlüssel im IndexedDB-Store `garten-demo/states` sind nach Instanz getrennt.
 Spielstand, Synchronisationsvermerk und gegebenenfalls Originalkopie werden in
 derselben Transaktion geschrieben. Der Export enthält weder die lokale
