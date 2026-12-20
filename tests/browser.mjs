@@ -1,0 +1,141 @@
+// Node 24, Chrome/Chromium. Ausschliesslich ein temporäres Profil und Loopback.
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {setTimeout as delay} from 'node:timers/promises'
+import {createServer} from 'node:http'
+import {appFiles,render,root} from '../build.mjs'
+
+export async function until(predicate, description) {
+  for (let i=0;i<150;i++) {
+    if (await predicate()) return
+    await delay(40)
+  }
+  throw Error('Zeitüberschreitung: '+description)
+}
+
+export async function launch(t) {
+  const profile=mkdtempSync(join(tmpdir(),'garten-test-'))
+  let stop,session
+  async function restartBrowser() {
+    if (stop) await stop()
+    session=await start(profile,close=>{stop=close})
+  }
+  t.after(async()=>{
+    try { if (stop) await stop() }
+    finally { rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200}) }
+  })
+  await restartBrowser()
+  return {
+    restartBrowser,
+    visit:origin=>session.visit(origin),
+    evaluate:expression=>session.evaluate(expression)
+  }
+}
+
+async function start(profile,setStop) {
+  const chrome=process.env.CHROME_BIN || (process.platform==='win32'
+    ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' : 'google-chrome')
+  const portFile=join(profile,'DevToolsActivePort')
+  rmSync(portFile,{force:true})
+  const child=spawn(chrome,[
+    '--headless=new','--disable-gpu','--no-first-run','--disable-background-networking',
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    '--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'
+  ],{stdio:'ignore',windowsHide:true})
+  let call
+  const exit=once(child,'exit')
+  exit.catch(()=>{})
+  setStop(async()=>{
+    if (child.pid && child.exitCode===null) {
+      if (call) call('Browser.close').catch(()=>{})
+      else child.kill()
+      await Promise.race([exit,delay(3000,null,{ref:false})])
+      if (child.exitCode===null) {
+        child.kill()
+        await exit
+      }
+    }
+  })
+  await once(child,'spawn')
+  let port
+  await until(()=>{
+    if (child.exitCode!==null) throw Error('Chrome wurde vorzeitig beendet')
+    try { port=Number(readFileSync(portFile,'utf8').split('\n')[0]) }
+    catch { return false }
+    return !!port
+  },'Chrome-Start')
+  const target=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()
+  const ws=new WebSocket(target.find(tab=>tab.type==='page').webSocketDebuggerUrl)
+  await once(ws,'open')
+  const pending=new Map()
+  let serial=0
+  ws.onmessage=event=>{
+    const {id,result,error}=JSON.parse(event.data)
+    const task=pending.get(id)
+    if (!task) return
+    pending.delete(id)
+    if (error) task.reject(Error(error.message))
+    else task.resolve(result)
+  }
+  call=(method,params={})=>new Promise((resolve,reject)=>{
+    const id=++serial
+    pending.set(id,{resolve,reject})
+    ws.send(JSON.stringify({id,method,params}))
+  })
+  await call('Network.enable')
+  await call('Network.setBlockedURLs',{urls:['https://*','http://localhost:*','http://127.0.0.1:5173/*']})
+  async function evaluate(expression) {
+    const answer=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true})
+    if (answer.exceptionDetails) throw Error(answer.exceptionDetails.exception?.description || answer.exceptionDetails.text)
+    return answer.result.value
+  }
+  async function visit(origin) {
+    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw Error('Nur lokale Testserver erlaubt')
+    const url=origin+'/?test='+serial
+    await call('Page.navigate',{url})
+    await until(()=>evaluate(`location.href===${JSON.stringify(url)} && document.readyState==='complete' &&
+      typeof devStarted!=='undefined' && devStarted && !devBusy && ready && !localState.pending &&
+      !!$('syncReport').textContent`),'App-Start')
+  }
+  return {evaluate,visit}
+}
+
+// Nur die in den Speicher geladene Testkopie erhält eine andere Adresse.
+// Die App selbst hat keinen Schalter zum Umleiten von API-Aufrufen.
+export async function serve(t, remote) {
+  const read=path=>readFileSync(join(root,path),'utf8')
+  const files=new Map(appFiles(read).map(name=>[name,read(name)]))
+  files.set('index.html',render(files.get('index.html'),'dev','0'.repeat(40)).page)
+  const server=createServer(async(req,res)=>{
+    res.setHeader('Cache-Control','no-store')
+    res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'")
+    const path=req.url.split('?')[0]
+    if (path==='/fixture') {
+      try { await remote.handle(req,res) }
+      catch(error) { remote.error=error; res.destroy() }
+      return
+    }
+    const name=path==='/'?'index.html':path.slice(1)
+    if (!files.has(name)) return res.writeHead(404).end()
+    res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html')
+    res.end(files.get(name))
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>{
+    server.close()
+    server.closeAllConnections()
+    if (remote.error) throw remote.error
+  })
+  const origin='http://127.0.0.1:'+server.address().port
+  if (server.address().port===5173) throw Error('Port für echte Entwicklung reserviert')
+  const script=files.get('dev-sync.js')
+    .replace('http://localhost:5173',origin)
+    .replace('https://api.github.com/repos/MarQQin/Garten-data/contents/dev.json',origin+'/fixture')
+  if (!script.includes(origin+'/fixture') || script.includes('api.github.com')) throw Error('Testisolierung fehlgeschlagen')
+  files.set('dev-sync.js',script)
+  return origin
+}

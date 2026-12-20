@@ -1,0 +1,360 @@
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import {execFileSync} from 'node:child_process'
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {launch,serve,until} from './browser.mjs'
+
+// Unabhängige Dateihistorie. Jeder HTTP-Schreibversuch muss die richtige Basis haben.
+class Remote {
+  history=[]
+  attempts=0
+  error=null
+  status=0
+  fault=''
+  get current() { return this.history.at(-1) }
+  commit(state) {
+    this.history.push({sha:this.history.length.toString(16).padStart(40,'a'),state:structuredClone(state)})
+  }
+  file() {
+    const {state,sha}=this.current
+    const data=this.fault==='invalid' ? '{' : JSON.stringify(state)
+    return {type:'file',path:'dev.json',encoding:'base64',sha,content:Buffer.from(data).toString('base64')}
+  }
+  async handle(req,res) {
+    if (req.method==='GET') {
+      assert.equal(req.url,'/fixture?ref=main')
+      if (this.status) return res.writeHead(this.status).end()
+      if (!this.current) return res.writeHead(404).end()
+      return res.end(JSON.stringify(this.file()))
+    }
+    assert.equal(req.method,'PUT')
+    assert.equal(req.url,'/fixture')
+    assert.equal(req.headers.authorization,'Bearer fixture')
+    this.attempts++
+    let body=''
+    for await (const chunk of req) body+=chunk
+    const {sha,branch,content}=JSON.parse(body)
+    assert.equal(branch,'main')
+    // Auch der Browser darf einen PUT auf einer abgerissenen Verbindung
+    // wiederholen. Der Server akzeptiert die veraltete Basis kein zweites Mal.
+    if (sha!==this.current?.sha) return res.writeHead(409).end()
+    const state=JSON.parse(Buffer.from(content,'base64'))
+    assert.equal(state.instance,'dev')
+    assert.ok(!JSON.stringify(state).includes('fixture'))
+    if (this.fault==='race') {
+      this.commit({...state,moisture:Array(17).fill(0.98)})
+      return res.writeHead(409).end()
+    }
+    const interrupt=()=>{
+      res.writeHead(200,{'Content-Length':200})
+      res.write('{"content":',()=>res.destroy())
+    }
+    if (this.fault==='before') return interrupt()
+    this.commit(state)
+    if (this.fault==='after') return interrupt()
+    if (this.fault==='disconnect') return res.destroy()
+    if (this.fault==='wait') await new Promise(resolve=>{this.release=resolve})
+    res.end(JSON.stringify({content:this.file()}))
+  }
+}
+
+async function setup(t,chrome) {
+  const remote=new Remote()
+  const origin=await serve(t,remote)
+  const js=chrome.evaluate
+  const restart=()=>chrome.visit(origin)
+  const idle=()=>until(()=>js('!devBusy && !localState.pending'),'Ende der Speicherung')
+  const sync=mode=>js(`runDevSync('${mode}')`)
+  const configure=()=>js("configureDev(()=>({token:'fixture',auto:true}))")
+  const saved=()=>js('localState.saved')
+  const meta=()=>js('localState.sync')
+  const copies=()=>js(`new Promise(resolve=>{
+    const store=db.transaction('states').objectStore('states')
+    const read=store.getAll(IDBKeyRange.bound(backupPrefix,backupPrefix+'\\uffff'))
+    read.onsuccess=()=>resolve(read.result)
+  })`)
+  async function edit(value) {
+    await js(`garden.moisture[0]=${value};save()`)
+    await until(()=>js('localState.pending===0'),'IndexedDB')
+    assert.equal(await js('localState.error'),'')
+  }
+  async function create() {
+    await configure()
+    await edit(0.12)
+    await js('window.confirm=()=>true;void 0')
+    await sync('create')
+    assert.equal(remote.history.length,1)
+    assert.equal((await meta()).pendingRevision,null)
+  }
+  async function restore(copy) {
+    await js(`showPreview(${JSON.stringify(copy)},'Testkopie');$('acceptImport').click()`)
+    await idle()
+    assert.equal(await js('localState.error'),'')
+  }
+  await restart()
+  assert.equal(await saved(),null)
+  assert.equal(await js('devSyncEnabled'),true)
+  return {remote,js,restart,idle,sync,configure,saved,meta,copies,edit,create,restore}
+}
+
+test('Chrome · isolierte Synchronisation mit echter IndexedDB',{timeout:90000},async t=>{
+  const chrome=await launch(t)
+  const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome),sub))
+
+  await scenario('Erstanlage nur nach Zustimmung, auch bei 404 und Offline-Neustart',
+    async ({remote,js,sync,configure,edit,restart,meta})=>{
+      await configure()
+      await sync('auto')
+      await edit(0.21)
+      await js('window.confirm=()=>false;void 0')
+      await sync('create')
+      remote.status=503
+      await restart()
+      assert.equal((await meta()).pendingRevision,1)
+      remote.status=0
+      await sync('auto')
+      assert.equal(remote.attempts,0)
+    })
+
+  await scenario('401, 403, 404, 500, fehlerhaftes JSON und neueres Schema stoppen Uploads',
+    async ({remote,create,edit,meta,sync,saved})=>{
+      await create()
+      const good=structuredClone(remote.current)
+      await edit(0.34)
+      for (const status of [401,403,404,500]) {
+        remote.status=status
+        await sync('save')
+        assert.equal((await meta()).pendingRevision,2)
+      }
+      remote.status=0
+      remote.fault='invalid'
+      await sync('save')
+      remote.fault=''
+      remote.commit({...good.state,schemaVersion:99})
+      await sync('save')
+      assert.equal(remote.attempts,1)
+      assert.deepEqual(remote.history[0],good)
+      assert.equal((await saved()).moisture[0],0.34)
+      assert.equal((await meta()).confirmedSha,good.sha)
+    })
+
+  await scenario('Abbruch vor Commit, Offline-Änderung, Neustart und Netzrückkehr',
+    async ({remote,create,edit,sync,restart,js,idle,meta,saved})=>{
+      await create()
+      await edit(0.42)
+      remote.fault='before'
+      await sync('save')
+      assert.equal(remote.history.length,1)
+      assert.equal((await meta()).pendingRevision,2)
+      await js("Object.defineProperty(navigator,'onLine',{value:false,configurable:true});dispatchEvent(new Event('offline'))")
+      await edit(0.55)
+      await sync('auto')
+      assert.equal(remote.attempts,2)
+      remote.status=503
+      await chrome.restartBrowser()
+      await restart()
+      const pending=await saved()
+      assert.equal(pending.moisture[0],0.55)
+      remote.status=0
+      remote.fault=''
+      await js("dispatchEvent(new Event('online'))")
+      await idle()
+      assert.deepEqual(remote.current.state,pending)
+      await restart()
+      assert.equal(remote.history.length,2)
+      assert.equal((await meta()).pendingRevision,null)
+    })
+
+  await scenario('Antwort nach Commit verloren, neuere lokale Revision bleibt offen',
+    async ({remote,create,edit,sync,restart,meta,saved})=>{
+      await create()
+      await edit(0.46)
+      remote.fault='after'
+      await sync('save')
+      assert.equal((await meta()).flight.revision,2)
+      await edit(0.61)
+      remote.fault=''
+      await chrome.restartBrowser()
+      await restart()
+      assert.equal((await meta()).confirmedRevision,2)
+      assert.equal((await meta()).pendingRevision,3)
+      assert.equal(remote.attempts,2)
+      await sync('save')
+      assert.deepEqual(remote.current.state,await saved())
+      assert.deepEqual(remote.history.map(c=>c.state.revision),[1,2,3])
+    })
+
+  await scenario('Verbindungsverlust ohne Antwort, auch bei HTTP-Wiederholung nur ein Commit',
+    async ({remote,create,edit,sync,restart,meta,saved})=>{
+      await create()
+      await edit(0.44)
+      remote.fault='disconnect'
+      await sync('save')
+      remote.fault=''
+      await restart()
+      assert.equal(remote.history.length,2)
+      assert.deepEqual(remote.current.state,await saved())
+      assert.equal((await meta()).pendingRevision,null)
+    })
+
+  await scenario('Paralleler Aufruf und neue Geste während des PUT',
+    async ({remote,create,edit,js,sync,idle,meta})=>{
+      await create()
+      await edit(0.48)
+      remote.fault='wait'
+      await js("void runDevSync('save')")
+      await until(()=>!!remote.release,'Verzögerter PUT')
+      try {
+        await edit(0.51)
+        await sync('save')
+        assert.equal(remote.attempts,2)
+      } finally { remote.release() }
+      await idle()
+      assert.equal((await meta()).confirmedRevision,2)
+      assert.equal((await meta()).pendingRevision,3)
+    })
+
+  await scenario('409 zwischen GET und PUT, beide Fassungen sichern und lokale Kopie als neue Revision wiederherstellen',
+    async ({remote,create,edit,sync,copies,saved,meta,restart,restore,js})=>{
+      await create()
+      await edit(0.72)
+      const local=await saved()
+      remote.fault='race'
+      await sync('save')
+      const other=remote.current
+      assert.equal(other.state.revision,local.revision)
+      assert.equal((await meta()).conflictSha,other.sha)
+      const pair=await copies()
+      assert.equal(pair.length,2)
+      assert.deepEqual(pair.find(c=>c.moisture[0]===0.72),local)
+      assert.deepEqual(pair.find(c=>c.moisture[0]===0.98),other.state)
+      remote.fault=''
+      await restart()
+      await sync('save')
+      assert.equal(remote.attempts,2)
+      assert.equal((await copies()).length,2)
+      await js('window.confirm=()=>true;void 0')
+      await sync('load')
+      assert.deepEqual(await saved(),other.state)
+      await restore(pair.find(c=>c.moisture[0]===0.72))
+      await sync('save')
+      assert.equal(remote.current.state.revision,3)
+      assert.deepEqual(remote.current.state.moisture,local.moisture)
+      assert.deepEqual(remote.history[1],other)
+      assert.equal((await meta()).pendingRevision,null)
+    })
+
+  await scenario('Konflikt bleibt auflösbar, wenn der Server zum ursprünglichen Dateiinhalt zurückkehrt',
+    async ({remote,create,edit,sync,meta,js,saved})=>{
+      await create()
+      const original=remote.current
+      await edit(0.75)
+      remote.commit({...original.state,revision:2,moisture:Array(17).fill(0.9)})
+      await sync('save')
+      assert.ok((await meta()).conflictSha)
+      // Ein Revert erzeugt einen neuen Commit mit derselben Datei-SHA.
+      remote.history.push(structuredClone(original))
+      await sync('check')
+      assert.equal(remote.attempts,1)
+      assert.equal(await js("$('loadDev').hidden"),false)
+      await js('window.confirm=()=>false;void 0')
+      await sync('load')
+      assert.match(await js("$('syncReport').textContent"),/Konflikt weiterhin offen/)
+      assert.equal((await saved()).moisture[0],0.75)
+      assert.ok((await meta()).conflictSha)
+      await js('window.confirm=()=>true;void 0')
+      await sync('load')
+      assert.deepEqual(await saved(),original.state)
+      assert.equal((await meta()).conflictSha,null)
+    })
+
+  await scenario('Abbruch der IndexedDB-Transaktion lässt Zustand, Kopien und Sync-Metadaten unverändert',
+    async ({create,edit,meta,copies,saved,js,idle,restart})=>{
+      await create()
+      const old=await saved()
+      await edit(0.63)
+      const state=await saved(), sync=await meta()
+      await js(`const put=IDBObjectStore.prototype.put
+        IDBObjectStore.prototype.put=function(value,id) {
+          const req=put.call(this,value,id)
+          if (id===syncKey) this.transaction.abort()
+          return req
+        }
+        showPreview(${JSON.stringify(old)},'Abbruchtest')
+        $('acceptImport').click()`)
+      await idle()
+      assert.match(await js("$('transferInfo').textContent"),/fehlgeschlagen/)
+      await js('void (IDBObjectStore.prototype.put=put)')
+      await js('configureDev(()=>null)')
+      await restart()
+      assert.deepEqual(await saved(),state)
+      assert.deepEqual(await meta(),sync)
+      assert.deepEqual(await copies(),[])
+    })
+
+  await scenario('Frischer Ursprung, GitHub-Stand laden und unabhängige JSON-Kopie einspielen',
+    async ({remote,create,edit,sync,js,saved,restore,meta},sub)=>{
+      await create()
+      const exported=JSON.stringify(await saved())
+      await edit(0.82)
+      await sync('save')
+      const old=structuredClone(remote.history)
+      await chrome.visit(await serve(sub,remote))
+      assert.equal(await saved(),null)
+      assert.equal(await js('devConfigured'),false)
+      assert.equal(remote.attempts,2)
+      await js('window.confirm=()=>true;void 0')
+      await sync('load')
+      assert.deepEqual(await saved(),old[1].state)
+      await restore(JSON.parse(exported))
+      assert.equal((await saved()).revision,3)
+      assert.equal((await saved()).moisture[0],0.12)
+      assert.equal((await meta()).pendingRevision,3)
+      assert.deepEqual(remote.history,old)
+    })
+
+  await scenario('Git-Bundle in separatem Repo: Schnitt und Austrieb als neue Revision wiederherstellen',
+    async ({remote,create,js,idle,sync,restore,restart,saved},sub)=>{
+      await create()
+      await js("cutting={id:1};highlight(leaves[0]);endCut({type:'pointerup',pointerId:1})")
+      await idle()
+      await sync('save')
+      const cut=await saved()
+      assert.equal(cut.plants[0].shoots.length,1)
+      await js("$('undo').click()")
+      await idle()
+      await sync('save')
+      const history=structuredClone(remote.history)
+      const dir=mkdtempSync(join(tmpdir(),'garten-history-'))
+      sub.after(()=>rmSync(dir,{recursive:true,force:true,maxRetries:5}))
+      const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^GIT_/i.test(k)))
+      const git=(...args)=>execFileSync('git',['-c','user.name=Test','-c','user.email=test@example.invalid',
+        '-c','commit.gpgsign=false','-c','core.hooksPath='+join(dir,'no-hooks'),...args],
+        {cwd:dir,env,windowsHide:true,encoding:'utf8'}).trim()
+      git('init','-q','-b','main','source')
+      function commit(state) {
+        writeFileSync(join(dir,'source','fixture.json'),JSON.stringify(state))
+        git('-C','source','add','fixture.json')
+        git('-C','source','commit','-qm','Revision '+state.revision)
+      }
+      for (const entry of history) commit(entry.state)
+      const head=git('-C','source','rev-parse','HEAD')
+      git('-C','source','bundle','create',join(dir,'backup.bundle'),'main')
+      git('clone','-q','--bare','backup.bundle','recovered')
+      const recovered=JSON.parse(git('-C','recovered','show','main~1:fixture.json'))
+      assert.deepEqual(recovered,cut)
+      await restore(recovered)
+      await sync('save')
+      await restart()
+      const restored=await saved()
+      assert.equal(restored.revision,4)
+      assert.equal(restored.gardenId,cut.gardenId)
+      assert.deepEqual(restored.plants,cut.plants)
+      assert.deepEqual(restored,remote.current.state)
+      assert.deepEqual(remote.history.slice(0,3),history)
+      commit(restored)
+      assert.equal(git('-C','source','rev-parse','HEAD^'),head)
+    })
+})

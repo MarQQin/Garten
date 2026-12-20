@@ -74,7 +74,9 @@ function renderDevSync() {
   $('syncNow').disabled = busy || !online || !devConfigured || !saved || !known || !!sync?.conflictSha
   $('createDev').hidden = devRemote !== null || known || !saved || !!sync?.conflictSha
   $('createDev').disabled = busy || !devConfigured || !online
-  $('loadDev').hidden = !devRemote || devRemote.sha === sync?.confirmedSha ||
+  // Ein Revert kann die bestätigte Datei-SHA wiederherstellen, während
+  // der lokale Konflikt weiterhin eine bewusste Entscheidung erfordert.
+  $('loadDev').hidden = !devRemote || (devRemote.sha === sync?.confirmedSha && !sync?.conflictSha) ||
     (known && devRemote.state.gardenId !== saved?.gardenId)
   $('loadDev').disabled = busy || !online
   $('saveToken').disabled = $('forgetToken').disabled = $('autoSync').disabled = busy
@@ -118,7 +120,11 @@ function restoreDev(remote) {
     throw new SyncError('Abweichende Garten-ID. Keine Übernahme.')
   }
   const info = 'dev.json · Revision ' + remote.state.revision + ' vom ' + timeLabel(remote.state.updated)
-  if (!confirm(info + ' als lokalen Entwicklungsgarten laden? Eine vorhandene lokale Fassung bleibt als Kopie erhalten.')) return
+  if (!confirm(info + ' als lokalen Entwicklungsgarten laden? Eine vorhandene lokale Fassung bleibt als Kopie erhalten.')) {
+    syncReport(localState.sync?.conflictSha ? 'Übernahme abgebrochen. Konflikt weiterhin offen.' :
+      'Übernahme abgebrochen. Lokaler Stand unverändert.',!!localState.sync?.conflictSha)
+    return
+  }
   return new Promise((resolve,reject) => {
     localState.restoring = true
     function failedRestore() {

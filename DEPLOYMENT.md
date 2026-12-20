@@ -99,6 +99,37 @@ derselben Transaktion geschrieben. Der Export enthält weder die lokale
 Synchronisationsverwaltung noch die Debug-Einstellungen. Formattests laufen
 mit `node --test tests/datenformat.test.mjs` und vor jedem Pages-Build.
 
+## Konflikt- und Wiederherstellungstests
+
+Mit Node 24, Git und Chrome im Projektordner ausführen.
+
+```sh
+node --test tests/*.test.mjs
+```
+
+Nur für die Browserfälle genügt `node --test tests/resilience.test.mjs`.
+Bei abweichendem Installationspfad kann `CHROME_BIN` auf die Chrome-Programmdatei
+gesetzt werden. Der bestehende Pages-Workflow erfasst die Tests über das
+Dateimuster. Die Testdateien gelangen nicht in den App-Build.
+
+Die Browserfälle starten Chrome mit einem temporären Profil. Jeder Fall
+erhält einen eigenen Loopback-Port, echte IndexedDB und einen lokalen
+HTTP-Server mit synthetischer Dateihistorie. Die Testkopie im Arbeitsspeicher
+verwendet nur diesen Server. Externe Anfragen der App sind gesperrt.
+Der laufende Entwicklungsserver, das Datenrepo und ein PAT werden nicht benötigt.
+
+Die Tests unterbrechen die Antwort vor und nach der simulierten Speicherung,
+starten Chrome mit ausstehenden Änderungen neu und prüfen den Inhalt nach
+Netzrückkehr. Ein zusätzlicher HTTP-Versuch darf keinen zweiten Commit erzeugen.
+Weitere Fälle prüfen abweichende SHA, gleiche Revision mit anderem Inhalt,
+Zugriffsfehler, beschädigte Daten, Abbruch einer IndexedDB-Transaktion und
+Wiederherstellung auf einem neuen Ursprung.
+
+Für den Git-Test entstehen zwei temporäre Repos und ein Git-Bundle.
+Aus dem Bundle wird ein älterer Stand mit Schnitt und neuem Trieb geladen.
+Die Wiederherstellung muss den vorherigen Stand als Eltern-Commit behalten.
+Das prüft den Rückweg mit Testdaten. Es richtet keine regelmässige Sicherung ein.
+
 ## Offline und Updates
 
 Die Pages-Builds enthalten ein Manifest, App-Symbole und je einen Service Worker
