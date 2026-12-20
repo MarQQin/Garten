@@ -21,7 +21,11 @@ Die Builds legen die jeweilige Instanz fest. Ein URL-Parameter kann sie nicht ä
 
 Zur Freigabe die Versionsnummer in `index.html` vor dem Test erhöhen.
 Erst nach erfolgreichem Test den geprüften Commit auf main mit
-`vMAJOR.MINOR.PATCH` markieren und nur dieses Tag pushen.
+`vMAJOR.MINOR.PATCH` markieren und nur dieses Tag pushen. Anschliessend auf
+[GitHub Actions](https://github.com/MarQQin/Garten/actions/workflows/pages.yml)
+**Run workflow** auf **main** ausführen. Die Pages-Schutzregel erlaubt keine
+direkte Veröffentlichung von Tags. Auch der nächste Push auf main übernimmt
+das neue Tag. Nach dem Deployment beide Pfade und Commit-IDs kontrollieren.
 Die Nummer muss zu `app-version` passen. Der Build verwendet das höchste
 vollständige Versionstag in der Historie von main.
 Für eine Korrektur eine neue, höhere Version veröffentlichen.

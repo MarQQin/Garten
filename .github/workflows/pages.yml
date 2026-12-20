@@ -2,7 +2,7 @@ name: Garten auf GitHub Pages
 on:
   push:
     branches: [main]
-    tags: ['v*.*.*']
+  # Nach einem neuen Versions-Tag auf main starten. Pages erlaubt keine Tag-Deployments.
   workflow_dispatch:
 
 permissions:
