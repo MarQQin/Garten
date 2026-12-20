@@ -112,6 +112,8 @@ function previousFormat(snapshot) {
   delete plant.potId
   delete plant.axes
   state.schemaVersion=3
+  delete state.kresseTime
+  delete state.soilRemainder
   state.appVersion='1.0.0'
   state.objects=[{id:'topf',x:370,y:492},{id:'kanne',x:919,y:591},{id:'schere',x:815,y:761}]
   state.moisture=state.pots[0].moisture
@@ -261,10 +263,36 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         assert.equal(await active(),1)
         await js('now+=9000;refreshGrowth()')
         assert.equal(await js('garden.bioTime')-base,522000)
-        await speed(100)
+        await speed(1000)
+        assert.equal(await active(),1000)
+        await js('now+=1000;refreshGrowth()')
+        assert.equal(await js('garden.bioTime')-base,1522000)
+        await speed(1)
+        await idle()
+        await speed(1000)
         await restart()
         assert.equal(await active(),1)
-        assert.equal(await js('shields.length'),1)
+        assert.equal(await js('shields.length'),2)
+      })
+
+    await scenario('Ausgewachsene Kresse behält ihre Blüten, Wasser verdunstet auch ohne weiteren Austrieb',
+      async ({js,idle,restart})=>{
+        await js(`sow(garden,659,518)
+          garden.plants[1].coveredAt=garden.kresseTime
+          waterPot(garden,1,8,1)
+          for(let i=0;i<4;i++){
+            garden.pots.forEach(p=>p.moisture.fill(1))
+            garden.lastSeen-=12*hour
+            refreshGrowth()
+          }
+          save()`)
+        await idle()
+        await restart()
+        assert.equal(await js("document.querySelectorAll('.blossom').length"),2)
+        assert.ok(await js("$('seedWet').children.length")>0)
+        await js('garden.lastSeen-=12*hour;refreshGrowth()')
+        assert.equal(await js("$('seedWet').children.length"),0)
+        assert.equal(await js("document.querySelectorAll('.blossom').length"),2)
       })
 
     await scenario('Lokale und entfernte Migration von Schema 3 mit Originalkopie und bestätigter SHA',
@@ -289,7 +317,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
             await sync('load')
           }
           const migrated=await saved()
-          assert.equal(migrated.schemaVersion,6)
+          assert.equal(migrated.schemaVersion,7)
           assert.equal(migrated.revision,old.revision+1)
           assert.equal(migrated.gardenId,old.gardenId)
           assert.deepEqual(migrated.plants[0].shoots,old.plants[0].shoots)

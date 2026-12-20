@@ -39,6 +39,12 @@ const stemTargets=stemNodes.map(node=>{
   return {...node,el:$('plant').lastElementChild,stem:true}
 })
 const leaves=[]
+function leafAngle(b){
+ return b.a+droop(garden.pots[0])*24
+}
+function poseLeaf(b){
+ b.el.setAttribute('transform',b.pose+' rotate('+(leafAngle(b)+b.bend)+')')
+}
 function leaf(x,y,l,w,a,side,color){
   const veins=[21,39,57,74].map((u,i)=>`M${u} ${-8+i*i*1.7}q3 -13 15 ${-16+i*2}M${u} ${-8+i*i*1.7}q7 12 20 ${17-i}`).join('')
   const pose=`translate(${x} ${y}) scale(${side} 1)`
@@ -51,6 +57,7 @@ function leaf(x,y,l,w,a,side,color){
     <path d="M14-17Q28-32 48-29" stroke="#faf8b2" opacity=".48" fill="none" stroke-width="3"/>
   </g></g>`)
   leaves.push({el:$('plant').lastElementChild,pose,a,x,y,l,w,side,bend:0})
+  poseLeaf(leaves.at(-1))
 }
 function drawGarden(){
  const pot=garden.pots[0]
@@ -103,7 +110,7 @@ try{
        ready=true
        localState.loaded=true
        const matured=growthMilestone(garden)!==before
-       if(stored && (stored.schemaVersion!==schemaVersion || matured))save()
+       if(stored && (stored.schemaVersion!==schemaVersion || matured || waterCheckpoint(stored)))save()
        storageChanged()
      } catch (error) {
        failed(error instanceof GardenError ? error.message : 'Spielstand nicht lesbar. Original bleibt erhalten.')
@@ -206,7 +213,13 @@ function finish(){
  if(!drag)return
  const watered=drag.watered
  drag=null
- if(dirty)save()
+ if(dirty){
+   save()
+   paintSoil()
+   renderShoots()
+   for(const b of leaves)poseLeaf(b)
+   if(garden.plants[1]?.wateredAt!=null)drawNasturtium()
+ }
  dirty=false
  if(watered)seedFeedback()
 }
@@ -262,7 +275,7 @@ function frame(now){
  sprinkleShields(flow,tx-12,ty,dt,k,now)
  for(const b of leaves){
    if(b.el.style.display==="none")continue
-   const a=b.a*Math.PI/180
+   const a=leafAngle(b)*Math.PI/180
    const baseX=b.x+garden.pots[0].x-370,baseY=69+b.y*.86+garden.pots[0].y-492
    const bx=baseX+b.side*b.l*.62*Math.cos(a),by=baseY+.86*b.l*.62*Math.sin(a)
    const hit=flow&&ty<by&&Math.abs(tx-12-bx)<b.l*.46
@@ -272,7 +285,7 @@ function frame(now){
        y:baseY+.86*(b.l*Math.sin(t)+b.w*.4*Math.cos(t)),v:15,u:0})
    }
    b.bend+=((hit?9+3*Math.sin(now*.022):0)-b.bend)*k
-   b.el.setAttribute('transform',b.pose+' rotate('+(b.a+b.bend)+')')
+   poseLeaf(b)
  }
  running=!!drag||Math.abs(x-canHome.x)+Math.abs(y-canHome.y)+Math.abs(angle)>.05||drops.length>0
  if(running)requestAnimationFrame(frame)
@@ -331,7 +344,7 @@ function renderShoots(){
    view.pair.forEach((b,i)=>{
      Object.assign(b,form.pair[i])
      b.pose=`translate(${b.x} ${b.y}) scale(${b.side} 1)`
-     b.el.setAttribute('transform',b.pose+' rotate('+(b.a+b.bend)+')')
+     poseLeaf(b)
      b.el.firstElementChild.setAttribute('transform',`scale(${b.l/100} ${b.w/60})`)
      b.el.querySelector('path').setAttribute('stroke-width',1.4+form.progress*1.4)
    })
@@ -345,22 +358,32 @@ function renderShoots(){
 }
 let growthSpeed=1
 let growthTimer=setInterval(refreshGrowth,5000)
+// Vor der 12-Stunden-Grenze einen veränderten Wasserstand sichern.
+// Sonst könnte ein Neustart ausgetrocknete Erde wieder feucht machen.
+function waterCheckpoint(saved){
+ return garden.lastSeen-saved.lastSeen>=6*hour && garden.pots.some((pot,i)=>
+   pot.reserve!==saved.pots[i].reserve || pot.moisture.some((v,j)=>v!==saved.pots[i].moisture[j]))
+}
 function refreshGrowth(switching=false){
  if(!ready||cutting||drag||sowing||localState.restoring)return
- const basil=garden.plants[0]
- const shoots=visibleBasil(basil).shoots
  const plant=garden.plants[1]
- const growing=plant && plant.wateredAt!==null && plant.leaves.some(l=>
-   garden.bioTime<plant.wateredAt+plant.germination+l.delay+l.duration)
- if(!growing&&!shoots.some(s=>garden.bioTime<s.born+s.duration)){
-   if(switching)advanceGardenTime()
-   return
- }
+ const growing=plant && plant.wateredAt!==null && (
+   plant.leaves.some(l=>garden.kresseTime<plant.wateredAt+plant.germination+l.delay+l.duration) ||
+   plant.flowers.some(f=>garden.kresseTime<plant.wateredAt+f.delay+f.duration))
+ const soil=garden.pots[0].moisture
  const before=growthMilestone(garden)
  advanceGardenTime()
- renderShoots()
- if(growing)drawNasturtium()
- if(localState.saved && (growthMilestone(garden)!==before || (switching && growthSpeed>1)))save()
+ const changed=soil!==garden.pots[0].moisture
+ const matured=growthMilestone(garden)!==before
+ if(changed || matured || visibleBasil(garden.plants[0]).shoots.some(s=>garden.bioTime<s.born+s.duration))renderShoots()
+ if(changed){
+   paintSoil()
+   for(const b of leaves)poseLeaf(b)
+ }
+ if(growing || (changed && plant?.wateredAt!=null))drawNasturtium()
+ const saved=localState.saved
+ if(saved && (matured || waterCheckpoint(saved) ||
+   (growthSpeed>1 && (switching || garden.bioTime-saved.bioTime>=6*hour))))save()
 }
 function setGrowthSpeed(speed){
  if(speed===growthSpeed)return

@@ -26,9 +26,35 @@ function seedMound(wet) {
     (wet?'#58341e':'#aa683e')+'"/><path d="M-32-3l7-2m10-4l10-2m13 4l7 1m8 7l5 1" stroke="#e3ac71" stroke-width="4" opacity=".66"/>'
 }
 
+function drawFlower(f,tip,stress){
+  const reach=Math.min(1,f.progress*2)
+  const open=Math.max(0,2*f.progress-1)
+  const x=f.dx*reach,y=tip+(f.dy-tip+stress*20)*reach
+  const stem='M0 '+tip+' Q'+x*.42+' '+(y-15*reach)+' '+x+' '+y
+  const petals=[-39,39,-111,111,180].map((angle,i)=>`
+    <g transform="rotate(${angle}) scale(${i<2?1:.86} ${i<2?1:.9})">
+      <path d="M0 2C-4-10-25-14-23-31Q-22-44-10-42Q-2-50 7-43Q21-46 23-31C25-15 5-10 0 2Z"
+        fill="${f.color}" stroke="#aa4119" stroke-width="2.2"/>
+      <path d="M0 0Q-3-12-14-24L-5-19L0-34L5-20L14-26Q5-13 0 0" fill="#ffc437"/>
+      <path d="M0-6L-3-24M2-8L9-22M-3-9L-12-19" stroke="#b03816" stroke-width="1.6" fill="none"/>
+      <path d="M-18-31Q-14-41-7-38Q-2-44 5-39" stroke="#ffda75" stroke-width="3" fill="none" opacity=".72"/>
+    </g>`).join('')
+  add('seedling',`<path d="${stem}" stroke="#425823" stroke-width="7" fill="none"/>
+    <path d="${stem}" stroke="#bed355" stroke-width="3" fill="none"/>
+    <g class="blossom" transform="translate(${x} ${y}) rotate(${f.angle}) scale(${reach*f.radius/45})">
+      <path d="M-3 4Q-32-8-43 10Q-16 6 0 17" fill="#ee7623" stroke="#a94717" stroke-width="2"/>
+      <path d="M0 9Q-22-9-6-28Q14-26 12-7L16-10Q16 6 0 9" fill="#96ae35" stroke="#526021" stroke-width="2"/>
+      <g transform="scale(${.18+.82*open} ${.54+.46*open})">${petals}
+        <circle r="9" fill="#a73412"/>
+        <path d="M-3 5L-6-7M0 5L2-10M3 5L7-5" stroke="#ffe67d" stroke-width="2.5"/>
+        <path d="M-7-7h2M1-10h2M6-5h2" stroke="#fff3aa" stroke-linecap="round" stroke-width="4"/>
+      </g>
+    </g>`)
+}
+
 function drawNasturtium() {
   const pot=garden.pots[1], plant=garden.plants[1]
-  const stage=seedStage(plant,garden.bioTime)
+  const stage=seedStage(plant,garden.kresseTime)
   const view=$('seedling')
   shields.length=0
   view.replaceChildren()
@@ -41,11 +67,16 @@ function drawNasturtium() {
     add('seedling','<ellipse cy="5" rx="28" ry="13" fill="#60331e"/><use href="#grainSeed"/><g id="coverPreview" opacity="0">'+seedMound(false)+'</g>')
     return
   }
-  add('seedling',seedMound(stage!=='covered'))
+  add('seedling',seedMound(stage!=='covered' && Math.max(...pot.moisture)>.08))
   if (stage!=='sprout') return
   showSeedHint('')
-  const leaves=growingLeaves(plant,garden.bioTime)
+  const leaves=growingLeaves(plant,garden.kresseTime)
   const tip=Math.min(...leaves.map(leaf=>leaf.dy))*.56
+  const stress=droop(pot)
+  for(const leaf of leaves){
+    leaf.dy+=stress*leaf.radius*.65
+    leaf.angle+=Math.sign(leaf.dx)*stress*19
+  }
   const stemX=t=>-12*Math.sin(Math.PI*t)
   const stalk='M0-4 Q-22 '+(tip*.65)+' 0 '+tip
   add('seedling',`<path d="${stalk}" stroke="#3c5827" stroke-width="10" fill="none"/>
@@ -61,6 +92,7 @@ function drawNasturtium() {
     add('seedling',`<g transform="translate(${dx} ${dy})"><use href="#shieldLeaf" fill="${color}" transform="rotate(${angle}) scale(${scale} ${scale*(.63+.37*progress)})"/></g>`)
     shields.push({el:view.lastElementChild,x:plant.x+dx,y:plant.y+dy,dx,dy,radius,bend:0})
   }
+  for(const flower of growingFlowers(plant,garden.kresseTime))drawFlower(flower,tip,stress)
 }
 
 function sprinkleShields(flow,streamX,streamY,dt,k,now) {
@@ -76,7 +108,7 @@ function sprinkleShields(flow,streamX,streamY,dt,k,now) {
 }
 
 function showSowing() {
-  const stage=seedStage(garden.plants[1],garden.bioTime)
+  const stage=seedStage(garden.plants[1],garden.kresseTime)
   const pot=garden.pots[1]
   $('nursery').setAttribute('transform','translate('+pot.x+' '+pot.y+')')
   $('sowingArea').setAttribute('cx',pot.x)
@@ -91,8 +123,8 @@ function showSowing() {
 
 function seedFeedback() {
   const plant=garden.plants[1]
-  if (seedStage(plant,garden.bioTime)==='watered') {
-    const seconds=Math.ceil((plant.germination+plant.wateredAt-garden.bioTime)/(1000*growthSpeed))
+  if (seedStage(plant,garden.kresseTime)==='watered') {
+    const seconds=Math.ceil((plant.germination+plant.wateredAt-garden.kresseTime)/(1000*growthSpeed))
     showSeedHint('Keimt in etwa '+(seconds<60 ? seconds+' Sek.' : Math.ceil(seconds/60)+' Min.'),true)
   }
 }
@@ -106,7 +138,7 @@ function beginSowing(e) {
   if (!ready || zoom || drag || cutting || sowing || localState.restoring || e.button!==0) return
   const p=point(e)
   const packet=e.currentTarget===$('packet')
-  const stage=seedStage(garden.plants[1],garden.bioTime)
+  const stage=seedStage(garden.plants[1],garden.kresseTime)
   const action=packet?'bag':stage==='seed'?'cover':'tap'
   sowing={id:e.pointerId,start:p,action,previousChoice:choosingSeed,distance:0}
   e.currentTarget.setPointerCapture(e.pointerId)
@@ -154,7 +186,7 @@ function endSowing(e) {
   let changed=false
   if (action==='cover' && covered) {
     advanceGardenTime()
-    garden.plants[1].coveredAt=garden.bioTime
+    garden.plants[1].coveredAt=garden.kresseTime
     changed=true
   } else if (!garden.plants[1]) {
     if (choosingSeed && inBed(p) && (action==='bag' || distance<20)) {

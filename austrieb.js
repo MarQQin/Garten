@@ -1,15 +1,62 @@
 // Spielzeit in Millisekunden. Die Uhr darf nur vorwärts laufen.
 const hour = 3600000
+const soilStep=5*60000
+function droop(pot){
+  return Math.max(0,1-pot.reserve/72)
+}
+
+function updateSoil(state,index,size){
+  const pot=state.pots[index], cells=pot.moisture
+  // Geschlossene Topfränder. Erst verteilen, dann verdunsten und aufnehmen.
+  const loss=Math.exp(-(.115+.055*size)/12)
+  pot.moisture=cells.map((v,i)=>{
+    const spread=v+.045*((cells[i-1]??v)+(cells[i+1]??v)-2*v)
+    return Math.max(0,(spread+.055)*loss-.055)
+  })
+  if(!size)return
+  const water=pot.moisture.reduce((a,b)=>a+b,0)
+  pot.reserve=water>=.12 ? Math.min(120,pot.reserve+20) : Math.max(0,pot.reserve-1)
+}
+
 function advanceClock(state, now = Date.now(), speed = 1) {
-  const elapsed = Math.max(0, now - state.lastSeen)
-  state.bioTime += Math.min(elapsed * speed, 12 * hour)
+  let remaining=Math.min(Math.max(0,now-state.lastSeen)*speed,12*hour)
   state.lastSeen = Math.max(state.lastSeen, now)
+  let basil
+  while(remaining>0){
+    const start=state.soilRemainder
+    const dt=Math.min(soilStep-start,remaining)
+    // Auch bei vielen kurzen Frames keine Bruchteile der Pflanzenzeit verlieren.
+    const growth=pot=>pot.reserve>48 ? dt : Math.floor((start+dt)/2)-Math.floor(start/2)
+    state.bioTime+=growth(state.pots[0])
+    state.kresseTime+=growth(state.pots[1])
+    remaining-=dt
+    state.soilRemainder=(start+dt)%soilStep
+    if(state.soilRemainder)break
+    const plant=state.plants[0]
+    basil??=visibleBasil(plant)
+    const base=plant.leaves.filter(l=>!basil.hidden.has(l.id)&&!plant.cuts.includes(l.id)).length
+    const pairs=basil.shoots.reduce((n,s)=>n+Math.min(1,(state.bioTime-s.born)/s.duration),0)
+    updateSoil(state,0,Math.min(1,.12+(base+2*pairs)/22))
+    const leaves=growingLeaves(state.plants[1],state.kresseTime)
+    updateSoil(state,1,leaves.reduce((n,l)=>n+l.radius**2,0)/16000)
+  }
 }
 
 function resumeGarden(state,previousSchema) {
   advanceClock(state)
   // Abwesenheit vor dem Update zählt nur für schon vorhandene Pflanzenteile.
   if(previousSchema<5)for(const axis of state.plants[0].axes)axis.born=state.bioTime
+}
+
+function nasturtiumFlowers(){
+  return [[87,-323,16,'#ff9026',24],[-96,-267,-24,'#ef5623',36]].map(([dx,dy,angle,color,h],i)=>({
+    id:'bluete-'+i,dx,dy,angle,color,radius:42-i*5,delay:h*hour,duration:6*hour
+  }))
+}
+function growingFlowers(plant,time){
+  if(seedStage(plant,time)!=='sprout')return []
+  const age=time-plant.wateredAt
+  return plant.flowers.filter(f=>age>=f.delay).map(f=>({...f,progress:Math.min(1,(age-f.delay)/f.duration)}))
 }
 
 // Die individuelle Form und das Spieltempo stehen schon bei der Aussaat fest.
@@ -24,7 +71,8 @@ function sow(state,x,y) {
   state.plants.push({
     id:crypto.randomUUID(),species:'kapuzinerkresse',potId:pot.id,
     x:pot.x+Math.max(-40,Math.min(40,x-pot.x)), y:pot.y+Math.max(-14,Math.min(14,y-pot.y)),
-    plantedAt:state.bioTime,coveredAt:null,wateredAt:null,germination:8*60000,
+    plantedAt:state.kresseTime,coveredAt:null,wateredAt:null,germination:8*60000,
+    flowers:nasturtiumFlowers(),
     leaves:shapes.map(([dx,dy,r,color,start,minutes],i)=>({
       id:'schild-'+i,dx:dx+Math.random()*12-6,dy:dy+Math.random()*12-6,
       radius:r*(.93+Math.random()*.14),angle:Math.random()*42-21,color,
@@ -41,12 +89,12 @@ function seedStage(plant,time) {
 }
 
 function waterPot(state,index,cell,amount,speed=1) {
+  advanceClock(state,Date.now(),speed)
   const pot=state.pots[index]
   pot.moisture[cell]=Math.min(1,pot.moisture[cell]+amount)
   const plant=state.plants.find(p=>p.potId===pot.id)
   if (plant?.species==='kapuzinerkresse' && plant.coveredAt!==null && plant.wateredAt===null) {
-    advanceClock(state,Date.now(),speed)
-    plant.wateredAt=state.bioTime
+    plant.wateredAt=state.kresseTime
     return true
   }
   return false
@@ -113,7 +161,7 @@ function visibleBasil(plant){
 
 function growthMilestone(state) {
   const plant=state.plants[1]
-  const leaves=growingLeaves(plant,state.bioTime)
+  const leaves=[...growingLeaves(plant,state.kresseTime),...growingFlowers(plant,state.kresseTime)]
   const basil=state.plants[0]
   return visibleBasil(basil).shoots.filter(s=>state.bioTime>=s.born+s.duration).length+
     leaves.length+leaves.filter(l=>l.progress===1).length

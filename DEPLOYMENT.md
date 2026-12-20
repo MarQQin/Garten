@@ -219,6 +219,19 @@ Der Zweig bleibt entfernt, bis der Schnitt rückgängig gemacht wird.
 Schema 6 ergänzt dafür die Schnittliste und übernimmt alle Formen aus
 Schema 5 unverändert. Die GitHub-Sicherung akzeptiert auch Schema 5 als Quelle.
 
+Version 1.4.0 übernimmt mit Schema 7 die feuchten Stellen beider Töpfe
+und startet beide Pflanzen mit voller Wasserreserve. Alle fünf Spielminuten
+verteilt sich das Wasser auf Nachbarstellen. Es verdunstet und die Pflanzen
+nehmen je nach Grösse Wasser auf. Nach vier trockenen Stunden sinken die
+Blätter langsam, nach sechs halbiert sich das Wachstum. Eine halbe Stunde
+in ausreichend feuchter Erde füllt die Reserve wieder auf.
+
+`bioTime` bleibt die Wachstumszeit des Basilikums. `kresseTime` läuft
+unabhängig davon. Die beiden Knospen erscheinen 24 und 36 Wachstumsstunden
+nach dem Angiessen. Sie öffnen sich innerhalb von jeweils sechs Stunden
+und bleiben auch nach längerer Abwesenheit erhalten.
+Im Debug-Modus stehen 1×, 10×, 100× und 1000× zur Verfügung.
+
 Die Schlüssel im IndexedDB-Store `garten-demo/states` sind nach Instanz getrennt.
 Spielstand, Synchronisationsvermerk und gegebenenfalls Originalkopie werden in
 derselben Transaktion geschrieben. Der Export enthält weder die lokale
