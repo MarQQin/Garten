@@ -1,5 +1,8 @@
+const buildInfo = JSON.parse(document.querySelector('meta[name="app-build"]')?.content ?? 'null')
+const fixedChannel = ['test','prod'].includes(buildInfo?.channel)
 const requestedInstance = new URLSearchParams(location.search).get('instanz')
-const instanceId = ['dev','test','prod'].includes(requestedInstance) ? requestedInstance : 'dev'
+const instanceId = fixedChannel ? buildInfo.channel :
+  ['dev','test','prod'].includes(requestedInstance) ? requestedInstance : 'dev'
 const key = 'garten-' + instanceId
 const localState = {saved: null, pending: 0, error: '', loaded: false}
 

@@ -1,6 +1,6 @@
 // Geräteeinstellungen und zuletzt gelesene Metadaten bleiben ausserhalb des Spielstands.
 const settings = $('settings')
-const prefKey = 'garten:optionen'
+const prefKey = fixedChannel ? 'garten:optionen:' + instanceId : 'garten:optionen'
 const checkKey = 'garten:abfrage:' + instanceId
 function readOption(key) {
   try { return JSON.parse(localStorage.getItem(key)) ?? {} }
@@ -42,7 +42,12 @@ function field(id, title, detail) {
 }
 
 const version = document.querySelector('meta[name="app-version"]').content
-field('runningVersion', 'v' + version + ' · Arbeitsstand', location.protocol === 'file:' ? 'Lokale Datei' : location.host)
+const channel = fixedChannel ? buildInfo.channel : 'test'
+const pagesUrl = 'https://marqqin.github.io/Garten/' + (channel === 'test' ? 'test/' : '')
+$('instance').disabled = fixedChannel
+$('publishedLabel').textContent = 'Veröffentlicht · ' + (channel === 'test' ? 'Test' : 'Geschenk')
+field('runningVersion', 'v' + version + ' · ' + (buildInfo?.commit.slice(0,8) ?? 'Arbeitsstand'),
+  buildInfo?.dirty ? 'Lokale Änderungen' : location.protocol === 'file:' ? 'Lokale Datei' : location.host)
 const fileName = instanceId + '.json'
 $('remoteFile').textContent = 'GitHub · ' + fileName
 function renderStorage() {
@@ -68,7 +73,7 @@ $('instance').onchange = () => {
   $('switchNote').hidden = same
 }
 $('switchInstance').onclick = () => {
-  if (localState.pending || localState.error || !ready) return
+  if (fixedChannel || localState.pending || localState.error || !ready) return
   const target = new URL(location.href)
   target.searchParams.set('instanz', $('instance').value)
   location.assign(target)
@@ -94,13 +99,18 @@ settings.onclick = event => {
 const check = readOption(checkKey)
 let checking = false
 function renderCheck() {
-  const {code, data} = check
+  const {code, data, published} = check
+  const matches = buildInfo?.commit === published?.commit && !buildInfo?.dirty
+  field('publishedVersion', published ? 'v' + published.version + ' · ' + published.commit.slice(0,8) : '—',
+    check.publishedError || (!published ? 'Noch nicht geprüft' : matches ? 'Gleicher Stand' :
+      fixedChannel ? 'Andere Version verfügbar' : 'Vergleich mit ' + channel))
   field('repoVersion', code ? code.sha.slice(0, 8) : '—',
     check.codeError || (code ? 'Commit vom ' + timeLabel(code.date) : 'Noch nicht geprüft'))
   const different = data && ready && localState.saved && data.gardenId !== garden.gardenId
   field('remoteRevision', data ? 'Revision ' + data.revision : '—',
     check.dataError || (data ? timeLabel(data.updated) + ' · ' + data.sha.slice(0, 8) : 'Noch nicht geprüft'))
-  for (const [id, result, error] of [['repoVersion', code, check.codeError], ['remoteRevision', data, check.dataError]]) {
+  for (const [id, result, error] of [['repoVersion', code, check.codeError], ['remoteRevision', data, check.dataError],
+    ['publishedVersion', published, check.publishedError]]) {
     if (result && error) {
       const note = document.createElement('small')
       note.textContent = 'Alter Stand vom ' + timeLabel(result.checked)
@@ -115,17 +125,26 @@ function renderCheck() {
 }
 for (const event of ['online', 'offline']) window.addEventListener(event, renderCheck)
 
-async function github(path) {
+async function readJson(url) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 10000)
   try {
-    const response = await fetch('https://api.github.com/repos/MarQQin/' + path,
+    const response = await fetch(url,
       {cache:'no-store', credentials:'omit', signal:controller.signal})
     if (!response.ok) throw new Error('HTTP ' + response.status)
     return await response.json()
   } finally {
     clearTimeout(timer)
   }
+}
+function github(path) {
+  return readJson('https://api.github.com/repos/MarQQin/' + path)
+}
+async function getPublished() {
+  const result = await readJson(pagesUrl + 'version.json?t=' + Date.now())
+  if (result.channel !== channel || !/^[a-f0-9]{40}$/.test(result.commit) ||
+      !/^\d+\.\d+\.\d+$/.test(result.version)) throw new SyntaxError()
+  return {version:result.version, commit:result.commit}
 }
 async function getMain() {
   const result = await github('Garten/commits/main')
@@ -154,7 +173,8 @@ async function checkOne(name, read) {
 $('checkRepo').onclick = async () => {
   checking = true
   renderCheck()
-  await Promise.all([checkOne('code', getMain), checkOne('data', getRemoteGarden)])
+  await Promise.all([checkOne('code', getMain), checkOne('data', getRemoteGarden),
+    checkOne('published', getPublished)])
   check.at = Date.now()
   remember(checkKey, check)
   checking = false
