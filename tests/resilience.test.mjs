@@ -123,6 +123,51 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
   const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome,channel),sub))
 
   if (channel==='test') {
+    await scenario('Debug-Tempo zählt nur aktive Zeit und bleibt ausserhalb des Spielstands',
+      async ({js,saved,idle,restart})=>{
+        const speed=n=>js(`$('growthControls').querySelector('[value="${n}"]').click()`)
+        const active=()=>js("Number($('growthControls').querySelector('[aria-pressed=true]').value)")
+        assert.equal(await js("$('growthControls').hidden"),false)
+        assert.equal(await active(),1)
+        await js(`let now=garden.lastSeen
+          Date.now=()=>now
+          sow(garden,659,518)
+          garden.plants[1].coveredAt=garden.bioTime
+          waterPot(garden,1,8,.5)
+          save()`)
+        await idle()
+        const base=(await saved()).bioTime
+        await js('now+=1000')
+        await speed(10)
+        await js('now+=6000')
+        await speed(60)
+        await idle()
+        assert.equal((await saved()).bioTime-base,61000)
+        assert.equal(await active(),60)
+        await js('now+=7000;refreshGrowth()')
+        await idle()
+        assert.equal(await js('shields.length'),1)
+        assert.equal((await saved()).bioTime-base,481000)
+        assert.equal((await saved()).lastSeen,await js('now'))
+        await js("now+=500;$('debugOption').click()")
+        await idle()
+        assert.equal(await js("$('growthControls').hidden"),true)
+        assert.equal((await saved()).bioTime-base,511000)
+        await speed(60)
+        assert.equal(await active(),1)
+        await js("$('debugOption').click()")
+        await speed(10)
+        await js("now+=200;window.dispatchEvent(new Event('pagehide'))")
+        await idle()
+        assert.equal(await active(),1)
+        await js('now+=9000;refreshGrowth()')
+        assert.equal(await js('garden.bioTime')-base,522000)
+        await speed(60)
+        await restart()
+        assert.equal(await active(),1)
+        assert.equal(await js('shields.length'),1)
+      })
+
     await scenario('Lokale und entfernte Migration von Schema 3 mit Originalkopie und bestätigter SHA',
       async ({remote,js,edit,idle,restart,saved,meta,copies,sync,configure},sub)=>{
         await edit(.57)
@@ -211,7 +256,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
 
   if (channel==='prod') await scenario('Geschenk ohne ersten Guss vorbereiten und im einfachen Modus sichern',
     async ({remote,js,configure,idle,restart,saved,sync,meta,edit})=>{
-      const compact=()=>js("!$('debugOption').checked && $('detailsPanel').hidden && $('githubSync').hidden && $('transfer').hidden")
+      const compact=()=>js("!$('debugOption').checked && $('growthControls').hidden && $('detailsPanel').hidden && $('githubSync').hidden && $('transfer').hidden")
       assert.equal(await compact(),true)
       await js("$('debugOption').click()")
       assert.equal(await js("!$('githubSync').hidden && !$('transfer').hidden && $('prepareGift').hidden"),true)

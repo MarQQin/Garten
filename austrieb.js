@@ -1,8 +1,8 @@
 // Spielzeit in Millisekunden. Die Uhr darf nur vorwärts laufen.
 const hour = 3600000
-function advanceClock(state, now = Date.now()) {
+function advanceClock(state, now = Date.now(), speed = 1) {
   const elapsed = Math.max(0, now - state.lastSeen)
-  state.bioTime += Math.min(elapsed, 12 * hour)
+  state.bioTime += Math.min(elapsed * speed, 12 * hour)
   state.lastSeen = Math.max(state.lastSeen, now)
 }
 
@@ -34,12 +34,12 @@ function seedStage(plant,time) {
   return time-plant.wateredAt<plant.germination ? 'watered' : 'sprout'
 }
 
-function waterPot(state,index,cell,amount) {
+function waterPot(state,index,cell,amount,speed=1) {
   const pot=state.pots[index]
   pot.moisture[cell]=Math.min(1,pot.moisture[cell]+amount)
   const plant=state.plants.find(p=>p.potId===pot.id)
   if (plant?.species==='kapuzinerkresse' && plant.coveredAt!==null && plant.wateredAt===null) {
-    advanceClock(state)
+    advanceClock(state,Date.now(),speed)
     plant.wateredAt=state.bioTime
     return true
   }

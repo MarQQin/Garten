@@ -17,6 +17,8 @@ $('debugOption').checked = prefs.debug ?? !giftBuild
 function applyOptions() {
   setSound($('soundOption').checked)
   $('detailsPanel').hidden = !$('debugOption').checked
+  $('growthControls').hidden = !$('debugOption').checked
+  if ($('growthControls').hidden) setGrowthSpeed(1)
   const compact = giftBuild && !$('debugOption').checked
   $('githubSync').hidden = compact || !syncEnabled
   $('transfer').hidden = compact

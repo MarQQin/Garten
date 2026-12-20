@@ -92,8 +92,8 @@ function showSowing() {
 function seedFeedback() {
   const plant=garden.plants[1]
   if (seedStage(plant,garden.bioTime)==='watered') {
-    const minutes=Math.ceil((plant.germination+plant.wateredAt-garden.bioTime)/60000)
-    showSeedHint('Keimt in etwa '+Math.max(1,minutes)+' Min.',true)
+    const seconds=Math.ceil((plant.germination+plant.wateredAt-garden.bioTime)/(1000*growthSpeed))
+    showSeedHint('Keimt in etwa '+(seconds<60 ? seconds+' Sek.' : Math.ceil(seconds/60)+' Min.'),true)
   }
 }
 
@@ -153,12 +153,12 @@ function endSowing(e) {
   sowing=null
   let changed=false
   if (action==='cover' && covered) {
-    advanceClock(garden)
+    advanceGardenTime()
     garden.plants[1].coveredAt=garden.bioTime
     changed=true
   } else if (!garden.plants[1]) {
     if (choosingSeed && inBed(p) && (action==='bag' || distance<20)) {
-      advanceClock(garden)
+      advanceGardenTime()
       sow(garden,p.x,p.y)
       changed=true
       choosingSeed=false

@@ -90,9 +90,12 @@ try{
    },failed)
  }
 }catch{failed()}
+function advanceGardenTime(){
+ advanceClock(garden,Date.now(),growthSpeed)
+}
 function save(){
  if(!ready)return
- advanceClock(garden)
+ advanceGardenTime()
  stamp(garden)
  try{
    writeInstance(db,garden,failed)
@@ -218,7 +221,7 @@ function frame(now){
    for(let i=0;i<dt*145;i++)drops.push({x:tx+rand()*24-12,y:ty,v:240+rand()*90,u:-60+rand()*56})
    if(target!==-1){
      const cell=Math.round(8+8*(tx-15-garden.pots[target].x)/soilWidths[target])
-     if(waterPot(garden,target,cell,dt*1.7)){
+     if(waterPot(garden,target,cell,dt*1.7,growthSpeed)){
        drag.watered=true
        showSowing()
      }
@@ -285,22 +288,42 @@ function renderShoots(){
    })
  }
 }
-function refreshGrowth(){
+let growthSpeed=1
+let growthTimer=setInterval(refreshGrowth,5000)
+function refreshGrowth(switching=false){
  if(!ready||cutting||drag||sowing||localState.restoring)return
  const shoots=garden.plants[0].shoots
  const plant=garden.plants[1]
  const growing=plant && plant.wateredAt!==null && plant.leaves.some(l=>
    garden.bioTime<plant.wateredAt+plant.germination+l.delay+l.duration)
- if(!growing&&!shoots.some(s=>garden.bioTime<s.born+s.duration))return
+ if(!growing&&!shoots.some(s=>garden.bioTime<s.born+s.duration)){
+   if(switching)advanceGardenTime()
+   return
+ }
  const before=growthMilestone(garden)
- advanceClock(garden)
+ advanceGardenTime()
  renderShoots()
  if(growing)drawNasturtium()
- if(growthMilestone(garden)!==before)save()
+ if(growthMilestone(garden)!==before || (switching && growthSpeed>1))save()
 }
-setInterval(refreshGrowth,5000)
-document.addEventListener('visibilitychange',refreshGrowth)
-window.addEventListener('pageshow',refreshGrowth)
+function setGrowthSpeed(speed){
+ if(speed===growthSpeed)return
+ // Die Zeit bis zum Umschalten zählt noch mit dem bisherigen Faktor.
+ refreshGrowth(true)
+ growthSpeed=speed
+ clearInterval(growthTimer)
+ growthTimer=setInterval(refreshGrowth,Math.max(100,5000/speed))
+ for(const button of $('growthControls').children){
+   button.setAttribute('aria-pressed',Number(button.value)===speed)
+ }
+}
+for(const button of $('growthControls').children){
+ button.onclick=()=>{
+   if($('growthControls').hidden||document.hidden||!ready||cutting||drag||sowing||localState.restoring)return
+   setGrowthSpeed(Number(button.value))
+   seedFeedback()
+ }
+}
 function showCuts(){
  renderShoots()
  const cuts=garden.plants[0].cuts??=[]
@@ -380,7 +403,7 @@ function endCut(e){
  ],{duration:1250,easing:'ease-in'})
  animation.onfinish=()=>wrapper.remove()
  impact(true)
- advanceClock(garden)
+ advanceGardenTime()
  garden.plants[0].cuts.push(b.id)
  garden.plants[0].shoots.push(newShoot(garden,b))
  showCuts();save()
@@ -389,3 +412,10 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])shears.add
 window.addEventListener('blur',endCut)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)endCut()})
 setupSowing()
+// Erst die laufende Geste beenden, dann das beschleunigte Wachstum sichern.
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)setGrowthSpeed(1)
+ else refreshGrowth()
+})
+window.addEventListener('pagehide',()=>setGrowthSpeed(1))
+window.addEventListener('pageshow',()=>refreshGrowth())
