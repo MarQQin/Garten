@@ -124,6 +124,37 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
   const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome,channel),sub))
 
   if (channel==='test') {
+    await scenario('Linker Stielschnitt entfernt Seitenzweig und lässt den Knoten bis zum Austrieb frei',
+      async ({js,idle,restart,saved,create})=>{
+        await create()
+        const left=()=>js("leaves.filter(b=>['west-low','west-tip'].includes(b.id)).length")
+        const cut=async()=>{
+          await chrome.touch('Start',980,765)
+          await chrome.touch('Move',367,379)
+          assert.equal(await js("selected?.stem && selected.id"),'b')
+          assert.equal(await js("branchParts(selected).every(el=>el.classList.contains('prunePreview'))"),true)
+          await chrome.touch('End')
+          await idle()
+        }
+        assert.equal(await left(),2)
+        await cut()
+        await restart()
+        assert.equal(await left(),0)
+        assert.equal(await js("branchParts(stemTargets[1]).length"),0)
+        assert.equal(await js("stemTargets[1].el.style.display"),'none')
+        await js('garden.lastSeen-=16*60000;refreshGrowth()')
+        assert.equal(await js("shootViews.has('b1L') && shootViews.has('b1R')"),true)
+        await cut()
+        assert.equal(await js("branchParts(stemTargets[1]).length"),0)
+        assert.deepEqual((await saved()).plants[0].cuts,['stem-b-1','stem-b-2'])
+        await js("$('undo').click()")
+        await idle()
+        assert.equal(await js("shootViews.has('b1L') && shootViews.has('b1R')"),true)
+        await js("$('undo').click()")
+        await idle()
+        assert.equal(await left(),2)
+      })
+
     await scenario('Spitze und ganzer Stiel mit Schere, Abbruch, Sync und Rückgängig',
       async ({js,create,idle,saved,restart,sync,remote})=>{
         await create()
@@ -145,6 +176,8 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         await sync('auto')
         await restart()
         assert.deepEqual(await saved(),remote.current.state)
+        assert.equal(await js("shootViews.has('a1L') || shootViews.has('a1R')"),false)
+        await js('garden.lastSeen-=15*60000;refreshGrowth()')
         assert.equal(await js("shootViews.has('a1L') && shootViews.has('a1R')"),true)
         assert.equal(await js("leaves.some(b=>b.id==='crown-l')"),false)
         await js("$('undo').click()")

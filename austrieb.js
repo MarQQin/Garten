@@ -65,10 +65,14 @@ function growingLeaves(plant,time) {
 // Drei Schnittstellen oberhalb der unteren Blattpaare. Frühere Generationen
 // bleiben für Rückgängig erhalten, einschliesslich ihrer eigenen Schnitte.
 const stemNodes=[
-  {id:'a',x:366,y:300,leaves:['crown-l','crown-r','upper-l','upper-r','inner-r','inner-l']},
-  {id:'b',x:304,y:361,leaves:['shoot-l','west']},
-  {id:'c',x:433,y:302,leaves:['shoot-r','east']}
+  {id:'a',x:366,y:300,leaves:['crown-l','crown-r','upper-l','upper-r','inner-r','inner-l','middle']},
+  {id:'b',x:304,y:361,leaves:['shoot-l','west','west-low','west-tip']},
+  {id:'c',x:433,y:302,leaves:['shoot-r','east','east-low']}
 ]
+// Die ersten 15 Minuten der drei Stunden bleiben die neuen Knospen unsichtbar.
+function restingStem(shoot,time) {
+  return /^[abc]\d+[LR]$/.test(shoot.id) && shoot.pinchedAt===null && time-shoot.born<15*60000
+}
 function axisDepth(id){return id.replace(/\d+[LR]/,'').length}
 function stemGeneration(plant,id){
   return plant.cuts.filter(c=>c.startsWith('stem-'+id+'-')).length

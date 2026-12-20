@@ -27,9 +27,9 @@ function stem(d,w,branch){
 }
 stem('M366 491Q348 391 366 300',14)
 stem('M359 423Q320 393 304 361M363 369Q410 333 433 302',9)
-stem('M355 401L440 359M304 361L218 336',6)
+stem('M355 401L440 359',6)
 stem('M366 300Q384 209 350 137M366 300L311 248M368 235L413 167',12,'a')
-stem('M304 361Q273 306 261 249',9,'b')
+stem('M304 361Q273 306 261 249M304 361L218 336',9,'b')
 stem('M433 302Q454 250 460 206',9,'c')
 const stemTargets=stemNodes.map(node=>{
   add('plant',`<g class="stemTarget" transform="translate(${node.x} ${node.y})">
@@ -296,6 +296,7 @@ function renderShoots(){
  const basil=garden.plants[0]
  let added=false
  for(const shoot of visibleBasil(basil).shoots){
+   if(restingStem(shoot,garden.bioTime) && !basil.cuts.some(id=>id===shoot.id+'-l'||id===shoot.id+'-r'))continue
    // Der Ansatz eines jungen Seitentriebs wandert mit seinem Elterntrieb.
    const parent=shootViews.get(shoot.parent)?.pair[0]
    const {x,y}=parent ?? shoot
@@ -335,6 +336,7 @@ function renderShoots(){
    if(view.tip && view.tip.el.nextSibling)$('plant').append(view.tip.el)
  }
  if(added)for(const target of stemTargets)$('plant').append(target.el)
+ for(const target of stemTargets)target.el.style.display=branchParts(target).length?'':'none'
 }
 let growthSpeed=1
 let growthTimer=setInterval(refreshGrowth,5000)
@@ -419,7 +421,7 @@ function moveShears(e){
  shears.setAttribute('transform','translate('+sx+' '+sy+') scale(.82)')
  const tip=new DOMPoint(sx-88,sy).matrixTransform($('scene').getScreenCTM())
  const local=tip.matrixTransform($('plant').getScreenCTM().inverse())
- const stem=stemTargets.find(t=>Math.hypot(local.x-t.x,local.y-t.y)<28)
+ const stem=stemTargets.find(t=>t.el.style.display!=='none' && Math.hypot(local.x-t.x,local.y-t.y)<28)
  if(stem)return highlight(stem)
  let nearest=null,distance=30
  for(const {tip:bud} of shootViews.values()){
