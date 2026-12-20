@@ -104,9 +104,38 @@ async function setup(t,chrome,channel) {
   return {remote,js,restart,idle,sync,configure,saved,meta,copies,edit,create,restore}
 }
 
-for (const channel of ['dev','test']) test('Chrome · isolierte Synchronisation '+channel,{timeout:150000},async t=>{
+for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchronisation '+channel,{timeout:150000},async t=>{
   const chrome=await launch(t)
   const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome,channel),sub))
+
+  if (channel==='prod') await scenario('Geschenk ohne ersten Guss vorbereiten und im einfachen Modus sichern',
+    async ({remote,js,configure,idle,restart,saved,sync,meta,edit})=>{
+      const compact=()=>js("!$('debugOption').checked && $('detailsPanel').hidden && $('githubSync').hidden && $('transfer').hidden")
+      assert.equal(await compact(),true)
+      await js("$('debugOption').click()")
+      assert.equal(await js("!$('githubSync').hidden && !$('transfer').hidden && $('prepareGift').hidden"),true)
+      await configure()
+      assert.equal(await js("$('prepareGift').hidden"),false)
+      await js("$('prepareGift').click()")
+      await idle()
+      await sync('auto')
+      assert.equal(remote.attempts,0)
+      assert.deepEqual((await saved()).moisture,Array(17).fill(0))
+      assert.equal(await js("$('prepareGift').hidden && !$('createRemote').hidden"),true)
+      await js("window.confirm=()=>true;$('createRemote').click()")
+      await idle()
+      assert.equal((await meta()).confirmedRevision,1)
+      await js("$('debugOption').click()")
+      await restart()
+      assert.equal(await compact(),true)
+      await edit(0.35)
+      await sync('auto')
+      assert.equal(remote.current.state.revision,2)
+      assert.equal(await js("$('storageStatus').textContent"),'Garten gesichert.')
+      remote.status=401
+      await sync('auto')
+      assert.match(await js("$('storageStatus').textContent"),/Sicherung bitte prüfen/)
+    })
 
   await scenario('Erstanlage nur nach Zustimmung, auch bei 404 und Offline-Neustart',
     async ({remote,js,sync,configure,edit,restart,meta})=>{

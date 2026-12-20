@@ -12,14 +12,23 @@ function remember(key, value) {
 }
 const prefs = readOption(prefKey)
 $('soundOption').checked = ready ? garden.settings.sound : prefs.sound !== false
-$('debugOption').checked = prefs.debug !== false
+const giftBuild = buildInfo?.channel === 'prod'
+$('debugOption').checked = prefs.debug ?? !giftBuild
 function applyOptions() {
   setSound($('soundOption').checked)
   $('detailsPanel').hidden = !$('debugOption').checked
+  const compact = giftBuild && !$('debugOption').checked
+  $('githubSync').hidden = compact || !syncEnabled
+  $('transfer').hidden = compact
+  if (compact) {
+    $('syncToken').value = ''
+    $('accessDetails').open = false
+  }
 }
 applyOptions()
 function changeOptions() {
   applyOptions()
+  renderStorage()
   remember(prefKey, {sound, debug: $('debugOption').checked})
 }
 $('debugOption').onchange = changeOptions
@@ -60,9 +69,15 @@ function renderStorage() {
   status.classList.toggle('error', !!error)
   statusText.textContent = error
   $('switchInstance').disabled = !!(pending || error || !loaded)
-  if (error) status.textContent = error + ' · Wechsel gesperrt'
+  if (error) status.textContent = fixedChannel ? error : error + ' · Wechsel gesperrt'
   else if (pending) status.textContent = 'Speichert lokal …'
   else if (!loaded) status.textContent = 'Lädt lokalen Garten …'
+  else if (giftBuild && $('detailsPanel').hidden) {
+    status.textContent = syncProblem || localState.sync?.conflictSha ? 'Sicherung bitte prüfen. Details unter „Debug-Informationen“.' :
+      !saved ? (remoteFile ? 'Gesicherter Garten verfügbar. Unter „Debug-Informationen“ laden.' : 'Gespeichert wird ab der ersten Handlung.') :
+      !localState.sync?.confirmedSha ? 'Auf diesem Gerät gespeichert.' :
+      localState.sync.pendingRevision ? 'Auf diesem Gerät gespeichert. Sicherung steht noch aus.' : 'Garten gesichert.'
+  }
   else status.textContent = (saved ? 'Lokal gespeichert' : 'Speicherung ab der ersten Handlung') +
     (localState.sync?.pendingRevision ? ' · Revision ' + localState.sync.pendingRevision + ' noch nicht extern gesichert' :
       localState.sync?.confirmedSha ? ' · GitHub-Bestätigung vorhanden' : ' · Keine GitHub-Synchronisation')

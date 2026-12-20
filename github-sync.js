@@ -2,13 +2,14 @@
 const syncFile = (() => {
   if (buildInfo?.channel === 'dev' && instanceId === 'dev' &&
       location.origin === 'http://localhost:5173') return 'dev.json'
-  if (buildInfo?.channel === 'test' && instanceId === 'test' &&
-      location.origin === 'https://marqqin.github.io' &&
-      ['/Garten/test/','/Garten/test/index.html'].includes(location.pathname)) return 'test.json'
+  if (location.origin !== 'https://marqqin.github.io' || buildInfo?.channel !== instanceId) return null
+  if (instanceId === 'test' && ['/Garten/test/','/Garten/test/index.html'].includes(location.pathname)) return 'test.json'
+  if (instanceId === 'prod' && ['/Garten/','/Garten/index.html'].includes(location.pathname)) return 'prod.json'
   return null
 })()
 const syncEnabled = syncFile !== null
 const syncEndpoint = 'https://api.github.com/repos/MarQQin/Garten-data/contents/' + syncFile
+let remoteFile, syncProblem = false
 
 class SyncError extends Error {
   constructor(message, retry = false, status = 0) {

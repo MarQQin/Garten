@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm'
 
 function fixture(instanceId='dev',origin='http://localhost:5173',channel='dev',pathname='/') {
   const api = {instanceId,location:{origin,pathname},buildInfo:{channel},crypto,structuredClone,
-    version:'0.7.0',TextEncoder,TextDecoder,atob,btoa,AbortController,setTimeout,clearTimeout}
+    version:'1.0.0',TextEncoder,TextDecoder,atob,btoa,AbortController,setTimeout,clearTimeout}
   for (const name of ['datenformat.js','github-sync.js']) {
     runInNewContext(readFileSync(new URL('../'+name,import.meta.url),'utf8'),api)
   }
@@ -59,9 +59,11 @@ test('Nur validierte dev.json lesen, UTF-8 und SHA korrekt übertragen',async()=
 })
 
 const pages='https://marqqin.github.io'
-test('Falsche Instanz, falscher Pfad und Geschenkversion verhindern jeden Schreibversuch',async()=>{
+test('Falsche Instanz, falscher Build oder falscher Pfad verhindern jeden Schreibversuch',async()=>{
   for (const args of [['prod'],['test'],['dev',pages],['test',pages,'test','/Garten/'],
-    ['prod',pages,'prod','/Garten/'],['dev',pages,'test','/Garten/test/'],
+    ['prod',pages,'prod','/Garten/test/'],['dev',pages,'test','/Garten/test/'],
+    ['prod',pages,'test','/Garten/'],['test',pages,'prod','/Garten/test/'],
+    ['prod',pages,'prod','/Garten/fremd/'],['prod','https://example.org','prod','/Garten/'],
     ['test',pages,'test','/Garten/test/fremd/'],['test','https://example.org','test','/Garten/test/']]) {
     const {api,state}=fixture(...args)
     let sent=false
@@ -71,21 +73,24 @@ test('Falsche Instanz, falscher Pfad und Geschenkversion verhindern jeden Schrei
   }
 })
 
-test('iPad-Testkanal akzeptiert nur test.json und passende Spielstände',async()=>{
-  for(const path of ['/Garten/test/','/Garten/test/index.html']){
-    const {api,state,remote}=fixture('test',pages,'test',path)
-    const file={type:'file',path:'test.json',sha:remote.sha,encoding:'base64',content:api.encodeGarden(state)}
-    assert.equal(api.readSyncFile(file).state.instance,'test')
-    assert.throws(()=>api.readSyncFile({...file,path:'dev.json'}))
-    assert.throws(()=>api.readSyncFile({...file,content:api.encodeGarden({...state,instance:'dev'})}))
+for (const channel of ['test','prod']) test('iPad akzeptiert nur '+channel+'.json und passende Spielstände',async()=>{
+  const base=channel==='prod'?'/Garten/':'/Garten/test/'
+  for(const path of [base,base+'index.html']){
+    const {api,state,remote}=fixture(channel,pages,channel,path)
+    const file={type:'file',path:channel+'.json',sha:remote.sha,encoding:'base64',content:api.encodeGarden(state)}
+    assert.equal(api.readSyncFile(file).state.instance,channel)
     const requests=[]
     api.fetch=async(url,options)=>{
       requests.push([url,options.method])
       return Response.json({content:file})
     }
-    await assert.rejects(api.syncRequest('dummy',{state:{...state,instance:'prod'},create:true}))
+    for (const instance of ['dev',channel==='prod'?'test':'prod']) {
+      assert.throws(()=>api.readSyncFile({...file,path:instance+'.json'}))
+      assert.throws(()=>api.readSyncFile({...file,content:api.encodeGarden({...state,instance})}))
+      await assert.rejects(api.syncRequest('dummy',{state:{...state,instance},create:true}))
+    }
     await api.syncRequest('dummy',{state,create:true})
-    assert.deepEqual(requests,[['https://api.github.com/repos/MarQQin/Garten-data/contents/test.json','PUT']])
+    assert.deepEqual(requests,[['https://api.github.com/repos/MarQQin/Garten-data/contents/'+file.path,'PUT']])
   }
 })
 

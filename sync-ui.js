@@ -2,7 +2,7 @@
 const accessKey = key + ':zugang'
 const syncLock = key + '-github'
 let syncBusy = false, syncConfigured = false, autoEnabled = false, syncStarted = false
-let remoteFile, syncProblem = false, lastLocalRevision, syncRetry = 0, syncTimer, syncDeadline
+let lastLocalRevision, syncRetry = 0, syncTimer, syncDeadline
 let syncPaused = false
 
 function accessRecord(change) {
@@ -73,6 +73,8 @@ function renderSync() {
     (!!sync?.pendingRevision && autoEnabled && Date.now() - saved.updated > 300000))
   $('inspectRemote').disabled = busy || !online
   $('syncNow').disabled = busy || !online || !syncConfigured || !saved || !known || !!sync?.conflictSha
+  $('prepareGift').hidden = !giftBuild || remoteFile !== null || !syncConfigured || !!saved || !!sync
+  $('prepareGift').disabled = busy || !online
   $('createRemote').hidden = remoteFile !== null || known || !saved || !!sync?.conflictSha
   $('createRemote').disabled = busy || !syncConfigured || !online
   // Ein Revert kann die bestätigte Datei-SHA wiederherstellen, während
@@ -84,6 +86,7 @@ function renderSync() {
   $('forgetToken').hidden = $('autoLabel').hidden = !syncConfigured
   $('accessLabel').textContent = syncConfigured ? 'Token hinterlegt · Zugang verwalten' : 'GitHub-Zugang einrichten'
   $('autoSync').checked = autoEnabled
+  if (giftBuild) renderStorage()
 }
 
 function showRemote(remote) {
@@ -173,7 +176,9 @@ async function syncLocked(mode) {
   if (action === 'missing') throw new SyncError('Bestätigte ' + syncFile + ' fehlt. Kein automatisches Neuanlegen.')
   if (action === 'blocked') throw new SyncError('Unklare Synchronisationsbasis. Kein Upload.')
   if (action === 'load') return syncReport(syncFile + ' vorhanden. Mit „GitHub-Stand laden“ übernehmen.')
-  if (action === 'empty') return syncReport('Noch kein Spielstand. Zuerst lokal giessen oder eine Datei importieren.')
+  if (action === 'empty') return syncReport(giftBuild ?
+    'Noch kein Spielstand. Mit hinterlegtem Token kannst du den Garten vor dem ersten Giessen vorbereiten.' :
+    'Noch kein Spielstand. Zuerst lokal giessen oder eine Datei importieren.')
   if (action === 'create' && mode !== 'create') return syncReport(syncConfigured ?
     'Keine ' + syncFile + ' gefunden. Erste Veröffentlichung nur nach Bestätigung.' :
     'Noch keine ' + syncFile + '. Für die Erstanlage zuerst den Token hinterlegen.')
@@ -278,11 +283,16 @@ async function startSync() {
 if (syncEnabled) {
   $('syncHeading').textContent = 'GitHub-Sicherung · ' + syncFile
   $('createRemote').textContent = syncFile + ' anlegen'
-  $('ipadSetup').hidden = instanceId !== 'test' || navigator.standalone || matchMedia('(display-mode: standalone)').matches
-  $('accessHint').textContent = instanceId === 'test'
+  $('ipadSetup').hidden = !fixedChannel || navigator.standalone || matchMedia('(display-mode: standalone)').matches
+  $('accessHint').textContent = fixedChannel
     ? 'Eigenen iPad-Token nur für Garten-data verwenden. Er wird lokal gespeichert. Andere Skripte auf marqqin.github.io mit demselben Browserspeicher können ihn lesen.'
     : 'Nur einen eigenen Fine-grained Token für Garten-data verwenden. Er bleibt im Browser. Skripte auf diesem lokalen Ursprung können ihn lesen.'
-  $('githubSync').hidden = false
+  $('prepareGift').onclick = () => {
+    if (!giftBuild || !syncConfigured || remoteFile !== null || localState.saved || localState.sync ||
+        !transferEnabled() || syncBusy || !navigator.onLine || drag || cutting) return
+    // Nur lokal speichern. Erst „prod.json anlegen“ prüft erneut und fragt vor dem Upload nach.
+    save()
+  }
   $('inspectRemote').onclick = () => runSync('check')
   $('syncNow').onclick = () => runSync('save')
   $('createRemote').onclick = () => runSync('create')
@@ -326,7 +336,7 @@ if (syncEnabled) {
   document.addEventListener('visibilitychange',()=>{
     if (!document.hidden) resumeSync()
     // iPadOS kann die App sofort anhalten. Offene Revisionen bleiben in IndexedDB.
-    else if (instanceId==='test' && autoEnabled && localState.sync?.pendingRevision &&
+    else if (fixedChannel && autoEnabled && localState.sync?.pendingRevision &&
              localState.sync.confirmedSha && !localState.sync.conflictSha) runSync('auto')
   })
   window.addEventListener('pageshow',event=>{ if (event.persisted) resumeSync() })

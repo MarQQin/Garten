@@ -15,8 +15,8 @@ Der Instanzwechsel im lokalen Zahnrad ändert nur den lokalen Speicherplatz.
 ## Veröffentlichung
 
 Ein Push auf `main` baut die [Testversion](https://marqqin.github.io/Garten/test/).
-Die [Geschenkversion](https://marqqin.github.io/Garten/) bleibt bis zur ersten
-Freigabe eine Hinweisseite. Jede Veröffentlichung enthält beide Pfade.
+Die [Geschenkversion](https://marqqin.github.io/Garten/) folgt dem höchsten
+freigegebenen Versionstag. Jede Veröffentlichung enthält beide Pfade.
 Die Builds legen die jeweilige Instanz fest. Ein URL-Parameter kann sie nicht ändern.
 
 Zur Freigabe die Versionsnummer in `index.html` vor dem Test erhöhen.
@@ -40,7 +40,35 @@ in IndexedDB. Die App bestimmt das Schreibziel aus Build, Instanz und Adresse.
 | --- | --- |
 | `http://localhost:5173/` mit Instanz dev | `dev.json` |
 | `https://marqqin.github.io/Garten/test/` mit Test-Build | `test.json` |
-| Alle anderen Kombinationen, einschliesslich Geschenk | Kein Schreibzugriff |
+| `https://marqqin.github.io/Garten/` mit Geschenk-Build | `prod.json` |
+| Alle anderen Kombinationen | Kein Schreibzugriff |
+
+## Geschenk-iPad einrichten
+
+1. [Garten](https://marqqin.github.io/Garten/) in Safari über **Teilen → Zum
+   Home-Bildschirm** als Web-App hinzufügen. Über das Symbol **Garten** online
+   starten. Die Einrichtung direkt in dieser App durchführen.
+2. Im Zahnrad **Debug-Informationen** einschalten. **Geschenk · prod**,
+   die freigegebene Version und **Offline bereit** prüfen.
+3. Einen eigenen [Fine-grained Token](https://github.com/settings/personal-access-tokens/new)
+   für das Geschenk-iPad erstellen. Nur **Garten-data** auswählen, **Contents**
+   auf **Read and write** setzen. Ablaufdatum vormerken. Unter
+   **GitHub-Sicherung · prod.json → GitHub-Zugang einrichten** lokal speichern.
+4. Bei vorhandenem Garten **GitHub-Stand laden**. Bei der ersten Einrichtung
+   ohne vorhandene Sicherung **Geschenkgarten vorbereiten** wählen. Das erzeugt
+   lokal die erste Revision mit trockener Erde. Zum Veröffentlichen
+   **prod.json anlegen** wählen und bestätigen. Wenn bereits lokal gespielt
+   wurde, entfällt das Vorbereiten. Fehlt ein erwarteter Stand, zuerst auf
+   GitHub nachsehen und die Historie prüfen.
+5. **Automatisch sichern** aktiviert lassen. Lokale und bestätigte Revision
+   vergleichen. Die App im Flugmodus schliessen und wieder öffnen, danach
+   online erneut prüfen. **Debug-Informationen** ausschalten. Die Sicherung
+   läuft weiter. Bei einem Hinweis auf ein Problem die Details wieder einblenden.
+
+Der Empfänger braucht im Alltag keinen GitHub-Zugang. Bei abgelaufenem Token
+den Zugang in der Web-App ersetzen und **Jetzt sichern**. Bei Verlust des
+lokalen Speichers zuerst den vorhandenen Garten laden. Änderungen seit der
+letzten bestätigten Sicherung lassen sich dann nur aus separaten Kopien retten.
 
 ## Test-iPad einrichten
 
@@ -110,6 +138,29 @@ Vor der Auflösung beide exportieren. **GitHub-Stand laden** übernimmt die
 geprüfte Fassung und ihre SHA. Soll der frühere lokale Inhalt gelten, danach
 die lokale Kopie über **Vorschau** als neue Revision übernehmen. Bei abweichender
 bereits verknüpfter Garten-ID bleibt die Übernahme gesperrt.
+
+## Optionale Kopie auf Sirius
+
+Das iPad speichert jede Handlung lokal. GitHub behält jede bestätigte Fassung
+in der Git-Historie. Eine zusätzliche Kopie schützt bei Verlust des Repos
+oder seiner Historie. Es ist kein automatischer Sicherungsauftrag eingerichtet.
+
+Für eine unabhängige Kopie in PowerShell im gewünschten Sicherungsordner
+ausserhalb der Projekte einen neuen datierten [Mirror](https://docs.github.com/en/repositories/archiving-a-github-repository/backing-up-a-repository)
+erstellen. Dafür reicht öffentlicher Lesezugriff.
+
+```powershell
+$ziel = "Garten-data-$(Get-Date -Format yyyyMMdd-HHmmss).git"
+git clone --mirror https://github.com/MarQQin/Garten-data.git $ziel
+git -C $ziel fsck --full
+git -C $ziel log -5 --oneline main -- prod.json
+```
+
+Der Ordner enthält alle drei Gärten, sobald sie auf GitHub angelegt sind,
+mit der bis dahin hochgeladenen Historie. Ältere Kopien aufbewahren.
+Ein einzelner JSON-Export genügt, wenn nur ein Spielstand aufgehoben werden
+soll. Zur Wiederherstellung eine passende JSON-Datei im richtigen Garten
+importieren, die Vorschau prüfen und als neue Revision sichern.
 
 ## Lokale Sicherung
 

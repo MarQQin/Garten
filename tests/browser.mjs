@@ -93,7 +93,7 @@ async function start(profile,setStop) {
     return answer.result.value
   }
   async function visit(origin) {
-    if (!/^http:\/\/127\.0\.0\.1:\d+(\/Garten\/test)?$/.test(origin)) throw Error('Nur lokale Testserver erlaubt')
+    if (!/^http:\/\/127\.0\.0\.1:\d+(\/Garten(\/test)?)?$/.test(origin)) throw Error('Nur lokale Testserver erlaubt')
     const url=origin+'/?instanz=dev&test='+serial
     await call('Page.navigate',{url})
     await until(()=>evaluate(`location.href===${JSON.stringify(url)} && document.readyState==='complete' &&
@@ -106,7 +106,7 @@ async function start(profile,setStop) {
 // Nur die in den Speicher geladene Testkopie erhält eine andere Adresse.
 // Die App selbst hat keinen Schalter zum Umleiten von API-Aufrufen.
 export async function serve(t, remote) {
-  const base=remote.channel==='test'?'/Garten/test':''
+  const base={dev:'',test:'/Garten/test',prod:'/Garten'}[remote.channel]
   const read=path=>readFileSync(join(root,path),'utf8')
   const files=new Map(appFiles(read).map(name=>[name,read(name)]))
   files.set('index.html',render(files.get('index.html'),remote.channel,'0'.repeat(40)).page)

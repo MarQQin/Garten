@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Basilikum</title>
-<meta name="app-version" content="0.7.0">
+<meta name="app-version" content="1.0.0">
 <meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
@@ -116,7 +116,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
  <div class="inside">
   <div class="toggles">
    <label>Ton <input id="soundOption" type="checkbox"></label>
-   <label>Debug-Informationen <input id="debugOption" type="checkbox" aria-controls="detailsPanel"></label>
+   <label>Debug-Informationen <input id="debugOption" type="checkbox" aria-controls="detailsPanel githubSync transfer"></label>
   </div>
   <p id="prefsError" role="status" hidden>Einstellungen gelten nur bis zum Neuladen.</p>
   <div class="updateRow" id="updateRow" hidden>
@@ -160,12 +160,13 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
   </div>
   <section id="githubSync" hidden>
    <h2 id="syncHeading">GitHub-Sicherung</h2>
-   <p id="ipadSetup" hidden>Auf dem iPad zuerst in Safari über „Teilen“ zum Home-Bildschirm hinzufügen. Dann „Garten Test“ über das App-Symbol starten und den Token dort einrichten.</p>
+   <p id="ipadSetup" hidden>Auf dem iPad zuerst in Safari über „Teilen“ zum Home-Bildschirm hinzufügen. Dann über das App-Symbol starten und den Token dort einrichten.</p>
    <p>MarQQin/Garten-data ist öffentlich. Der Spielstand und seine Historie sind für alle lesbar.</p>
    <p id="syncReport" role="status"></p>
    <p id="syncLast"></p>
    <div class="backupButtons">
     <button id="syncNow" disabled>Jetzt sichern</button>
+    <button id="prepareGift" hidden>Geschenkgarten vorbereiten</button>
     <button id="createRemote" hidden>Datei anlegen</button>
     <button id="loadRemote" hidden>GitHub-Stand laden</button>
     <button id="inspectRemote">Stand prüfen</button>
