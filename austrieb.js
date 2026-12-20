@@ -37,6 +37,7 @@ function advanceClock(state, now = Date.now(), speed = 1) {
     const base=plant.leaves.filter(l=>!basil.hidden.has(l.id)&&!plant.cuts.includes(l.id)).length
     const pairs=basil.shoots.reduce((n,s)=>n+Math.min(1,(state.bioTime-s.born)/s.duration),0)
     updateSoil(state,0,Math.min(1,.12+(base+2*pairs)/22))
+    renewNasturtium(state.plants[1],state.kresseTime)
     const leaves=growingLeaves(state.plants[1],state.kresseTime).filter(l=>!l.cut)
     updateSoil(state,1,leaves.reduce((n,l)=>n+l.radius**2,0)/16000)
   }
@@ -68,6 +69,65 @@ function extendNasturtium(plant){
     plant.flowers.push({id:'bluete-'+plant.flowers.length,dx,dy,angle,color,radius:39,delay:h*hour,duration:6*hour})
   }
   for(const flower of plant.flowers)flower.seenAt=null
+}
+
+// Das Beet bleibt begrenzt. Jeder neue Austrieb erhält eine eigene ID und
+// gespeicherte Form. Ein Schnitt gilt nur für die damalige Generation.
+const flowerSites=[
+  [87,-323],[-96,-267],[195,-285,0],[-48,-414,1],
+  [10,-218],[111,-399,1],[196,-119,0],[-117,-116]
+]
+const budCost=24*hour*16
+function startRenewal(plant,time){
+  const age=plant.wateredAt===null?0:time-plant.wateredAt
+  plant.cycle={last:time,credit:0,serial:0,leafIndex:0,nextLeaf:Math.max(192*hour,age+36*hour)}
+}
+
+function replacePart(plant,parts,index,form){
+  const old=parts[index]
+  if(old)plant.cuts=plant.cuts.filter(c=>c.id!==old.id)
+  const prefix=parts===plant.flowers?'bluete':'schild'
+  parts[index]={...form,id:prefix+'-'+index+'-'+(++plant.cycle.serial)}
+}
+
+function renewNasturtium(plant,time){
+  if(plant?.wateredAt==null)return
+  const {cycle,leaves,flowers,cuts,wateredAt}=plant
+  const age=time-wateredAt
+  const elapsed=Math.max(0,time-Math.max(cycle.last,wateredAt+144*hour))
+  if(elapsed)cycle.last=time
+  // Ein abgeschnittenes Blatt bekommt nach einem Tag einen Nachfolger.
+  for(const [i,l] of leaves.entries()){
+    const cut=cuts.find(c=>c.id===l.id)
+    const turn=i===cycle.leafIndex && age>=cycle.nextLeaf
+    if(turn){
+      cycle.leafIndex=(i+1)%leaves.length
+      cycle.nextLeaf=age+36*hour
+    }
+    if(cut ? time-cut.at<24*hour : !turn || age-l.delay<72*hour)continue
+    const angle=(cycle.serial*37+i*19)%59-29
+    replacePart(plant,leaves,i,{...l,angle,delay:age-plant.germination,duration:8*hour})
+  }
+  if(!elapsed)return
+  const free=flowers.findIndex(f=>cuts.some(c=>c.id===f.id))
+  let seeds=0,oldest=-1
+  for(const [i,f] of flowers.entries()){
+    if(f.seenAt===null || time-f.seenAt<60*hour || cuts.some(c=>c.id===f.id))continue
+    seeds++
+    if(time-f.seenAt>=156*hour && (oldest<0 || f.seenAt<flowers[oldest].seenAt))oldest=i
+  }
+  // Ganzzahlige Fortschrittseinheiten. Ein Schnitt erhöht sofort die Rate,
+  // bereits geleistetes Wachstum bleibt erhalten.
+  cycle.credit=Math.min(budCost,cycle.credit+elapsed*(16-seeds))
+  if(cycle.credit<budCost)return
+  const i=free>=0?free:flowers.length<flowerSites.length?flowers.length:oldest
+  if(i<0)return // Nur ungesehene Blüten oder noch unreife Früchte.
+  cycle.credit=0
+  const [x,y]=flowerSites[i],n=cycle.serial+1
+  const colors=['#ff8920','#ed5425','#ffb42a','#e64a1c','#ff7520']
+  replacePart(plant,flowers,i,{dx:x+(n*11)%17-8,dy:y+(n*7)%13-6,
+    angle:n*29%55-27,radius:34+n%7,color:colors[(i+n)%colors.length],
+    delay:age,duration:6*hour,seenAt:null})
 }
 
 function observeFlowers(plant,time){
@@ -116,6 +176,7 @@ function sow(state,x,y) {
     }))
   })
   extendNasturtium(state.plants[1])
+  startRenewal(state.plants[1],state.kresseTime)
 }
 
 function seedStage(plant,time) {
@@ -143,9 +204,13 @@ function growingLeaves(plant,time) {
   return plant.leaves.filter(leaf=>age>=leaf.delay).map(leaf=>{
     const progress=Math.min(1,(age-leaf.delay)/leaf.duration)
     const reach=.32+.68*Math.sqrt(progress)
-    const vine=plant.vines[Math.floor((plant.leaves.indexOf(leaf)-5)/2)]
+    const index=plant.leaves.indexOf(leaf)
+    const vine=plant.vines[Math.floor((index-5)/2)]
     const x=vine?.dx??0,y=vine?.dy??0
-    return {...leaf,progress,cut:plant.cuts.some(c=>c.id===leaf.id),
+    const until=plant.cycle.nextLeaf-age-plant.germination
+    const yellow=index===plant.cycle.leafIndex && age-leaf.delay>=48*hour ?
+      Math.max(0,Math.min(1,1-until/(24*hour))) : 0
+    return {...leaf,progress,yellow,cut:plant.cuts.some(c=>c.id===leaf.id),
       dx:x+(leaf.dx-x)*reach,dy:y+(leaf.dy-y)*reach,radius:leaf.radius*(.28+.72*Math.sqrt(progress))}
   })
 }
@@ -205,7 +270,8 @@ function growthMilestone(state) {
   const stages=['bud','open','fading','fruit','ripening','ripe']
   const flowers=growingFlowers(plant,state.kresseTime)
   const basil=state.plants[0]
-  return visibleBasil(basil).shoots.filter(s=>state.bioTime>=s.born+s.duration).length+
+  return (plant?.cycle.serial??0)*100+
+    visibleBasil(basil).shoots.filter(s=>state.bioTime>=s.born+s.duration).length+
     leaves.length+leaves.filter(l=>l.progress===1).length+
     flowers.reduce((n,f)=>n+1+stages.indexOf(f.phase),0)
 }

@@ -381,7 +381,8 @@ function refreshGrowth(switching=false){
    paintSoil()
    for(const b of leaves)poseLeaf(b)
  }
- if(growing || (changed && plant?.wateredAt!=null))drawNasturtium()
+ if(growing || ((changed || matured) && plant?.wateredAt!=null))drawNasturtium()
+ if(matured)undo.hidden=!garden.plants[0].cuts.length && !plant?.cuts.length
  const saved=localState.saved
  if(saved && (observed || matured || waterCheckpoint(saved) ||
    (growthSpeed>1 && (switching || garden.bioTime-saved.bioTime>=6*hour))))save()
@@ -414,7 +415,7 @@ undo.onclick=()=>{
  if(!ready||drag||cutting||sowing)return
  const [basil,kresse]=garden.plants
  if(kresse?.cuts.at(-1)?.after===basil.cuts.length)kresse.cuts.pop()
- else undoBasilCut(basil)
+ else if(basil.cuts.length)undoBasilCut(basil)
  drawGarden();save()
 }
 function putBack(){
@@ -534,7 +535,11 @@ function endCut(e){
  impact(true)
  advanceGardenTime()
  if(kresse){
-   garden.plants[1].cuts.push({id:b.id,after:garden.plants[0].cuts.length})
+   const plant=garden.plants[1]
+   // Im Zeitraffer kann der gewählte Teil während der Geste bereits abfallen.
+   if([...plant.flowers,...plant.leaves].some(p=>p.id===b.id)){
+     plant.cuts.push({id:b.id,after:garden.plants[0].cuts.length,at:garden.kresseTime})
+   }
    drawNasturtium()
    showCuts()
  }else if(b.tip||b.stem){

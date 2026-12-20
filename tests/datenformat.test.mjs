@@ -23,11 +23,81 @@ function beforeWater(g){
     delete p.flowers
     delete p.vines
     delete p.cuts
+    delete p.cycle
     p.leaves.length=5
   }
 }
 
 const hour=3600000
+function matureGarden(){
+  const g=api.createGarden('test',true)
+  api.sow(g,659,518)
+  const k=g.plants[1]
+  k.coveredAt=k.wateredAt=0
+  g.kresseTime=400*hour
+  for(const f of k.flowers)f.seenAt=f.delay+f.duration
+  delete k.cycle
+  g.schemaVersion=8
+  return g
+}
+
+function grow(g,hours,observe=true){
+  for(let h=0;h<hours;h+=12){
+    g.pots[1].moisture.fill(1)
+    api.advanceClock(g,g.lastSeen+Math.min(12,hours-h)*hour)
+    if(observe)api.observeFlowers(g.plants[1],g.kresseTime)
+  }
+}
+
+test('Schema 8 erhält Schnitte, nach 24 Stunden wachsen neue Teile mit neuen IDs',()=>{
+  const old=matureGarden()
+  const intact=api.loadGarden(old,'test',true)
+  old.plants[1].cuts=['schild-1',...old.plants[1].flowers.map(f=>f.id)].map(id=>({id,after:0}))
+  const before=structuredClone(old)
+  const g=api.loadGarden(old,'test',true)
+  assert.deepEqual(structuredClone(old),before)
+  const k=g.plants[1]
+  assert.equal(api.growingFlowers(k,g.kresseTime).length,0)
+  grow(g,23)
+  assert.equal(k.cuts.length,5)
+  grow(g,1)
+  grow(intact,24)
+  assert.equal(intact.plants[1].flowers.length,4)
+  assert.equal(k.cuts.length,3)
+  assert.notEqual(k.leaves[1].id,'schild-1')
+  assert.equal(api.growingFlowers(k,g.kresseTime)[0].phase,'bud')
+  assert.notEqual(k.flowers[0].id,'bluete-0')
+  grow(intact,8)
+  assert.equal(intact.plants[1].flowers.length,5)
+  assert.ok(api.growingLeaves(k,g.kresseTime)[0].yellow>0)
+  const copy=api.loadGarden(JSON.parse(JSON.stringify(g)),'test',true)
+  grow(copy,48)
+  grow(g,48)
+  assert.deepEqual(structuredClone(copy),structuredClone(g))
+  assert.notEqual(k.leaves[0].id,'schild-0')
+  api.validateGarden(g,'test')
+  k.cycle.credit=-1
+  assert.throws(()=>api.validateGarden(g,'test'))
+})
+
+test('Dauerblüte bleibt begrenzt und schützt ungesehene Blüten auch bei vollen Ranken',()=>{
+  const g=api.loadGarden(matureGarden(),'test',true)
+  const k=g.plants[1]
+  grow(g,24*30,false)
+  const waiting=structuredClone(k.flowers)
+  assert.equal(waiting.length,8)
+  assert.ok(waiting.every(f=>f.seenAt===null))
+  grow(g,24*7,false)
+  assert.deepEqual(structuredClone(k.flowers),waiting)
+  grow(g,24*90)
+  assert.ok(k.flowers.every((f,i)=>f.id!==waiting[i].id))
+  assert.equal(k.flowers.length,8)
+  assert.equal(k.leaves.length,9)
+  assert.ok(k.cycle.serial>100)
+  assert.ok(api.growingFlowers(k,g.kresseTime).some(f=>['bud','open','fading'].includes(f.phase)))
+  api.validateGarden(g,'test')
+})
+
 test('Schema 7 erhält offene Blüten bis zum ersten Ansehen, danach reifen drei Teilfrüchte',()=>{
   const old=api.createGarden('test',true)
   api.sow(old,659,518)
@@ -39,6 +109,7 @@ test('Schema 7 erhält offene Blüten bis zum ersten Ansehen, danach reifen drei
   p.flowers.length=2
   for(const f of p.flowers)delete f.seenAt
   delete p.cuts
+  delete p.cycle
   delete p.vines
   const before=structuredClone(old)
   const g=api.loadGarden(old,'test',true)
@@ -56,10 +127,10 @@ test('Schema 7 erhält offene Blüten bis zum ersten Ansehen, danach reifen drei
     assert.equal(api.observeFlowers(k,g.kresseTime),false)
     assert.ok(phases().every(f=>f.phase===phase))
   }
-  k.cuts.push({id:'bluete-0',after:0})
+  k.cuts.push({id:'bluete-0',after:0,at:g.kresseTime})
   assert.equal(phases().length,3)
   api.validateGarden(g,'test')
-  k.cuts.push({id:'bluete-0',after:0})
+  k.cuts.push({id:'bluete-0',after:0,at:g.kresseTime})
   assert.throws(()=>api.validateGarden(g,'test'))
 })
 
@@ -118,7 +189,7 @@ test('Schema 5 übernimmt verzweigte Triebe unverändert und weist unbekannte Zw
   const next=api.loadGarden(oldGarden,'test',true)
   assert.deepEqual(structuredClone(oldGarden),before)
   assert.deepEqual(structuredClone(next.plants),before.plants)
-  assert.equal(next.schemaVersion,8)
+  assert.equal(next.schemaVersion,9)
   next.plants[0].cuts.push('branch:missing')
   assert.throws(()=>api.validateGarden(next,'test'))
 })
@@ -134,7 +205,7 @@ test('Schema 4 behält Kresse und Schnitte, neue Achsen beginnen beim Update',()
   const next=api.loadGarden(g,'dev',false)
   api.resumeGarden(next,4)
   assert.deepEqual(structuredClone(g),before)
-  const {flowers,cuts,vines,...kresse}=structuredClone(next.plants[1])
+  const {flowers,cuts,vines,cycle,...kresse}=structuredClone(next.plants[1])
   kresse.leaves.length=5
   assert.deepEqual(kresse,before.plants[1])
   assert.equal(flowers.length,4)
@@ -177,7 +248,7 @@ test('Schema 1 bleibt unverändert und liefert ein dauerhaftes Blattpaar', () =>
   const before=structuredClone(source)
   const garden=api.loadGarden(source,'dev',false)
   assert.deepEqual(source,before)
-  assert.equal(garden.schemaVersion,8)
+  assert.equal(garden.schemaVersion,9)
   assert.equal(garden.plants[0].shoots[0].source,'upper-l')
   const json=JSON.stringify(garden)
   assert.equal(JSON.stringify(api.loadGarden(JSON.parse(json),'dev',true)),json)

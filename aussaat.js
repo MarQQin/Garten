@@ -93,12 +93,22 @@ function drawNasturtium() {
   if (stage!=='sprout') return
   showSeedHint('')
   const all=growingLeaves(plant,garden.kresseTime)
-  const tip=Math.min(...all.slice(0,5).map(leaf=>leaf.dy))*.56
+  // Der ausgewachsene Haupttrieb bleibt stehen, wenn das oberste Blatt wechselt.
+  const tip=(garden.kresseTime-plant.wateredAt>=6*hour ?
+    plant.leaves[4].dy : Math.min(...all.slice(0,5).map(leaf=>leaf.dy)))*.56
   const leaves=all.filter(l=>!l.cut)
   const stress=droop(pot)
   for(const leaf of leaves){
     leaf.dy+=stress*leaf.radius*.65
     leaf.angle+=Math.sign(leaf.dx)*stress*19
+    if(leaf.yellow>0){
+      const rgb=[218,175,57].map((gold,i)=>{
+        const green=parseInt(leaf.color.slice(1+2*i,3+2*i),16)
+        return Math.round(green+(gold-green)*leaf.yellow)
+      })
+      leaf.color='rgb('+rgb.join(',')+')'
+      leaf.dy+=leaf.radius*.3*leaf.yellow
+    }
   }
   const stemX=t=>-12*Math.sin(Math.PI*t)
   const stalk='M0-4 Q-22 '+(tip*.65)+' 0 '+tip
@@ -129,7 +139,8 @@ function drawNasturtium() {
     kresseTargets.push({id,x:dx,y:dy,r:radius,el:view.lastElementChild})
   }
   for(const f of growingFlowers(plant,garden.kresseTime)){
-    drawFlower(f,tip,stress,plant.vines[plant.flowers.findIndex(item=>item.id===f.id)-2])
+    const site=flowerSites[plant.flowers.findIndex(item=>item.id===f.id)]
+    drawFlower(f,tip,stress,plant.vines[site[2]])
   }
 }
 

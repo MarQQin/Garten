@@ -139,13 +139,15 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
           refreshGrowth()`)
         assert.equal(await js('growthSpeed'),10000)
         assert.equal(await js('garden.kresseTime-garden.plants[1].wateredAt'),10000000)
-        await js(`for(let i=0;i<54;i++){
+        await js(`for(let i=0;i<40;i++){
             now+=4320
             refreshGrowth()
           }
           setGrowthSpeed(1)`)
         await idle()
-        assert.equal(await js("document.querySelectorAll('.fruit').length"),4)
+        const fruitCount=await js("document.querySelectorAll('.fruit').length")
+        assert.ok(fruitCount>=4)
+        assert.ok(await js("document.querySelectorAll('.blossom').length")>0)
         for(const [id,end] of [['bluete-0','Cancel'],['bluete-0','End'],['schild-6','End']]){
           const [x,y]=await js(`(()=>{
             const b=kresseTargets.find(t=>t.id==='${id}')
@@ -159,14 +161,14 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         }
         assert.deepEqual((await saved()).plants[1].cuts.map(c=>c.id),['bluete-0','schild-6'])
         await restart()
-        assert.equal(await js("document.querySelectorAll('.fruit').length"),3)
+        assert.equal(await js("document.querySelectorAll('.fruit').length"),fruitCount-1)
         assert.equal(await js('shields.length'),8)
         await js("$('undo').click()")
         await idle()
         assert.equal(await js('shields.length'),9)
         await js("$('undo').click()")
         await idle()
-        assert.equal(await js("document.querySelectorAll('.fruit').length"),4)
+        assert.equal(await js("document.querySelectorAll('.fruit').length"),fruitCount)
       })
 
     await scenario('Einzelnen verzweigten Seitentrieb schneiden, Nachbar erhalten und Schnitt zurücknehmen',
@@ -360,7 +362,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
             await sync('load')
           }
           const migrated=await saved()
-          assert.equal(migrated.schemaVersion,8)
+          assert.equal(migrated.schemaVersion,9)
           assert.equal(migrated.revision,old.revision+1)
           assert.equal(migrated.gardenId,old.gardenId)
           assert.deepEqual(migrated.plants[0].shoots,old.plants[0].shoots)

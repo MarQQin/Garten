@@ -243,6 +243,22 @@ Die Schere markiert sie mit gestrichelten Kreisen. Auch einzelne
 Schildblätter lassen sich schneiden. Rückgängig folgt der Reihenfolge
 der Schnitte über beide Töpfe hinweg. Es gibt keine automatische Aussaat.
 
+Version 1.6.0 führt mit Schema 9 die Blüte nach der vierten Knospe fort.
+Ohne Früchte erscheint alle 24 Wachstumsstunden eine weitere Knospe.
+Jeder Fruchtstand verringert das Tempo um ein Sechzehntel des Grundtempos.
+Bei acht Früchten sind es 48 Stunden. Trockenheit verlangsamt zusätzlich
+die Pflanzenzeit. Abschneiden beschleunigt die laufende Knospenbildung.
+Neue Blüten nutzen zuerst freie Plätze. Bei acht belegten Plätzen macht
+der älteste reife Samenstand Platz. Fehlt ein reifer Samenstand, wartet
+die nächste Knospe. Ungesehene Blüten bleiben geschützt.
+
+Die neun Blattplätze erneuern sich nacheinander. Ältere Blätter vergilben
+vor dem Wechsel, abgeschnittene Blätter treiben nach 24 Wachstumsstunden
+frisch aus. Ein Schnitt kann bis zum Neuaustrieb an seinem Platz
+zurückgenommen werden. Der Nachfolger erhält eine eigene ID.
+Beim Update bleiben Formen, Blühzeiten und Schnitte erhalten. Für ältere
+Schnitte ohne Zeitstempel beginnt die Wartezeit mit der Übernahme.
+
 Die Schlüssel im IndexedDB-Store `garten-demo/states` sind nach Instanz getrennt.
 Spielstand, Synchronisationsvermerk und gegebenenfalls Originalkopie werden in
 derselben Transaktion geschrieben. Der Export enthält weder die lokale
