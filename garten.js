@@ -305,7 +305,8 @@ function renderShoots(){
    if(!view){
      added=true
      add('plant','<g><path stroke="#405523" stroke-width="7" fill="none"/><path stroke="#9bbd46" stroke-width="4" fill="none"/></g>')
-     view={stem:$('plant').lastElementChild,pair:[]}
+     const stem=$('plant').lastElementChild
+     view={stem,pair:[],parent:shoot.parent,target:{id:shoot.id,el:stem,stem:true,branch:true}}
      for(const part of form.pair){
        leaf(part.x,part.y,part.l,part.w,part.a,part.side,part.color)
        view.pair.push(leaves.at(-1))
@@ -313,15 +314,19 @@ function renderShoots(){
      shootViews.set(shoot.id,view)
      if(shoot.pinchedAt===null && axisDepth(shoot.id)<3)view.tip=createTip(shoot)
      const branch=shoot.source ? leaves.find(b=>b.id===shoot.source)?.el.dataset.branch : shoot.id[0]
-     if(branch)for(const el of [view.stem,...view.pair.map(b=>b.el),view.tip?.el]){
-       if(el)el.dataset.branch=branch
+     for(const el of [view.stem,...view.pair.map(b=>b.el),view.tip?.el]){
+       if(!el)continue
+       el.dataset.shoot=shoot.id
+       if(branch)el.dataset.branch=branch
      }
    }
    if(view.tip){
      Object.assign(view.tip,{x:form.x,y:form.y})
      view.tip.el.setAttribute('transform',`translate(${form.x} ${form.y})`)
    }
-   const d=`M${x} ${y} Q${form.x} ${y+(form.y-y)*.32} ${form.x} ${form.y}`
+   const cy=y+(form.y-y)*.32
+   const d=`M${x} ${y} Q${form.x} ${cy} ${form.x} ${form.y}`
+   Object.assign(view.target,{x,y,cy,endX:form.x,endY:form.y})
    for(const path of view.stem.children)path.setAttribute('d',d)
    view.pair.forEach((b,i)=>{
      Object.assign(b,form.pair[i])
@@ -404,13 +409,34 @@ $('tools').onclick=e=>{
 function highlight(b){
  if(selected===b)return
  if(selected?.stem)for(const el of branchParts(selected))el.classList.remove('prunePreview')
- selected?.el.classList.remove('selected')
+ selected?.el.classList.remove('selected','branchSelected')
  selected=b
- selected?.el.classList.add('selected')
+ selected?.el.classList.add(b.branch?'branchSelected':'selected')
  if(b?.stem)for(const el of branchParts(b))el.classList.add('prunePreview')
 }
 function branchParts(node){
+ if(node.branch){
+   // Eltern stehen vor ihren Kindern, auch bei Austrieb nach einem Blattschnitt.
+   const ids=new Set([node.id])
+   for(const [id,view] of shootViews)if(ids.has(view.parent))ids.add(id)
+   return [...$('plant').children].filter(el=>ids.has(el.dataset.shoot) && el.style.display!=='none')
+ }
  return [...$('plant').children].filter(el=>el.dataset.branch===node.id && el.style.display!=='none')
+}
+function branchAt(point){
+ // Dieselbe quadratische Kurve wie im SVG, ohne die gemeinsamen Ansatzpunkte.
+ let closest=null,best=18**2
+ for(const {target} of shootViews.values()){
+   const {x,y,cy,endX,endY}=target
+   for(let i=1;i<24;i++){
+     const t=i/24,u=1-t
+     const px=u*u*x+(1-u*u)*endX,py=u*u*y+2*u*t*cy+t*t*endY
+     if((px-x)**2+(py-y)**2<12**2)continue
+     const distance=(point.x-px)**2+(point.y-py)**2
+     if(distance<best){best=distance;closest=target}
+   }
+ }
+ return closest
 }
 function moveShears(e){
  if(e.pointerId!==cutting?.id)return
@@ -430,6 +456,8 @@ function moveShears(e){
    if(delta<distance){nearest=bud;distance=delta}
  }
  if(nearest)return highlight(nearest)
+ const branch=branchAt(local)
+ if(branch)return highlight(branch)
  highlight([...leaves].reverse().find(b=>{
    if(b.el.style.display==='none')return false
    const path=b.el.querySelector('path')
@@ -466,7 +494,8 @@ function endCut(e){
  impact(true)
  advanceGardenTime()
  if(b.tip||b.stem){
-   if(b.stem)cutStem(garden,b)
+   if(b.branch)garden.plants[0].cuts.push('branch:'+b.id)
+   else if(b.stem)cutStem(garden,b)
    else pinchTip(garden,b.id)
    drawGarden()
  }else{

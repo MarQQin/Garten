@@ -124,6 +124,40 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
   const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome,channel),sub))
 
   if (channel==='test') {
+    await scenario('Einzelnen verzweigten Seitentrieb schneiden, Nachbar erhalten und Schnitt zurücknehmen',
+      async ({js,create,idle,saved,restart,sync,remote})=>{
+        await create()
+        await js(`cutStem(garden,stemNodes[0])
+          advanceClock(garden,garden.lastSeen+3*hour)
+          pinchTip(garden,'a1L')
+          advanceClock(garden,garden.lastSeen+2*hour)
+          drawGarden();save()`)
+        await idle()
+        const before=await saved()
+        const [x,y]=await js(`(()=>{
+          const path=shootViews.get('a1L').stem.firstElementChild
+          const p=path.getPointAtLength(path.getTotalLength()*.55)
+          return [p.x-90+153,69+p.y*.86+14]
+        })()`)
+        for(const end of ['Cancel','End']){
+          await chrome.touch('Start',980,765)
+          await chrome.touch('Move',x,y)
+          assert.equal(await js('selected?.branch && selected.id'),'a1L')
+          assert.deepEqual(await js("Array.from(new Set(branchParts(selected).map(el=>el.dataset.shoot))).sort()"),
+            ['a1L','a1Ll','a1Lr'])
+          await chrome.touch(end)
+          await idle()
+          if(end==='Cancel')assert.deepEqual(await saved(),before)
+        }
+        await sync('auto')
+        await restart()
+        assert.deepEqual(await saved(),remote.current.state)
+        assert.equal(await js("shootViews.has('a1R') && !shootViews.has('a1L') && !shootViews.has('a1Ll') && !shootViews.has('a1Lr')"),true)
+        await js("$('undo').click()")
+        await idle()
+        assert.deepEqual((await saved()).plants,before.plants)
+      })
+
     await scenario('Linker Stielschnitt entfernt Seitenzweig und lässt den Knoten bis zum Austrieb frei',
       async ({js,idle,restart,saved,create})=>{
         await create()
@@ -255,7 +289,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
             await sync('load')
           }
           const migrated=await saved()
-          assert.equal(migrated.schemaVersion,5)
+          assert.equal(migrated.schemaVersion,6)
           assert.equal(migrated.revision,old.revision+1)
           assert.equal(migrated.gardenId,old.gardenId)
           assert.deepEqual(migrated.plants[0].shoots,old.plants[0].shoots)

@@ -15,7 +15,7 @@ const initialLeaves=[
  [357,425,135,86,8,-1,1],[354,405,93,77,51,-1,2]
 ].map(([x,y,l,w,a,side,c],i)=>({id:ids[i],x,y,l,w,a,side,color:green[c]}))
 
-const schemaVersion = 5
+const schemaVersion = 6
 const oldObjects = [
   {id:'topf',x:370,y:492}, {id:'kanne',x:919,y:591}, {id:'schere',x:815,y:761}
 ]
@@ -148,8 +148,9 @@ function validateGarden(state, target) {
   }
   for(const id of roots.keys())valid(axes.has(id))
   valid(forks.every(id=>axes.has(id+'l') && axes.has(id+'r') && plant.cuts.includes(id)))
-  const leafCuts=plant.cuts.filter(id=>!axes.has(id)&&!stems.has(id))
-  valid(leafCuts.length===plant.shoots.length && plant.cuts.length===leafCuts.length+forks.length+stems.size)
+  const branches=plant.cuts.filter(id=>id.startsWith('branch:'))
+  const leafCuts=plant.cuts.filter(id=>!axes.has(id)&&!stems.has(id)&&!id.startsWith('branch:'))
+  valid(leafCuts.length===plant.shoots.length && plant.cuts.length===leafCuts.length+forks.length+stems.size+branches.length)
   for(const [i,id] of plant.cuts.entries()){
     const axis=axes.get(id)??axes.get(known.get(id))
     if(axis)valid((roots.get(axis.id)??plant.cuts.indexOf(axis.parent))<i)
@@ -173,6 +174,13 @@ function validateGarden(state, target) {
       known.set(part.id,shoot.id)
     }
   }
+  for(const cut of branches){
+    const id=cut.slice(7)
+    const axis=axes.get(id)
+    const source=axis?.parent==='b1' ? roots.get(id) :
+      plant.cuts.indexOf(axis?.parent ?? plant.shoots.find(s=>s.id===id)?.source)
+    valid((source>=0 || roots.has(id)) && source<plant.cuts.indexOf(cut))
+  }
   return state
 }
 
@@ -190,10 +198,11 @@ function createGarden(instance,sound) {
 
 function loadGarden(raw,target,sound) {
   if (raw?.schemaVersion > schemaVersion) throw new GardenError('Neueres Datenformat. Nur Lesen und Export möglich.')
-  valid([1,2,3,4,schemaVersion].includes(raw?.schemaVersion))
+  valid([1,2,3,4,5,schemaVersion].includes(raw?.schemaVersion))
   valid(raw.instance===target || (raw.schemaVersion<3 && raw.instance===undefined && target==='dev'),
     'Die Datei gehört nicht zur ausgewählten Instanz.')
   const state = structuredClone(raw)
+  if(state.schemaVersion===5)state.schemaVersion=6
   if (state.schemaVersion===schemaVersion) return validateGarden(state,target)
   valid(Array.isArray(state.plants) && (state.schemaVersion===4 || state.plants.length===1) && state.plants[0]?.id==='b1')
   const plant = state.plants[0]
@@ -232,7 +241,7 @@ function loadGarden(raw,target,sound) {
   if(state.schemaVersion===4){
     fields(plant,'id species potId x y plantedAt leaves cuts shoots')
     plant.axes=basilAxes(state.bioTime)
-    state.schemaVersion=5
+    state.schemaVersion=6
   }
   return validateGarden(state,target)
 }

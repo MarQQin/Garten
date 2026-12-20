@@ -213,6 +213,12 @@ Nach einem Stielschnitt wachsen zwei neue Triebe in drei Spielstunden.
 Je Haupttrieb sind zwei Verzweigungsstufen möglich. Am selben Stiel kann
 erneut geschnitten werden. Rückgängig stellt den vorherigen Ast wieder her.
 
+Ab Version 1.3.0 kann die Schere einen einzelnen nachgewachsenen Zweig
+direkt am Stiel greifen. Die Vorschau umfasst alle daran hängenden Triebe.
+Der Zweig bleibt entfernt, bis der Schnitt rückgängig gemacht wird.
+Schema 6 ergänzt dafür die Schnittliste und übernimmt alle Formen aus
+Schema 5 unverändert. Die GitHub-Sicherung akzeptiert auch Schema 5 als Quelle.
+
 Die Schlüssel im IndexedDB-Store `garten-demo/states` sind nach Instanz getrennt.
 Spielstand, Synchronisationsvermerk und gegebenenfalls Originalkopie werden in
 derselben Transaktion geschrieben. Der Export enthält weder die lokale

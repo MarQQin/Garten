@@ -92,6 +92,7 @@ function cutStem(state,node) {
 }
 function visibleBasil(plant){
   const hidden=new Set()
+  for(const cut of plant.cuts)if(cut.startsWith('branch:'))hidden.add(cut.slice(7))
   for(const node of stemNodes){
     const generation=stemGeneration(plant,node.id)
     if(!generation)continue
@@ -153,6 +154,7 @@ function pinchTip(state,id) {
 
 function undoBasilCut(plant) {
   const id=plant.cuts.pop()
+  if(id.startsWith('branch:'))return
   if(id.startsWith('stem-')){
     const [,stem,generation]=id.split('-')
     plant.axes=plant.axes.filter(a=>a.id!==stem+generation+'L' && a.id!==stem+generation+'R')

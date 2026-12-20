@@ -14,6 +14,20 @@ const old = () => ({
   plants:[{id:'b1', species:'basilikum', x:366, y:491, cuts:['upper-l']}]
 })
 
+test('Schema 5 übernimmt verzweigte Triebe unverändert und weist unbekannte Zweige ab',()=>{
+  const oldGarden=api.createGarden('test',true)
+  api.cutStem(oldGarden,{id:'a',x:366,y:300})
+  api.advanceClock(oldGarden,oldGarden.lastSeen+3*3600000)
+  api.pinchTip(oldGarden,'a1L')
+  oldGarden.schemaVersion=5
+  const before=structuredClone(oldGarden)
+  const next=api.loadGarden(oldGarden,'test',true)
+  assert.deepEqual(structuredClone(oldGarden),before)
+  assert.deepEqual(structuredClone(next),{...before,schemaVersion:6})
+  next.plants[0].cuts.push('branch:missing')
+  assert.throws(()=>api.validateGarden(next,'test'))
+})
+
 test('Schema 4 behält Kresse und Schnitte, neue Achsen beginnen beim Update',()=>{
   const g=api.loadGarden(old(),'dev',true)
   api.sow(g,659,518)
@@ -64,7 +78,7 @@ test('Schema 1 bleibt unverändert und liefert ein dauerhaftes Blattpaar', () =>
   const before=structuredClone(source)
   const garden=api.loadGarden(source,'dev',false)
   assert.deepEqual(source,before)
-  assert.equal(garden.schemaVersion,5)
+  assert.equal(garden.schemaVersion,6)
   assert.equal(garden.plants[0].shoots[0].source,'upper-l')
   const json=JSON.stringify(garden)
   assert.equal(JSON.stringify(api.loadGarden(JSON.parse(json),'dev',true)),json)
