@@ -110,6 +110,7 @@ function previousFormat(snapshot) {
   const [plant]=state.plants
   Object.assign(plant,{x:366,y:491})
   delete plant.potId
+  delete plant.axes
   state.schemaVersion=3
   state.appVersion='1.0.0'
   state.objects=[{id:'topf',x:370,y:492},{id:'kanne',x:919,y:591},{id:'schere',x:815,y:761}]
@@ -123,6 +124,37 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
   const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome,channel),sub))
 
   if (channel==='test') {
+    await scenario('Spitze und ganzer Stiel mit Schere, Abbruch, Sync und Rückgängig',
+      async ({js,create,idle,saved,restart,sync,remote})=>{
+        await create()
+        async function trim(x,y,end='End'){
+          await chrome.touch('Start',980,765)
+          await chrome.touch('Move',x-90+153,69+y*.86+14)
+          assert.equal(await js('selected?.id'),'a')
+          await chrome.touch(end)
+          await idle()
+        }
+        const bud=await js("shootViews.get('a').tip.y")
+        await trim(350,bud-22)
+        const fork=await saved()
+        assert.equal(fork.plants[0].axes.length,5)
+        await trim(366,300,'Cancel')
+        assert.deepEqual(await saved(),fork)
+        await trim(366,300)
+        assert.equal(await js("shootViews.has('a')"),false)
+        await sync('auto')
+        await restart()
+        assert.deepEqual(await saved(),remote.current.state)
+        assert.equal(await js("shootViews.has('a1L') && shootViews.has('a1R')"),true)
+        assert.equal(await js("leaves.some(b=>b.id==='crown-l')"),false)
+        await js("$('undo').click()")
+        await idle()
+        assert.deepEqual((await saved()).plants[0],fork.plants[0])
+        await js("$('undo').click()")
+        await idle()
+        assert.equal(await js("!!shootViews.get('a').tip"),true)
+      })
+
     await scenario('Debug-Tempo zählt nur aktive Zeit und bleibt ausserhalb des Spielstands',
       async ({js,saved,idle,restart})=>{
         const speed=n=>js(`$('growthControls').querySelector('[value="${n}"]').click()`)
@@ -190,7 +222,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
             await sync('load')
           }
           const migrated=await saved()
-          assert.equal(migrated.schemaVersion,4)
+          assert.equal(migrated.schemaVersion,5)
           assert.equal(migrated.revision,old.revision+1)
           assert.equal(migrated.gardenId,old.gardenId)
           assert.deepEqual(migrated.plants[0].shoots,old.plants[0].shoots)

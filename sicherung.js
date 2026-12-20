@@ -54,7 +54,7 @@ function showPreview(raw,label) {
   $('previewTitle').textContent = label + ' · ' + instanceId + ' · Revision ' + state.revision
   $('previewDetails').textContent = timeLabel(state.updated) + ' · Schema ' + raw.schemaVersion +
     (raw.schemaVersion < schemaVersion ? ' → ' + schemaVersion : '') + ' · ' +
-    'Schnitte: ' + plant.cuts.length + ' · Triebe: ' + plant.shoots.length +
+    'Schnitte: ' + plant.cuts.length + ' · Triebe: ' + (plant.shoots.length+plant.axes.length) +
     (state.plants[1] ? ' · mit Kapuzinerkresse' : ' · zweiter Topf leer')
   $('previewEffect').textContent = (copy ? 'Andere Garten-ID. Der Inhalt wird in deinen Garten kopiert. ' : '') +
     (base ? 'Revision ' + base.revision + ' bleibt als lokale Kopie erhalten. ' : '') +
@@ -104,7 +104,7 @@ $('acceptImport').onclick = () => {
     next.revision = Math.max(base.revision,next.revision)
   }
   // Wie beim normalen Öffnen höchstens zwölf Stunden Abwesenheit anrechnen.
-  advanceClock(next)
+  resumeGarden(next,raw.schemaVersion)
   stamp(next)
   clearPreview()
   $('copies').hidden = true

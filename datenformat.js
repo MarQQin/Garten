@@ -15,7 +15,7 @@ const initialLeaves=[
  [357,425,135,86,8,-1,1],[354,405,93,77,51,-1,2]
 ].map(([x,y,l,w,a,side,c],i)=>({id:ids[i],x,y,l,w,a,side,color:green[c]}))
 
-const schemaVersion = 4
+const schemaVersion = 5
 const oldObjects = [
   {id:'topf',x:370,y:492}, {id:'kanne',x:919,y:591}, {id:'schere',x:815,y:761}
 ]
@@ -94,7 +94,7 @@ function validateGarden(state, target) {
   valid(Array.isArray(state.plants) && [1,2].includes(state.plants.length))
   if (state.plants.length===2) validateNasturtium(state.plants[1],state.pots[1],state.bioTime)
   const plant = state.plants[0]
-  fields(plant,'id species potId x y plantedAt leaves cuts shoots')
+  fields(plant,'id species potId x y plantedAt leaves cuts shoots axes')
   valid(plant.id==='b1' && plant.species==='basilikum' && plant.potId===state.pots[0].id &&
     plant.x===state.pots[0].x-4 && plant.y===state.pots[0].y-1)
   valid(count(plant.plantedAt) && plant.plantedAt<=state.bioTime)
@@ -107,8 +107,53 @@ function validateGarden(state, target) {
     blade(leaf.side,leaf.l,leaf.w,leaf.a,leaf.color)
     known.set(leaf.id,plant.id)
   }
-  valid(Array.isArray(plant.cuts) && new Set(plant.cuts).size===plant.cuts.length &&
-    Array.isArray(plant.shoots) && plant.shoots.length===plant.cuts.length)
+  valid(Array.isArray(plant.cuts) && new Set(plant.cuts).size===plant.cuts.length && Array.isArray(plant.shoots))
+  valid(Array.isArray(plant.axes) && plant.axes.length>=3)
+  const roots=new Map([['a',-1],['b',-1],['c',-1]])
+  const generations={a:0,b:0,c:0}
+  const stems=new Set()
+  for(const [i,id] of plant.cuts.entries()){
+    valid(typeof id==='string')
+    if(!id.startsWith('stem-'))continue
+    const stem=id[5]
+    valid(/^[abc]$/.test(stem) && id==='stem-'+stem+'-'+(++generations[stem]))
+    for(const side of ['L','R'])roots.set(stem+generations[stem]+side,i)
+    stems.add(id)
+  }
+  const axes=new Map()
+  const forks=[]
+  for(const axis of plant.axes){
+    fields(axis,'id parent x y dx dy born duration pinchedAt pair')
+    valid(typeof axis.id==='string' && /^[abc](?:[1-9]\d*[LR])?[lr]{0,2}$/.test(axis.id) && !axes.has(axis.id))
+    valid(count(axis.born) && axis.born<=state.bioTime && count(axis.duration) && axis.duration>0)
+    geometry(axis.x,axis.y)
+    geometry(axis.dx,axis.dy)
+    if(roots.has(axis.id))valid(axis.parent==='b1')
+    else {
+      const parent=axes.get(axis.parent)
+      valid(axis.parent===axis.id.slice(0,-1) && parent?.pinchedAt===axis.born)
+    }
+    valid(Array.isArray(axis.pair) && axis.pair.length===2)
+    for(const [i,part] of axis.pair.entries()){
+      fields(part,'id side length width angle color')
+      valid(part.side===(i?1:-1) && part.id===axis.id+(i?'-r':'-l'))
+      blade(part.side,part.length,part.width,part.angle,part.color)
+      known.set(part.id,axis.id)
+    }
+    if(axis.pinchedAt!==null){
+      valid(axisDepth(axis.id)<3 && count(axis.pinchedAt) && axis.pinchedAt>=axis.born && axis.pinchedAt<=state.bioTime)
+      forks.push(axis.id)
+    }
+    axes.set(axis.id,axis)
+  }
+  for(const id of roots.keys())valid(axes.has(id))
+  valid(forks.every(id=>axes.has(id+'l') && axes.has(id+'r') && plant.cuts.includes(id)))
+  const leafCuts=plant.cuts.filter(id=>!axes.has(id)&&!stems.has(id))
+  valid(leafCuts.length===plant.shoots.length && plant.cuts.length===leafCuts.length+forks.length+stems.size)
+  for(const [i,id] of plant.cuts.entries()){
+    const axis=axes.get(id)??axes.get(known.get(id))
+    if(axis)valid((roots.get(axis.id)??plant.cuts.indexOf(axis.parent))<i)
+  }
   let previous = 0
   for (const [i,shoot] of plant.shoots.entries()) {
     fields(shoot,'id source parent x y dx dy born duration pair')
@@ -116,7 +161,7 @@ function validateGarden(state, target) {
     const number = Number(shoot.id.slice(6))
     valid(number>previous && number<=state.lastShoot)
     previous = number
-    valid(shoot.source===plant.cuts[i] && known.has(shoot.source) && known.get(shoot.source)===shoot.parent)
+    valid(shoot.source===leafCuts[i] && known.has(shoot.source) && known.get(shoot.source)===shoot.parent)
     geometry(shoot.x,shoot.y)
     geometry(shoot.dx,shoot.dy)
     valid(count(shoot.duration) && shoot.duration>0 && count(shoot.born) && shoot.born<=state.bioTime)
@@ -138,19 +183,19 @@ function createGarden(instance,sound) {
     schemaVersion, instance, gardenId:crypto.randomUUID(), revision:0,
     createdAt:now, updated:now, appVersion:version, bioTime:0, lastSeen:now, lastShoot:0,
     plants:[{id:'b1',species:'basilikum',potId:pots[0].id,x:pots[0].x-4,y:pots[0].y-1,plantedAt:0,
-      leaves:structuredClone(initialLeaves),cuts:[],shoots:[]}],
+      leaves:structuredClone(initialLeaves),cuts:[],shoots:[],axes:basilAxes(0)}],
     pots, objects:structuredClone(sceneObjects), settings:{sound}
   }
 }
 
 function loadGarden(raw,target,sound) {
   if (raw?.schemaVersion > schemaVersion) throw new GardenError('Neueres Datenformat. Nur Lesen und Export möglich.')
-  valid([1,2,3,schemaVersion].includes(raw?.schemaVersion))
+  valid([1,2,3,4,schemaVersion].includes(raw?.schemaVersion))
   valid(raw.instance===target || (raw.schemaVersion<3 && raw.instance===undefined && target==='dev'),
     'Die Datei gehört nicht zur ausgewählten Instanz.')
   const state = structuredClone(raw)
   if (state.schemaVersion===schemaVersion) return validateGarden(state,target)
-  valid(Array.isArray(state.plants) && state.plants.length===1 && state.plants[0]?.id==='b1')
+  valid(Array.isArray(state.plants) && (state.schemaVersion===4 || state.plants.length===1) && state.plants[0]?.id==='b1')
   const plant = state.plants[0]
   if (state.schemaVersion===1) {
     const base = new Map(initialLeaves.map(b=>[b.id,b]))
@@ -183,6 +228,11 @@ function loadGarden(raw,target,sound) {
     Object.assign(plant,{potId:state.pots[0].id,x:state.pots[0].x-4,y:state.pots[0].y-1})
     state.objects=structuredClone(sceneObjects)
     state.schemaVersion=4
+  }
+  if(state.schemaVersion===4){
+    fields(plant,'id species potId x y plantedAt leaves cuts shoots')
+    plant.axes=basilAxes(state.bioTime)
+    state.schemaVersion=5
   }
   return validateGarden(state,target)
 }

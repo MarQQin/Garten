@@ -138,7 +138,10 @@ function restoreRemote(remote) {
     }
     try {
       const next=loadGarden(remote.state,instanceId,sound)
-      if (remote.state.schemaVersion<schemaVersion) stamp(next)
+      if (remote.state.schemaVersion<schemaVersion) {
+        resumeGarden(next,remote.state.schemaVersion)
+        stamp(next)
+      }
       writeInstance(db,next,failedRestore,snapshot => {
         localState.restoring = false
         garden = structuredClone(snapshot)

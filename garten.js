@@ -19,13 +19,25 @@ const paper=grain.getContext('2d'), pixels=paper.createImageData(1620,1080)
 for(let i=3;i<pixels.data.length;i+=4)pixels.data[i]=rand()*22
 paper.putImageData(pixels,0,0)
 
-function stem(d,w){
+function stem(d,w,branch){
+  const target=branch?'stem-'+branch:'plant'
+  if(branch)add('plant',`<g id="${target}" data-branch="${branch}"></g>`)
   for(const [color,width] of [['#415325',w+4],['#97ae4d',w],['#d5d878',w/4]])
-    add('plant',`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"/>`)
+    add(target,`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"/>`)
 }
-stem('M366 491Q348 391 366 300T350 137',14)
-stem('M359 423Q283 365 261 249M363 369Q443 311 460 206',9)
-stem('M361 302L311 248M368 235L413 167M355 401L440 359M304 361L218 336',6)
+stem('M366 491Q348 391 366 300',14)
+stem('M359 423Q320 393 304 361M363 369Q410 333 433 302',9)
+stem('M355 401L440 359M304 361L218 336',6)
+stem('M366 300Q384 209 350 137M366 300L311 248M368 235L413 167',12,'a')
+stem('M304 361Q273 306 261 249',9,'b')
+stem('M433 302Q454 250 460 206',9,'c')
+const stemTargets=stemNodes.map(node=>{
+  add('plant',`<g class="stemTarget" transform="translate(${node.x} ${node.y})">
+    <circle r="22" fill="#784830" stroke="#fff6c9" stroke-width="3"/>
+    <path d="M0 -15V15" stroke="#c9dc7a" stroke-width="7"/>
+    <path d="M-15 5L15-5" stroke="white" stroke-width="4"/></g>`)
+  return {...node,el:$('plant').lastElementChild,stem:true}
+})
 const leaves=[]
 function leaf(x,y,l,w,a,side,color){
   const veins=[21,39,57,74].map((u,i)=>`M${u} ${-8+i*i*1.7}q3 -13 15 ${-16+i*2}M${u} ${-8+i*i*1.7}q7 12 20 ${17-i}`).join('')
@@ -46,12 +58,21 @@ function drawGarden(){
  choosingSeed=false
  showSowing()
  for(const b of leaves)b.el.remove()
- for(const view of shootViews.values())view.stem.remove()
+ for(const view of shootViews.values()){
+   view.stem.remove()
+   view.tip?.el.remove()
+ }
  leaves.length=0
  shootViews.clear()
+ const basil=garden.plants[0]
+ const {hidden}=visibleBasil(basil)
+ for(const node of stemNodes)$('stem-'+node.id).style.display=hidden.has(node.id)?'none':''
  for(const b of garden.plants[0].leaves){
+   if(hidden.has(b.id))continue
    leaf(b.x,b.y,b.l,b.w,b.a,b.side,b.color)
    leaves.at(-1).id=b.id
+   const branch=stemNodes.find(n=>n.leaves.includes(b.id))
+   if(branch)leaves.at(-1).el.dataset.branch=branch.id
  }
  paintSoil()
  showCuts()
@@ -77,7 +98,7 @@ try{
      try {
        garden=stored === undefined ? createGarden(instanceId,sound) : loadGarden(stored,instanceId,sound)
        const before=growthMilestone(garden)
-       advanceClock(garden)
+       resumeGarden(garden,stored?.schemaVersion)
        drawGarden()
        ready=true
        localState.loaded=true
@@ -242,13 +263,13 @@ function frame(now){
  for(const b of leaves){
    if(b.el.style.display==="none")continue
    const a=b.a*Math.PI/180
-   const baseX=b.x+garden.pots[0].x-370,baseY=b.y+garden.pots[0].y-492
-   const bx=baseX+b.side*b.l*.62*Math.cos(a),by=baseY+b.l*.62*Math.sin(a)
+   const baseX=b.x+garden.pots[0].x-370,baseY=69+b.y*.86+garden.pots[0].y-492
+   const bx=baseX+b.side*b.l*.62*Math.cos(a),by=baseY+.86*b.l*.62*Math.sin(a)
    const hit=flow&&ty<by&&Math.abs(tx-12-bx)<b.l*.46
    if(hit && rand()<dt*3){
      const t=a+b.bend*Math.PI/180
      drops.push({x:baseX+b.side*(b.l*Math.cos(t)-b.w*.4*Math.sin(t)),
-       y:baseY+b.l*Math.sin(t)+b.w*.4*Math.cos(t),v:15,u:0})
+       y:baseY+.86*(b.l*Math.sin(t)+b.w*.4*Math.cos(t)),v:15,u:0})
    }
    b.bend+=((hit?9+3*Math.sin(now*.022):0)-b.bend)*k
    b.el.setAttribute('transform',b.pose+' rotate('+(b.a+b.bend)+')')
@@ -261,14 +282,27 @@ const shears=$('shears'),undo=$('undo')
 let cutting=null,selected=null,zoom=false
 
 const shootViews=new Map()
+function createTip(axis){
+ add('plant',`<g class="tip" stroke="#3c612b" stroke-width="2.5">
+   <path d="M0 1V-21" fill="none" stroke-width="6"/>
+   <path d="M0-9Q-23-12-19-37Q1-34 0-9" fill="#b8d94b"/>
+   <path d="M0-11Q-9-34 11-44Q22-21 0-11" fill="#c9e85c"/>
+   <path d="M-14-29L0-12L9-35" stroke="#fff6a6" fill="none" stroke-width="2"/>
+   <circle class="tipTarget" cy="-22" r="27" fill="none" stroke="#fff4b5" stroke-dasharray="5 5"/>
+ </g>`)
+ return {id:axis.id,el:$('plant').lastElementChild,tip:true}
+}
 function renderShoots(){
- for(const shoot of garden.plants[0].shoots){
+ const basil=garden.plants[0]
+ let added=false
+ for(const shoot of visibleBasil(basil).shoots){
    // Der Ansatz eines jungen Seitentriebs wandert mit seinem Elterntrieb.
    const parent=shootViews.get(shoot.parent)?.pair[0]
    const {x,y}=parent ?? shoot
    const form=shootForm({...shoot,x,y},garden.bioTime)
    let view=shootViews.get(shoot.id)
    if(!view){
+     added=true
      add('plant','<g><path stroke="#405523" stroke-width="7" fill="none"/><path stroke="#9bbd46" stroke-width="4" fill="none"/></g>')
      view={stem:$('plant').lastElementChild,pair:[]}
      for(const part of form.pair){
@@ -276,8 +310,17 @@ function renderShoots(){
        view.pair.push(leaves.at(-1))
      }
      shootViews.set(shoot.id,view)
+     if(shoot.pinchedAt===null && axisDepth(shoot.id)<3)view.tip=createTip(shoot)
+     const branch=shoot.source ? leaves.find(b=>b.id===shoot.source)?.el.dataset.branch : shoot.id[0]
+     if(branch)for(const el of [view.stem,...view.pair.map(b=>b.el),view.tip?.el]){
+       if(el)el.dataset.branch=branch
+     }
    }
-   const d=`M${x} ${y} Q${form.x} ${y} ${form.x} ${form.y}`
+   if(view.tip){
+     Object.assign(view.tip,{x:form.x,y:form.y})
+     view.tip.el.setAttribute('transform',`translate(${form.x} ${form.y})`)
+   }
+   const d=`M${x} ${y} Q${form.x} ${y+(form.y-y)*.32} ${form.x} ${form.y}`
    for(const path of view.stem.children)path.setAttribute('d',d)
    view.pair.forEach((b,i)=>{
      Object.assign(b,form.pair[i])
@@ -287,12 +330,18 @@ function renderShoots(){
      b.el.querySelector('path').setAttribute('stroke-width',1.4+form.progress*1.4)
    })
  }
+ // Die Schere muss auch zwischen überlappenden Blättern die Spitzen erreichen.
+ if(added)for(const view of shootViews.values()){
+   if(view.tip && view.tip.el.nextSibling)$('plant').append(view.tip.el)
+ }
+ if(added)for(const target of stemTargets)$('plant').append(target.el)
 }
 let growthSpeed=1
 let growthTimer=setInterval(refreshGrowth,5000)
 function refreshGrowth(switching=false){
  if(!ready||cutting||drag||sowing||localState.restoring)return
- const shoots=garden.plants[0].shoots
+ const basil=garden.plants[0]
+ const shoots=visibleBasil(basil).shoots
  const plant=garden.plants[1]
  const growing=plant && plant.wateredAt!==null && plant.leaves.some(l=>
    garden.bioTime<plant.wateredAt+plant.germination+l.delay+l.duration)
@@ -304,7 +353,7 @@ function refreshGrowth(switching=false){
  advanceGardenTime()
  renderShoots()
  if(growing)drawNasturtium()
- if(growthMilestone(garden)!==before || (switching && growthSpeed>1))save()
+ if(localState.saved && (growthMilestone(garden)!==before || (switching && growthSpeed>1)))save()
 }
 function setGrowthSpeed(speed){
  if(speed===growthSpeed)return
@@ -332,16 +381,8 @@ function showCuts(){
 }
 undo.onclick=()=>{
  if(!ready||drag||cutting||sowing)return
- garden.plants[0].cuts.pop()
- const shoot=garden.plants[0].shoots.pop()
- const view=shootViews.get(shoot.id)
- view.stem.remove()
- for(const b of view.pair){
-   b.el.remove()
-   leaves.splice(leaves.indexOf(b),1)
- }
- shootViews.delete(shoot.id)
- showCuts();save()
+ undoBasilCut(garden.plants[0])
+ drawGarden();save()
 }
 function putBack(){
  const home=sceneObjects.find(o=>o.id==='schere')
@@ -359,9 +400,15 @@ $('tools').onclick=e=>{
  putBack();resize()
 }
 function highlight(b){
+ if(selected===b)return
+ if(selected?.stem)for(const el of branchParts(selected))el.classList.remove('prunePreview')
  selected?.el.classList.remove('selected')
  selected=b
  selected?.el.classList.add('selected')
+ if(b?.stem)for(const el of branchParts(b))el.classList.add('prunePreview')
+}
+function branchParts(node){
+ return [...$('plant').children].filter(el=>el.dataset.branch===node.id && el.style.display!=='none')
 }
 function moveShears(e){
  if(e.pointerId!==cutting?.id)return
@@ -371,6 +418,16 @@ function moveShears(e){
  const sx=p.x-65,sy=p.y-14
  shears.setAttribute('transform','translate('+sx+' '+sy+') scale(.82)')
  const tip=new DOMPoint(sx-88,sy).matrixTransform($('scene').getScreenCTM())
+ const local=tip.matrixTransform($('plant').getScreenCTM().inverse())
+ const stem=stemTargets.find(t=>Math.hypot(local.x-t.x,local.y-t.y)<28)
+ if(stem)return highlight(stem)
+ let nearest=null,distance=30
+ for(const {tip:bud} of shootViews.values()){
+   if(!bud)continue
+   const delta=Math.hypot(local.x-bud.x,local.y-bud.y+22)
+   if(delta<distance){nearest=bud;distance=delta}
+ }
+ if(nearest)return highlight(nearest)
  highlight([...leaves].reverse().find(b=>{
    if(b.el.style.display==='none')return false
    const path=b.el.querySelector('path')
@@ -380,6 +437,7 @@ function moveShears(e){
 shears.onpointerdown=e=>{
  if(!ready||drag||cutting||sowing||localState.restoring||e.button!==0)return
  cutting={id:e.pointerId}
+ $('plant').classList.add('pruning')
  shears.setPointerCapture(e.pointerId)
  enableAudio()
 }
@@ -388,14 +446,15 @@ function endCut(e){
  if(!cutting||(e?.pointerId!=null&&e.pointerId!==cutting.id))return
  const b=selected
  cutting=null
+ $('plant').classList.remove('pruning')
  highlight(null);putBack()
  if(!b||e?.type!=='pointerup')return
- const falling=b.el.cloneNode(true)
  const wrapper=document.createElementNS('http://www.w3.org/2000/svg','g')
- wrapper.append(falling)
- $('basilPot').append(wrapper)
+ for(const el of b.stem?branchParts(b):[b.el])wrapper.append(el.cloneNode(true))
+ for(const el of wrapper.querySelectorAll('[id]'))el.removeAttribute('id')
+ $('plant').append(wrapper)
  wrapper.style.transformOrigin=b.x+'px '+b.y+'px'
- const distance=(zoom?590:748)-b.y
+ const distance=((zoom?590:748)-69)/.86-b.y
  const animation=wrapper.animate([
    {transform:'translate(0,0) rotate(0deg)'},
    {transform:'translate(-42px,'+distance*.4+'px) rotate(-54deg)',offset:.48},
@@ -404,9 +463,16 @@ function endCut(e){
  animation.onfinish=()=>wrapper.remove()
  impact(true)
  advanceGardenTime()
- garden.plants[0].cuts.push(b.id)
- garden.plants[0].shoots.push(newShoot(garden,b))
- showCuts();save()
+ if(b.tip||b.stem){
+   if(b.stem)cutStem(garden,b)
+   else pinchTip(garden,b.id)
+   drawGarden()
+ }else{
+   garden.plants[0].cuts.push(b.id)
+   garden.plants[0].shoots.push(newShoot(garden,b))
+   showCuts()
+ }
+ save()
 }
 for(const event of ['pointerup','pointercancel','lostpointercapture'])shears.addEventListener(event,endCut)
 window.addEventListener('blur',endCut)

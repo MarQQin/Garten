@@ -14,12 +14,57 @@ const old = () => ({
   plants:[{id:'b1', species:'basilikum', x:366, y:491, cuts:['upper-l']}]
 })
 
+test('Schema 4 behält Kresse und Schnitte, neue Achsen beginnen beim Update',()=>{
+  const g=api.loadGarden(old(),'dev',true)
+  api.sow(g,659,518)
+  g.schemaVersion=4
+  delete g.plants[0].axes
+  g.lastSeen-=8*3600000
+  const before=structuredClone(g)
+  const next=api.loadGarden(g,'dev',false)
+  api.resumeGarden(next,4)
+  assert.deepEqual(structuredClone(g),before)
+  assert.deepEqual(structuredClone(next.plants[1]),before.plants[1])
+  assert.deepEqual(structuredClone(next.plants[0].shoots),before.plants[0].shoots)
+  assert.equal(next.plants[0].axes[0].born,next.bioTime)
+  assert.ok(next.bioTime>=8*3600000)
+})
+
+test('Natürliches Wachstum, Verzweigungen und wiederholter Stielschnitt bleiben umkehrbar',()=>{
+  const g=api.createGarden('test',true)
+  const p=g.plants[0]
+  const start=structuredClone(p)
+  api.advanceClock(g,g.lastSeen+72000,100)
+  assert.equal(api.shootForm(p.axes[0],g.bioTime).progress,1)
+  assert.equal(api.shootForm(p.axes[1],g.bioTime).progress,.5)
+  api.pinchTip(g,'a')
+  api.pinchTip(g,'a')
+  assert.equal(p.axes.length,5)
+  api.advanceClock(g,g.lastSeen+7200000)
+  api.pinchTip(g,'al')
+  const node={id:'a',x:366,y:300}
+  api.cutStem(g,node)
+  api.pinchTip(g,'a1L')
+  api.cutStem(g,node)
+  const copy=api.loadGarden(JSON.parse(JSON.stringify(g)),'test',true)
+  const visible=api.visibleBasil(copy.plants[0])
+  assert.deepEqual(Array.from(visible.shoots,s=>s.id),['b','c','a2L','a2R'])
+  assert.ok(visible.hidden.has('crown-l'))
+  for(let i=0;i<5;i++){
+    api.undoBasilCut(copy.plants[0])
+    api.validateGarden(copy,'test')
+  }
+  assert.deepEqual(structuredClone(copy.plants[0]),start)
+  p.axes.pop()
+  assert.throws(()=>api.validateGarden(g,'test'))
+})
+
 test('Schema 1 bleibt unverändert und liefert ein dauerhaftes Blattpaar', () => {
   const source=old()
   const before=structuredClone(source)
   const garden=api.loadGarden(source,'dev',false)
   assert.deepEqual(source,before)
-  assert.equal(garden.schemaVersion,4)
+  assert.equal(garden.schemaVersion,5)
   assert.equal(garden.plants[0].shoots[0].source,'upper-l')
   const json=JSON.stringify(garden)
   assert.equal(JSON.stringify(api.loadGarden(JSON.parse(json),'dev',true)),json)

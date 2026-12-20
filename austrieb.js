@@ -6,6 +6,12 @@ function advanceClock(state, now = Date.now(), speed = 1) {
   state.lastSeen = Math.max(state.lastSeen, now)
 }
 
+function resumeGarden(state,previousSchema) {
+  advanceClock(state)
+  // Abwesenheit vor dem Update zählt nur für schon vorhandene Pflanzenteile.
+  if(previousSchema<5)for(const axis of state.plants[0].axes)axis.born=state.bioTime
+}
+
 // Die individuelle Form und das Spieltempo stehen schon bei der Aussaat fest.
 function sow(state,x,y) {
   if (state.plants.length!==1) return
@@ -56,11 +62,103 @@ function growingLeaves(plant,time) {
   })
 }
 
+// Drei Schnittstellen oberhalb der unteren Blattpaare. Frühere Generationen
+// bleiben für Rückgängig erhalten, einschliesslich ihrer eigenen Schnitte.
+const stemNodes=[
+  {id:'a',x:366,y:300,leaves:['crown-l','crown-r','upper-l','upper-r','inner-r','inner-l']},
+  {id:'b',x:304,y:361,leaves:['shoot-l','west']},
+  {id:'c',x:433,y:302,leaves:['shoot-r','east']}
+]
+function axisDepth(id){return id.replace(/\d+[LR]/,'').length}
+function stemGeneration(plant,id){
+  return plant.cuts.filter(c=>c.startsWith('stem-'+id+'-')).length
+}
+function cutStem(state,node) {
+  const plant=state.plants[0]
+  const generation=stemGeneration(plant,node.id)+1
+  plant.cuts.push('stem-'+node.id+'-'+generation)
+  for(const side of [-1,1]){
+    const id=node.id+generation+(side<0?'L':'R')
+    // Die drei Stiele fächern sich auch nach gemeinsamem Rückschnitt auf.
+    const [dx,dy]={
+      a:[[-66,-176],[39,-215]],b:[[-115,-175],[-43,-123]],c:[[22,-126],[112,-172]]
+    }[node.id][side<0?0:1]
+    plant.axes.push(basilAxis(id,'b1',node.x,node.y,dx,dy+Math.random()*14-7,state.bioTime,3*hour,76))
+  }
+}
+function visibleBasil(plant){
+  const hidden=new Set()
+  for(const node of stemNodes){
+    const generation=stemGeneration(plant,node.id)
+    if(!generation)continue
+    for(const id of node.leaves)hidden.add(id)
+    for(const a of plant.axes){
+      if(a.id[0]===node.id && Number(a.id.match(/\d+/)?.[0]??0)!==generation)hidden.add(a.id)
+    }
+  }
+  const shoots=[...plant.axes,...plant.shoots].filter(s=>{
+    if(hidden.has(s.id)||hidden.has(s.parent)||hidden.has(s.source)){
+      hidden.add(s.id)
+      return false
+    }
+    return true
+  })
+  return {hidden,shoots}
+}
+
 function growthMilestone(state) {
   const plant=state.plants[1]
   const leaves=growingLeaves(plant,state.bioTime)
-  return state.plants[0].shoots.filter(s=>state.bioTime>=s.born+s.duration).length+
+  const basil=state.plants[0]
+  return visibleBasil(basil).shoots.filter(s=>state.bioTime>=s.born+s.duration).length+
     leaves.length+leaves.filter(l=>l.progress===1).length
+}
+
+// Die jüngsten gegenständigen Blätter sitzen direkt unter der Endknospe.
+function basilAxis(id,parent,x,y,dx,dy,born,duration,length) {
+  return {id,parent,x,y,dx,dy,born,duration,pinchedAt:null,
+    pair:[-1,1].map(side=>{
+      const size=length*(.86+Math.random()*.14)
+      return {id:id+(side<0?'-l':'-r'),side,length:size,width:size*(.56+Math.random()*.1),
+        angle:-(side*dx>0?16:32)-Math.random()*9,color:side<0?'#81ac37':'#a1c949'}
+    })}
+}
+
+function basilAxes(time) {
+  return [
+    basilAxis('a','b1',350,148,6,-86,time,2*hour,82),
+    basilAxis('b','b1',261,249,-67,-114,time,4*hour,76),
+    basilAxis('c','b1',460,206,63,-99,time,6*hour,72)
+  ]
+}
+
+function pinchTip(state,id) {
+  const plant=state.plants[0]
+  const axis=plant.axes.find(a=>a.id===id)
+  if(!axis || axis.pinchedAt!==null || axisDepth(id)>=3)return
+  axis.pinchedAt=state.bioTime
+  const {x,y}=shootForm(axis,state.bioTime)
+  plant.cuts.push(id)
+  for(const side of [-1,1]){
+    const spread=axisDepth(id)===1?64:38
+    const dx=Math.max(151-x,Math.min(558-x,side*spread+axis.dx*.16))
+    const dy=-Math.min(69+Math.random()*22,Math.max(0,y-36))
+    plant.axes.push(basilAxis(id+(side<0?'l':'r'),id,x,y,dx,dy,state.bioTime,2*hour,spread))
+  }
+}
+
+function undoBasilCut(plant) {
+  const id=plant.cuts.pop()
+  if(id.startsWith('stem-')){
+    const [,stem,generation]=id.split('-')
+    plant.axes=plant.axes.filter(a=>a.id!==stem+generation+'L' && a.id!==stem+generation+'R')
+    return
+  }
+  const axis=plant.axes.find(a=>a.id===id)
+  if(axis){
+    axis.pinchedAt=null
+    plant.axes=plant.axes.filter(a=>a.parent!==id)
+  }else plant.shoots.pop()
 }
 
 function newShoot(state, source) {
@@ -85,7 +183,9 @@ function newShoot(state, source) {
 function shootForm(shoot, time) {
   const progress = Math.min(1, Math.max(0, (time - shoot.born) / shoot.duration))
   const growth = Math.sqrt(progress)
-  const reach = .19 + .81 * growth
+  // Nach dem Entspitzen bleibt der Knoten stehen. Die Blätter entfalten sich weiter.
+  const extension=shoot.pinchedAt==null?growth:Math.sqrt(Math.min(1,(shoot.pinchedAt-shoot.born)/shoot.duration))
+  const reach = .19 + .81 * extension
   const x = shoot.x + shoot.dx * reach
   const y = shoot.y + shoot.dy * reach
   return {

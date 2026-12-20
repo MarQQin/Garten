@@ -182,7 +182,7 @@ seit der Sicherung gelten dieselben Wachstumsregeln wie beim Neustart.
 
 Unter **Sicherungskopien** lässt sich der Stand vor einem Import oder einer
 Migration exportieren oder über **Vorschau** als neue Revision wiederherstellen.
-Der Wechsel von Schema 1 über 2 und 3 auf 4 erhält Schnitte und vorhandene Triebe.
+Der schrittweise Wechsel von Schema 1 bis 5 erhält Schnitte und vorhandene Triebe.
 Für Schnitte aus Schema 1 fehlen die Triebformen. Diese werden einmal erzeugt.
 Als Erstellzeit dient bei alten Formaten der letzte bekannte Änderungszeitpunkt.
 Neuere, unbekannte Formate bleiben unverändert und können exportiert werden.
@@ -199,6 +199,19 @@ Das Samentütchen auf die Erde im zweiten Topf ziehen oder nacheinander
 Tütchen und Erde antippen. Über den Samen streichen und danach angiessen.
 Jeder Schritt wird einzeln gespeichert. Die Kapuzinerkresse keimt nach
 acht Minuten Spielzeit. Erneutes Giessen lässt die Keimuhr unverändert.
+
+Version 1.2.0 speichert mit Schema 5 die individuellen Triebe des Basilikums.
+Bei der Übernahme eines älteren Gartens beginnen die drei neuen Spitzen
+erst beim Update zu wachsen. Der bisherige Austrieb und die Kapuzinerkresse
+entwickeln sich auch während der Abwesenheit weiter. Die App kann bestehende
+GitHub-Stände in Schema 3 und 4 mit der bisherigen SHA übernehmen.
+
+Beim Ziehen der Schere markieren gestrichelte Kreise die Triebspitzen und
+braune Kreise mit Querstrich die drei Schnittstellen für ganze Stiele.
+Eine gekappte Spitze bildet in zwei Spielstunden zwei Seitentriebe.
+Nach einem Stielschnitt wachsen zwei neue Triebe in drei Spielstunden.
+Je Haupttrieb sind zwei Verzweigungsstufen möglich. Am selben Stiel kann
+erneut geschnitten werden. Rückgängig stellt den vorherigen Ast wieder her.
 
 Die Schlüssel im IndexedDB-Store `garten-demo/states` sind nach Instanz getrennt.
 Spielstand, Synchronisationsvermerk und gegebenenfalls Originalkopie werden in
