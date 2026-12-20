@@ -3,17 +3,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Basilikum</title>
+<meta name="app-version" content="0.2.0">
+<link rel="stylesheet" href="einstellungen.css">
 <style>
-body{margin:0;background:#eed9b5;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#eed9b5;overflow:hidden;user-select:none;-webkit-user-select:none}
+#tools{touch-action:none}
 svg,canvas{position:absolute;width:100%;height:100%;inset:0}
 canvas,#grain{pointer-events:none}
 #can{cursor:grab;touch-action:none}#can:active{cursor:grabbing}
-button{position:fixed;top:18px;left:18px;border:1px solid #74563155;background:#fff5deaa;color:#604c35;border-radius:50%;width:48px;height:48px;cursor:pointer}
+body>button{position:fixed;top:18px;left:18px;border:1px solid #74563155;background:#fff5deaa;color:#604c35;border-radius:50%;width:48px;height:48px;cursor:pointer}
 button svg{width:25px;height:25px;margin:auto}
 output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 
 #shears{cursor:grab}
-#undo{left:76px;font-size:30px}
+#undo{left:134px;font-size:30px}
 #plant .selected{filter:drop-shadow(0 0 5px #ffed88);translate:0 -5px}
 #plant .selected path:first-child{stroke:#fff2a3;stroke-width:5}
 </style>
@@ -97,10 +100,64 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <circle r="11" fill="#eeb95b"/><path d="M-4 4L4-4" stroke-width="3"/>
 </g></g></svg>
 <canvas id="grain"></canvas>
-<button aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg></button>
+<button id="soundButton" aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg></button>
+<button id="gear" aria-label="Einstellungen" aria-haspopup="dialog">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+  <path d="M10 2h4l.6 2.6 2 .9 2.4-1.1 2.1 3.5-2 1.9v4.4l2 1.9-2.1 3.5-2.4-1.1-2 .9L14 22h-4l-.6-2.6-2-.9L5 19.6l-2.1-3.5 2-1.9V9.8l-2-1.9L5 4.4l2.4 1.1 2-.9Z"/>
+  <circle cx="12" cy="12" r="3.5"/>
+ </svg>
+</button>
 <button hidden id="undo" aria-label="Letzten Schnitt zur&uuml;cknehmen">&#8630;</button>
 <output></output>
+<dialog id="settings" aria-labelledby="settingsTitle" lang="de">
+ <header><h1 id="settingsTitle">Einstellungen</h1>
+  <button id="closeSettings" aria-label="Schliessen" autofocus>×</button></header>
+ <div class="inside">
+  <div class="toggles">
+   <label>Ton <input id="soundOption" type="checkbox"></label>
+   <label>Debug-Informationen <input id="debugOption" type="checkbox" aria-controls="detailsPanel"></label>
+  </div>
+  <p id="prefsError" role="status" hidden>Einstellungen gelten nur bis zum Neuladen.</p>
+  <div id="detailsPanel">
+   <div class="instanceRow">
+    <label for="instance">Lokale Instanz</label>
+    <select id="instance">
+     <option value="dev">Entwicklung · dev</option>
+     <option value="test">Test · test</option>
+     <option value="prod">Geschenk · prod</option>
+    </select>
+    <button id="switchInstance" hidden>Wechseln</button>
+   </div>
+   <p id="switchNote" hidden>Öffnet den separaten Spielstand auf diesem Gerät. Die App lädt neu.</p>
+   <div class="panels">
+    <section>
+     <h2>Anwendung</h2>
+     <dl>
+      <dt>Läuft hier</dt><dd id="runningVersion"></dd>
+      <dt>GitHub · main</dt><dd id="repoVersion"></dd>
+      <dt>Veröffentlicht</dt><dd>Noch kein Deployment</dd>
+     </dl>
+    </section>
+    <section>
+     <h2>Garten</h2>
+     <dl>
+      <dt>Lokal</dt><dd id="localRevision"></dd>
+      <dt id="remoteFile"></dt><dd id="remoteRevision"></dd>
+      <dt>Garten-ID</dt><dd id="gardenIdentity"></dd>
+     </dl>
+    </section>
+   </div>
+   <div class="checkRow">
+    <div><strong id="connection"></strong><p id="lastCheck" aria-live="polite"></p></div>
+    <button id="checkRepo">GitHub prüfen</button>
+   </div>
+  </div>
+  <footer id="storageStatus" role="status"></footer>
+ </div>
+</dialog>
+<script src="instanz.js"></script>
 <script src="austrieb.js"></script>
 <script src="garten.js"></script>
+<script src="einstellungen.js"></script>
 </html>
 

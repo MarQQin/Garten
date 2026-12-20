@@ -54,32 +54,38 @@ for(const [x,y,l,w,a,s,c] of [
  [357,425,135,86,8,-1,1],[354,405,93,77,51,-1,2]
 ])leaf(x,y,l,w,a,s,green[c])
 
-const key='topf-1', statusText=document.querySelector('output')
+const statusText=document.querySelector('output')
 let garden={schemaVersion:1,gardenId:'prototyp',revision:0,plants:[{id:'b1',species:'basilikum',x:366,y:491}],moisture:Array(17).fill(0),updated:0}
-let db,ready=false,backup=null
-function failed(){statusText.textContent='Lokales Speichern nicht verfügbar'}
+let db,ready=false
+function failed(message){
+ localState.error=typeof message==='string'?message:'Lokaler Speicher nicht verfügbar'
+ statusText.textContent=localState.error
+ storageChanged()
+}
 try{
  const request=indexedDB.open('garten-demo',1)
  request.onupgradeneeded=()=>request.result.createObjectStore('states')
  request.onerror=failed
  request.onsuccess=()=>{
    db=request.result
-   const read=db.transaction('states').objectStore('states').get(key)
-   read.onerror=failed
-   read.onsuccess=()=>{
-     if(dirty||garden.revision)return failed()
+   readInstance(db,stored=>{
      try {
-       const raw=read.result ?? garden
+       const raw=stored ?? garden
        garden=loadGarden(raw,leaves)
-       if(read.result?.schemaVersion===1)backup=read.result
+       garden.instance=instanceId
+       if(!stored?.instance)garden.gardenId=crypto.randomUUID()
+       const before=garden.bioTime
        advanceClock(garden)
        paintSoil();showCuts()
        ready=true
-       if(backup || garden.plants[0].shoots.length)save()
+       localState.loaded=true
+       const matured=garden.plants[0].shoots.some(s=>before<s.born+s.duration && garden.bioTime>=s.born+s.duration)
+       if(stored && (!stored.instance || matured))save()
+       storageChanged()
      } catch {
-       statusText.textContent='Spielstand nicht lesbar. Original bleibt erhalten.'
+       failed('Spielstand nicht lesbar. Original bleibt erhalten.')
      }
-   }
+   },failed)
  }
 }catch{failed()}
 function save(){
@@ -87,14 +93,7 @@ function save(){
  advanceClock(garden)
  garden.updated=Date.now();garden.revision++
  try{
-   const tx=db.transaction('states','readwrite')
-   tx.onabort=failed
-   const store=tx.objectStore('states')
-   if(backup){
-     store.put(backup,key+'-original-v1')
-     tx.oncomplete=()=>{backup=null}
-   }
-   store.put(garden,key)
+   writeInstance(db,garden,failed)
  }catch{failed()}
 }
 function paintSoil(){
@@ -143,10 +142,11 @@ function impact(cut=false){
  pulse(bubble,.012+Math.random()*.019,.045)
  bubble.start(t);bubble.stop(t+.05)
 }
-document.querySelector('button').onclick=e=>{
- sound=!sound;if(gain)gain.gain.value=Number(sound);e.currentTarget.setAttribute('aria-pressed',sound)
+function setSound(enabled){
+ sound=enabled
+ if(gain)gain.gain.value=Number(sound)
+ $('soundButton').setAttribute('aria-pressed',sound)
  $('waves').setAttribute('d',sound?'M16 8Q20 12 16 16M19 5Q26 12 19 19':'M17 9L23 15M23 9L17 15')
- enableAudio()
 }
 const can=$('can'),canvas=$('water'),ctx=canvas.getContext('2d')
 function resize(){

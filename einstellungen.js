@@ -1,0 +1,162 @@
+// Geräteeinstellungen und zuletzt gelesene Metadaten bleiben ausserhalb des Spielstands.
+const settings = $('settings')
+const prefKey = 'garten:optionen'
+const checkKey = 'garten:abfrage:' + instanceId
+function readOption(key) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? {} }
+  catch { return {} }
+}
+function remember(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)) }
+  catch { $('prefsError').hidden = false }
+}
+const prefs = readOption(prefKey)
+$('soundOption').checked = prefs.sound !== false
+$('debugOption').checked = prefs.debug !== false
+function applyOptions() {
+  setSound($('soundOption').checked)
+  $('detailsPanel').hidden = !$('debugOption').checked
+}
+applyOptions()
+function changeOptions() {
+  applyOptions()
+  remember(prefKey, {sound, debug: $('debugOption').checked})
+}
+$('debugOption').onchange = changeOptions
+$('soundOption').onchange = () => {
+  changeOptions()
+  if (sound) enableAudio()
+}
+$('soundButton').onclick = () => $('soundOption').click()
+
+const timeLabel = value => value && Number.isFinite(new Date(value).getTime())
+  ? new Date(value).toLocaleString('de-CH', {dateStyle:'short', timeStyle:'medium'}) : '—'
+function field(id, title, detail) {
+  const target = $(id)
+  target.textContent = title
+  if (detail) {
+    const note = document.createElement('small')
+    note.textContent = detail
+    target.append(note)
+  }
+}
+
+const version = document.querySelector('meta[name="app-version"]').content
+field('runningVersion', 'v' + version + ' · Arbeitsstand', location.protocol === 'file:' ? 'Lokale Datei' : location.host)
+const fileName = instanceId + '.json'
+$('remoteFile').textContent = 'GitHub · ' + fileName
+function renderStorage() {
+  const {saved, pending, error, loaded} = localState
+  const status = $('storageStatus')
+  $('gear').classList.toggle('error', !!error)
+  status.classList.toggle('error', !!error)
+  statusText.textContent = error
+  $('switchInstance').disabled = !!(pending || error || !loaded)
+  if (error) status.textContent = error + ' · Wechsel gesperrt'
+  else if (pending) status.textContent = 'Speichert lokal …'
+  else if (!loaded) status.textContent = 'Lädt lokalen Garten …'
+  else status.textContent = (saved ? 'Lokal gespeichert' : 'Speicherung ab der ersten Handlung') +
+    ' · Keine GitHub-Synchronisation'
+  field('localRevision', saved ? 'Revision ' + saved.revision : (loaded ? 'Noch kein Spielstand' : '—'),
+    saved ? timeLabel(saved.updated) + ' · Schema ' + saved.schemaVersion : '')
+  field('gardenIdentity', loaded && saved ? garden.gardenId : '—')
+}
+window.addEventListener('garden-storage', renderStorage)
+$('instance').onchange = () => {
+  const same = $('instance').value === instanceId
+  $('switchInstance').hidden = same
+  $('switchNote').hidden = same
+}
+$('switchInstance').onclick = () => {
+  if (localState.pending || localState.error || !ready) return
+  const target = new URL(location.href)
+  target.searchParams.set('instanz', $('instance').value)
+  location.assign(target)
+}
+$('gear').onclick = () => {
+  if (drag || cutting) return
+  $('instance').value = instanceId
+  $('instance').onchange()
+  renderStorage()
+  renderCheck()
+  settings.showModal()
+  settings.scrollTop = 0
+}
+$('closeSettings').onclick = () => settings.close()
+settings.onclick = event => {
+  if (event.target !== settings) return
+  const box = settings.getBoundingClientRect()
+  if (event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom) settings.close()
+}
+
+// Nur lesende Abfragen. Ein fehlgeschlagener Abruf ersetzt nie den letzten bekannten Stand.
+const check = readOption(checkKey)
+let checking = false
+function renderCheck() {
+  const {code, data} = check
+  field('repoVersion', code ? code.sha.slice(0, 8) : '—',
+    check.codeError || (code ? 'Commit vom ' + timeLabel(code.date) : 'Noch nicht geprüft'))
+  const different = data && ready && localState.saved && data.gardenId !== garden.gardenId
+  field('remoteRevision', data ? 'Revision ' + data.revision : '—',
+    check.dataError || (data ? timeLabel(data.updated) + ' · ' + data.sha.slice(0, 8) : 'Noch nicht geprüft'))
+  for (const [id, result, error] of [['repoVersion', code, check.codeError], ['remoteRevision', data, check.dataError]]) {
+    if (result && error) {
+      const note = document.createElement('small')
+      note.textContent = 'Alter Stand vom ' + timeLabel(result.checked)
+      $(id).append(note)
+    }
+  }
+  if (different) $('remoteRevision').append(' · Andere Garten-ID')
+  $('connection').textContent = navigator.onLine ? 'Netzwerk verfügbar' : 'Offline'
+  $('checkRepo').disabled = checking || !navigator.onLine
+  $('lastCheck').textContent = checking ? 'GitHub wird abgefragt …' :
+    check.at ? 'Letzte Abfrage ' + timeLabel(check.at) : 'Nur lesender Zugriff'
+}
+for (const event of ['online', 'offline']) window.addEventListener(event, renderCheck)
+
+async function github(path) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 10000)
+  try {
+    const response = await fetch('https://api.github.com/repos/MarQQin/' + path,
+      {cache:'no-store', credentials:'omit', signal:controller.signal})
+    if (!response.ok) throw new Error('HTTP ' + response.status)
+    return await response.json()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+async function getMain() {
+  const result = await github('Garten/commits/main')
+  if (!/^[a-f0-9]{40}$/.test(result.sha)) throw new SyntaxError()
+  return {sha:result.sha, date:result.commit.committer.date}
+}
+async function getRemoteGarden() {
+  const file = await github('Garten-data/contents/' + fileName + '?ref=main')
+  if (file.encoding !== 'base64' || !file.content || !file.sha) throw new SyntaxError()
+  const bytes = Uint8Array.from(atob(file.content), c => c.charCodeAt(0))
+  const {revision, updated, gardenId, instance} = JSON.parse(new TextDecoder().decode(bytes))
+  if (!Number.isSafeInteger(revision) || revision < 0 || typeof gardenId !== 'string' ||
+      !gardenId || instance !== instanceId || !Number.isFinite(new Date(updated).getTime())) throw new SyntaxError()
+  return {revision, updated, gardenId, sha:file.sha}
+}
+async function checkOne(name, read) {
+  try {
+    check[name] = {...await read(), checked:Date.now()}
+    check[name + 'Error'] = ''
+  } catch (error) {
+    check[name + 'Error'] = error.message === 'HTTP 404' ? 'Nicht gefunden (404)' :
+      /^HTTP \d+$/.test(error.message) ? error.message :
+      error instanceof SyntaxError ? 'Ungültige Daten' : 'Abruf fehlgeschlagen'
+  }
+}
+$('checkRepo').onclick = async () => {
+  checking = true
+  renderCheck()
+  await Promise.all([checkOne('code', getMain), checkOne('data', getRemoteGarden)])
+  check.at = Date.now()
+  remember(checkKey, check)
+  checking = false
+  renderCheck()
+}
