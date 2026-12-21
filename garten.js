@@ -119,6 +119,7 @@ function selectMode(next){
  mode=next
  const chosen=Number.isInteger(mode)
  $('can').classList.toggle('active',mode==='can')
+ for(const id of ['canHalo','canDrop'])$(id).setAttribute('display',mode==='can'?'inline':'none')
  $('seeds').classList.toggle('active',chosen)
  $('seedMenu').setAttribute('display',mode==='menu'?'inline':'none')
  $('seedCover').setAttribute('display',chosen?'none':'inline')
@@ -321,6 +322,7 @@ function aim(point){
  const {kind,object}=drag
  const x=point.x,y=point.y-drag.offset
  const p=drag.tip=toGarden({x,y})
+ if(object)clearToolPreview()
  if(kind==='plant'){
    const ok=roomFor(garden,p,speciesNames[drag.seed])
    $('carriedSeed').setAttribute('transform',`translate(${x+52} ${y-56}) rotate(-27) scale(.62)`)
@@ -366,8 +368,8 @@ tools.onpointerdown=e=>{
    return
  }
  const object=e.target.closest('.object')
- drag={kind:object?.id??'field',start,anchor:toGarden(start),slop:e.pointerType==='touch'?10:5,offset:e.pointerType==='touch'?48:0}
- if(mode==='menu'){
+ drag={kind:object?.id??'field',start,anchor:toGarden(start),slop:e.pointerType==='touch'?12/tools.getScreenCTM().a:5,offset:e.pointerType==='touch'?48:0}
+ if(mode==='menu'&&object?.id!=='can'){
    const choice=e.target.closest('[data-seed]')
    selectMode(null)
    if(!choice){

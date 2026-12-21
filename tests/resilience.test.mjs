@@ -325,11 +325,25 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
           const p=new DOMPoint(${x},${y}).matrixTransform(el.getScreenCTM()).matrixTransform($('scene').getScreenCTM().inverse())
           return [p.x,p.y]
         })()`)
-        const cut=async(id,y)=>{
+        const moveShears=async(id,y)=>{
           const [x1,y1]=await at(id,0,y)
-          await chrome.touch('Start',738,764)
           await chrome.touch('Move',x1,y1+48)
           await until(()=>js(`drag?.cut?.part.id==='${id}'`),'Schnittziel '+id)
+          assert.equal(await js("document.querySelectorAll('#plots .selected').length"),1)
+        }
+        await chrome.touch('Start',738,764)
+        await moveShears('blatt-1',-39)
+        await moveShears('beere-2',12)
+        await chrome.touch('Move',300,340)
+        await until(()=>js('drag?.tip?.x<320'),'Schere über freier Erde')
+        assert.equal(await js("document.querySelectorAll('#plots .selected').length"),0)
+        await moveShears('blatt-1',-39)
+        await chrome.touch('Cancel')
+        await until(()=>js('!drag'),'Schere abgelegt')
+        assert.equal(await js("document.querySelectorAll('#plots .selected,#plots .pruning').length"),0)
+        const cut=async(id,y)=>{
+          await chrome.touch('Start',738,764)
+          await moveShears(id,y)
           await chrome.touch('End')
           await idle()
           assert.equal(await js(`!!document.querySelector('.berry [data-part="${id}"]')`),false)
@@ -369,8 +383,10 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
     await scenario('Giesskanne mit Halo, nur ein Fleck je Tipp, kein Wasser beim Ziehen oder Abbruch',
       async ({js,idle,restart,saved})=>{
         await pull(1040,740,379,486)
-        await tap(1040,740)
+        await tap(260,744)
+        await tap(935,675)
         assert.ok(await js("$('can').classList.contains('active')"))
+        assert.ok(await js("['canHalo','canDrop'].every(id=>getComputedStyle($(id)).display!=='none')"))
         await chrome.touch('Start',379,486)
         await chrome.touch('Cancel')
         await pull(379,486,690,460)
@@ -380,6 +396,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         await tap(379,486)
         await tap(690,460)
         await tap(1040,740)
+        assert.ok(await js("['canHalo','canDrop'].every(id=>getComputedStyle($(id)).display==='none')"))
         await tap(540,480)
         await idle()
         const after=await saved()

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Mein Beet</title>
-<meta name="app-version" content="2.4.0">
+<meta name="app-version" content="2.4.1">
 <meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
@@ -15,7 +15,7 @@ canvas,#ghost{pointer-events:none}
 #ghost.blocked{stroke:#ffab80}
 #ghost.blocked .sprout,#ghost:not(.blocked) .cross{display:none}
 #can,#seeds,#seedChoices{cursor:pointer}
-#objects .active{filter:drop-shadow(0 0 6px #ffffde) drop-shadow(0 0 10px #ffef65) drop-shadow(0 0 22px #fff493)}
+#seeds.active{filter:drop-shadow(0 0 6px #ffffde) drop-shadow(0 0 10px #ffef65) drop-shadow(0 0 22px #fff493)}
 #seedMenu{filter:drop-shadow(4px 8px 6px #43241066)}
 #seedMenu text{font:italic 20px Georgia,serif;fill:#56371e;text-anchor:middle}
 #seedChoices use,#carriedSeed{filter:drop-shadow(3px 5px 3px #482c1944)}
@@ -130,6 +130,11 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <svg id="tools" viewBox="0 0 1200 850" stroke-linejoin="round" stroke-linecap="round">
 
 <defs>
+<radialGradient id="canGlow">
+ <stop offset=".48" stop-color="#fffbd3"/>
+ <stop offset=".72" stop-color="#fff180" stop-opacity=".95"/>
+ <stop offset="1" stop-color="#ffdd54" stop-opacity="0"/>
+</radialGradient>
 <g id="packet-0">
 <path d="M-54-65L54-67L54 70L-54 69Z" fill="url(#bag)" stroke="#805333" stroke-width="3"/>
 <path d="M-53-65L52-66L44-50L-45-49Z" fill="#fff2c5" stroke="#cda26a" stroke-width="2"/>
@@ -181,7 +186,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
  <use id="selectedPacket"/>
 </g>
 <g class="object" id="can" transform="translate(1040 740) scale(.54)" stroke="#264e45" stroke-width="4">
-<rect x="-145" y="-218" width="340" height="327" fill="transparent" stroke="none"/>
+<ellipse id="canHalo" display="none" cx="-29" cy="-46" rx="337" ry="238" fill="url(#canGlow)" stroke="none" pointer-events="none"/>
 <path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke-width="27"/>
 <path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke="#71a389" stroke-width="19"/>
 <path fill="none" stroke="#c2dab1" stroke-width="4" d="M-98-105Q-86-207 7-200M134-78Q199-91 194-34"/>
@@ -194,6 +199,11 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <ellipse cy="-83" rx="90" ry="18" fill="#254e47"/>
 <path fill="none" d="M-119-47C-96-10 99-10 119-47M-124 62C-102 101 103 101 124 62"/>
 <path stroke="#c7dfb6" stroke-width="4" fill="none" d="M-109-31Q-80-15-22-15M-111 75Q-71 95 0 94M-91-6L-92 56"/>
+<g id="canDrop" display="none" pointer-events="none">
+ <path d="M0-48C-7-28-34-7-34 14A34 34 0 0 0 34 14C34-7 7-28 0-48Z" fill="#73cdda" stroke="#fff9c6" stroke-width="6"/>
+ <path d="M-18 4Q-26 20-10 30" fill="none" stroke="#fff" stroke-width="5"/>
+</g>
+<path d="M-158-236H222V132H-158V18L-309-90L-227-179L-158-129Z" fill="transparent" stroke="none" pointer-events="fill"/>
 </g>
 
 <g class="object" id="shears" transform="translate(738 764) rotate(12) scale(.69)" stroke="#593c2d" stroke-width="4">
