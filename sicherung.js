@@ -24,7 +24,29 @@ function transferEnabled() {
   return ready && !localState.error && !localState.pending && !localState.restoring
 }
 
+function olderTestGarden(){
+  const schema=localState.saved?.schemaVersion
+  return !ready && instanceId!=='prod' && Number.isInteger(schema) && schema>0 && schema<schemaVersion
+}
+
+$('archiveOld').onclick = () => {
+  if(!olderTestGarden() || !confirm('Alten Teststand als lokale Kopie ablegen und leer starten? Auch offene Änderungen werden archiviert. GitHub bleibt unverändert.'))return
+  const tx=db.transaction('states','readwrite',{durability:'strict'})
+  const store=tx.objectStore('states')
+  const metadata=store.get(syncKey), current=store.get(key)
+  current.onsuccess=()=>{
+    if(JSON.stringify(current.result)!==JSON.stringify(localState.saved) ||
+       JSON.stringify(metadata.result??null)!==JSON.stringify(localState.sync))return tx.abort()
+    store.add(current.result,backupPrefix+Date.now()+':Neustart:'+current.result.revision+':'+crypto.randomUUID())
+    store.delete(key)
+    store.delete(syncKey)
+  }
+  tx.onabort=()=>transferInfo('Neustart abgebrochen. Lokalen Stand prüfen.',true)
+  tx.oncomplete=()=>location.reload()
+}
+
 function updateTransfer() {
+  $('archiveOld').hidden = !olderTestGarden()
   $('exportFile').disabled = !localState.saved || !!localState.pending
   $('importFile').disabled = !transferEnabled()
   $('listCopies').disabled = !db || !!localState.pending
@@ -45,14 +67,13 @@ function clearPreview() {
 }
 function showPreview(raw,label) {
   transferInfo('')
-  const state = loadGarden(raw,instanceId,sound)
+  const state = loadGarden(raw,instanceId)
   const base = localState.saved
   const revision = Math.max(base?.revision ?? 0,state.revision) + 1
   const copy = base && state.gardenId !== base.gardenId
-  previewState = {state,base,raw}
+  previewState = {state,base}
   $('previewTitle').textContent = label + ' · ' + instanceId + ' · Revision ' + state.revision
-  $('previewDetails').textContent = timeLabel(state.updated) + ' · Schema ' + raw.schemaVersion +
-    (raw.schemaVersion < schemaVersion ? ' → ' + schemaVersion : '') + ' · ' +
+  $('previewDetails').textContent = timeLabel(state.updated) + ' · Schema ' + state.schemaVersion + ' · ' +
     state.plants.length + ' Pflanzen'
   $('previewEffect').textContent = (copy ? 'Andere Garten-ID. Der Inhalt wird in deinen Garten kopiert. ' : '') +
     (base ? 'Revision ' + base.revision + ' bleibt als lokale Kopie erhalten. ' : '') +
@@ -94,7 +115,7 @@ $('chooseFile').onchange = async event => {
 $('cancelImport').onclick = clearPreview
 $('acceptImport').onclick = () => {
   if (!previewState || !transferEnabled() || localState.saved !== previewState.base) return
-  const {base,state,raw} = previewState
+  const {base,state} = previewState
   const next = structuredClone(state)
   if (base) {
     next.gardenId = base.gardenId
@@ -102,7 +123,7 @@ $('acceptImport').onclick = () => {
     next.revision = Math.max(base.revision,next.revision)
   }
   // Wie beim normalen Öffnen höchstens zwölf Stunden Abwesenheit anrechnen.
-  resumeGarden(next,raw.schemaVersion)
+  advanceClock(next)
   stamp(next)
   clearPreview()
   $('copies').hidden = true
@@ -119,7 +140,7 @@ $('acceptImport').onclick = () => {
       drawGarden()
       renderCheck()
       transferInfo('Revision ' + next.revision + ' lokal übernommen.')
-    },null,raw)
+    })
   } catch (error) {
     rejected(error instanceof GardenError ? error.message : '')
   }
@@ -149,7 +170,7 @@ $('listCopies').onclick = () => {
   const request = db.transaction('states').objectStore('states').getAllKeys(range)
   request.onerror = transferError
   request.onsuccess = () => {
-    if (!request.result.length) box.textContent = 'Kopien entstehen vor Migrationen und beim Ersetzen eines Spielstands.'
+    if (!request.result.length) box.textContent = 'Kopien entstehen beim Ersetzen eines Spielstands.'
     for (const copyKey of request.result.reverse()) {
       const [when,reason,revision] = copyKey.slice(backupPrefix.length).split(':')
       const row = document.createElement('div')

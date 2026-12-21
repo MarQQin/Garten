@@ -416,31 +416,68 @@ function berryHead(hours){
 }
 
 function berryView(root,garden){
-  const berry=garden.plants[2],stress=droop(garden.pots[2])
-  const growth=fraction(garden.berryTime/(36*hour))
-  let html='',hits=[]
-  const stalk=(x,y,dx=0)=>`<path d="M0 1Q${dx} ${y*.86-15} ${x} ${y}" stroke="#475e28" fill="none" stroke-width="6"/><path d="M0 1Q${dx} ${y*.86-15} ${x} ${y}" stroke="#b0bd52" fill="none" stroke-width="2.8"/>`
-  for(const [x,y,a,s] of [[-65,-97,-32,1.13],[10,-156,-14,1.27],[88,-99,28,1.03],[-7,-60,12,1.16],[-95,-45,-30,.88],[65,-40,25,.86]]){
-    const dy=y*(.79+growth*.21)+stress*21
-    html+=stalk(x,dy,x*.27)+strawberryLeaf(x,dy,s*(.8+.2*growth),a+stress*Math.sign(x)*12)
+  const berry=garden.plants[2],stress=droop(garden.pots[2]),age=garden.berryTime
+  const growth=fraction(age/(36*hour)),hits=[]
+  let html=''
+  // Je ein SVG-Element pro vollständigem Schnittziel, inklusive Stiel.
+  function part(id,x,y,cx,cy,head,f=null,h=0){
+    const runner=id==='auslaeufer'
+    const d=`M0 0Q${cx} ${cy} ${x} ${y}`
+    html+=`<g data-part="${id}">
+      <path d="${d}" stroke="${runner?'#914d35':'#475e28'}" fill="none" stroke-width="6"/>
+      <path d="${d}" stroke="${runner?'#e59060':'#b0bd52'}" fill="none" stroke-width="2.8"/>
+      ${head}</g>`
+    hits.push({id,x,y,cx,cy,f,h})
   }
-  const reach=fraction((garden.berryTime/hour-12)/36)
+  const forms=[[-65,-97,-32,1.13],[10,-156,-14,1.27],[88,-99,28,1.03],[-7,-60,12,1.16],[-95,-45,-30,.88],[65,-40,25,.86]]
+  for(const [i,[x,y,a,s]] of forms.entries()){
+    const id='blatt-'+i,reach=berryReach(berry,id,age)
+    if(!reach)continue
+    const dx=x*reach,dy=(y*(.79+growth*.21)+stress*21)*reach
+    part(id,dx,dy,dx*.27,dy*.86-15*reach,
+      strawberryLeaf(dx,dy,s*(.8+.2*growth)*reach,a+stress*Math.sign(x)*12))
+  }
+  const reach=berryReach(berry,'auslaeufer',age)
   if(reach){
     const x=berry.runner.dx*reach,y=berry.runner.dy*reach
-    html+=`<path d="M0 0Q${x*.97} ${-66*reach} ${x} ${y}" fill="none" stroke="#914d35" stroke-width="5"/>
-      <path d="M0 0Q${x*.97} ${-66*reach} ${x} ${y}" fill="none" stroke="#e59060" stroke-width="2"/>`
-    html+=strawberryLeaf(x,y,.65*reach,31)
+    part('auslaeufer',x,y,x*.97,-66*reach,strawberryLeaf(x,y,.65*reach,31))
   }
   for(const f of berry.fruit){
-    if(garden.berryTime<f.born)continue
-    const h=f.seenAt===null?0:(garden.berryTime-f.seenAt)/hour
+    if(age<f.born)continue
+    const h=f.seenAt===null?0:(age-f.seenAt)/hour
     const y=f.dy+stress*24+fraction((h-36)/48)*33
-    html+=stalk(f.dx,y,f.dx*.5)+`<g transform="translate(${f.dx} ${y}) rotate(${Math.sign(f.dx)*9})">${berryHead(h)}</g>`
-    if(h>=84)hits.push({f,x:f.dx,y:y+22})
+    part(f.id,f.dx,y,f.dx*.5,y*.86-15,
+      `<g transform="translate(${f.dx} ${y}) rotate(${Math.sign(f.dx)*9})">${berryHead(h)}</g>`,f,h)
   }
   root.innerHTML=html
-  return tip=>{
+  hits.forEach((hit,i)=>hit.el=root.children[i])
+  return (tip,harvest)=>{
     const pt=tip.matrixTransform(root.getScreenCTM().inverse())
-    return hits.find(h=>Math.hypot(h.x-pt.x,h.y-pt.y)<40)
+    if(harvest)return hits.find(b=>b.f&&b.h>=84&&Math.hypot(b.x-pt.x,b.y+22-pt.y)<40)
+    // Vorderste sichtbare Blattfläche oder Frucht vor verdeckten Stielen.
+    for(let i=hits.length-1;i>=0;i--){
+      const b=hits[i]
+      if(b.f){
+        if(Math.hypot(b.x-pt.x,b.y+(b.h<36?0:16)-pt.y)<30)return b
+      }else{
+        const head=b.el.lastElementChild
+        for(const leaflet of head.children){
+          const path=leaflet.firstElementChild
+          if(path.isPointInFill(tip.matrixTransform(path.getScreenCTM().inverse())))return b
+        }
+        if(Math.hypot(b.x-pt.x,b.y-pt.y)<12)return b
+      }
+    }
+    // Distanz zur gezeichneten quadratischen Kurve. Die gemeinsame Basis aussparen.
+    if(Math.hypot(pt.x,pt.y)<12)return
+    let nearest,best=12
+    for(const b of hits){
+      for(let i=1;i<=32;i++){
+        const t=i/32,k=2*t*(1-t)
+        const d=Math.hypot(b.cx*k+b.x*t*t-pt.x,b.cy*k+b.y*t*t-pt.y)
+        if(d<best){best=d;nearest=b}
+      }
+    }
+    return nearest
   }
 }

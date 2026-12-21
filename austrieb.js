@@ -29,32 +29,6 @@ function updateSoil(state,index,size){
   else if(pot.reserve>=wiltSteps)pot.reserve=Math.min(fullReserve,pot.reserve+30)
 }
 
-function advanceTerrace(state, now = Date.now(), speed = 1) {
-  let remaining=Math.min(Math.max(0,now-state.lastSeen)*speed,12*hour)
-  state.lastSeen = Math.max(state.lastSeen, now)
-  while(remaining>0){
-    const start=state.soilRemainder
-    const dt=Math.min(soilStep-start,remaining)
-    // Auch bei vielen kurzen Frames keine Bruchteile der Pflanzenzeit verlieren.
-    // Die Blätter richten sich schon zwischen zwei Bodenberechnungen auf.
-    // Die Differenz ganzer Schritte bleibt auch bei kurzen Frames exakt.
-    const ticks=ms=>Math.floor(ms*wiltSteps/recoveryTime)
-    for(const pot of state.pots)if(recovering(pot)){
-      pot.reserve=Math.min(wiltSteps,pot.reserve+ticks(start+dt)-ticks(start))
-    }
-    const growth=pot=>pot.reserve>48 || moist(pot) ? dt : Math.floor((start+dt)/2)-Math.floor(start/2)
-    state.bioTime+=growth(state.pots[0])
-    state.kresseTime+=growth(state.pots[1])
-    state.berryTime+=growth(state.pots[2])
-    remaining-=dt
-    state.soilRemainder=(start+dt)%soilStep
-    if(state.soilRemainder)break
-    growBasil(state)
-    growCress(state)
-    growBerry(state)
-  }
-}
-
 function growBasil(state){
   const plant=state.plants[0]
   const basil=visibleBasil(plant)
@@ -73,12 +47,6 @@ function growBerry(state){
   const berry=state.plants[2]
   updateSoil(state,2,.45+.25*Math.min(1,state.berryTime/(48*hour)))
   for(const f of berry.fruit)if(f.seenAt!==null && state.berryTime>=f.seenAt+168*hour)renewBerry(state,f)
-}
-
-function resumeTerrace(state,previousSchema) {
-  advanceTerrace(state)
-  // Abwesenheit vor dem Update zählt nur für schon vorhandene Pflanzenteile.
-  if(previousSchema<5)for(const axis of state.plants[0].axes)axis.born=state.bioTime
 }
 
 function nasturtiumFlowers(){
@@ -187,41 +155,6 @@ function growingFlowers(plant,time){
   })
 }
 
-// Die Reihenfolge der Töpfe entspricht den Pflanzen. Beim Umtopfen
-// wechselt das Gefäss mitsamt Erde, die Wasserreserve bleibt in der Pflanze.
-function rearrange(state,index,x,y,target=-1,repot=false){
-  const {pots,plants}=state
-  const offsets=plants.map((p,i)=>p && [p.x-pots[i].x,p.y-pots[i].y])
-  const pot=pots[index]
-  if(repot){
-    const other=pots[target]
-    const reserve=pot.reserve
-    pot.reserve=other.reserve
-    other.reserve=reserve
-    pots[index]=other
-    pots[target]=pot
-  }else{
-    if(target>=0){
-      const other=pots[target]
-      x=other.x
-      y=other.y
-      other.x=pot.x
-      other.y=pot.y
-    }
-    pot.x=Math.max(190,Math.min(1010,Math.round(x)))
-    pot.y=Math.max(460,Math.min(570,Math.round(y)))
-    const row=[...pots].sort((a,b)=>a.x-b.x)
-    const gap=(a,b)=>potRadius[a.id]+potRadius[b.id]+8
-    for(let i=1;i<3;i++)row[i].x=Math.max(row[i].x,row[i-1].x+gap(row[i],row[i-1]))
-    row[2].x=Math.min(1010,row[2].x)
-    for(let i=1;i>=0;i--)row[i].x=Math.min(row[i].x,row[i+1].x-gap(row[i],row[i+1]))
-  }
-  for(const [i,p] of plants.entries())if(p){
-    p.potId=pots[i].id
-    p.x=pots[i].x+offsets[i][0]
-    p.y=pots[i].y+offsets[i][1]
-  }
-}
 function renewBerry(state,f){
   f.round++
   f.born=state.berryTime+12*hour
@@ -235,18 +168,15 @@ function observeBerries(state){
   }
   return changed
 }
-function sow(state,x,y) {
-  if (state.plants[1]) return
-  const pot=state.pots[1]
+function createNasturtium(){
   const shapes=[
     [-50,-87,36,'#73a946',0,20], [49,-109,42,'#8db644',3,30],
     [-82,-183,57,'#4d9351',65,65], [68,-211,68,'#599e50',110,70],
     [-13,-288,65,'#79ac43',180,90]
   ]
-  state.plants[1]={
-    id:crypto.randomUUID(),species:'kapuzinerkresse',potId:pot.id,
-    x:pot.x+Math.max(-40,Math.min(40,x-pot.x)), y:pot.y+Math.max(-14,Math.min(14,y-pot.y)),
-    plantedAt:state.kresseTime,coveredAt:null,wateredAt:null,germination:8*60000,
+  const plant={
+    id:crypto.randomUUID(),species:'kapuzinerkresse',x:659,y:518,
+    plantedAt:0,coveredAt:null,wateredAt:null,germination:8*60000,
     flowers:nasturtiumFlowers(),
     leaves:shapes.map(([dx,dy,r,color,start,minutes],i)=>({
       id:'schild-'+i,dx:dx+Math.random()*12-6,dy:dy+Math.random()*12-6,
@@ -254,8 +184,9 @@ function sow(state,x,y) {
       delay:start*60000,duration:minutes*60000
     }))
   }
-  extendNasturtium(state.plants[1])
-  startRenewal(state.plants[1],state.kresseTime)
+  extendNasturtium(plant)
+  startRenewal(plant,0)
+  return plant
 }
 
 function seedStage(plant,time) {
@@ -263,18 +194,6 @@ function seedStage(plant,time) {
   if (plant.coveredAt===null) return 'seed'
   if (plant.wateredAt===null) return 'covered'
   return time-plant.wateredAt<plant.germination ? 'watered' : 'sprout'
-}
-
-function waterPot(state,index,cell,amount,speed=1) {
-  advanceTerrace(state,Date.now(),speed)
-  const pot=state.pots[index]
-  pot.moisture[cell]=Math.min(1,pot.moisture[cell]+amount)
-  const plant=state.plants[index]
-  if (plant?.species==='kapuzinerkresse' && plant.coveredAt!==null && plant.wateredAt===null) {
-    plant.wateredAt=state.kresseTime
-    return true
-  }
-  return false
 }
 
 function growingLeaves(plant,time) {
@@ -341,21 +260,6 @@ function visibleBasil(plant){
     return true
   })
   return {hidden,shoots}
-}
-
-function terraceMilestone(state) {
-  const plant=state.plants[1]
-  const leaves=growingLeaves(plant,state.kresseTime)
-  const stages=['bud','open','fading','fruit','ripening','ripe']
-  const flowers=growingFlowers(plant,state.kresseTime)
-  const basil=state.plants[0]
-  const berry=state.plants[2]
-  return berry.fruit.reduce((n,f)=>n+4*f.round+(f.seenAt===null?0:state.berryTime-f.seenAt<36*hour?1:state.berryTime-f.seenAt<84*hour?2:3),0)+
-    (plant?.cycle.serial??0)*100+basil.life.tips.reduce((n,t)=>
-    n+10*t.round+t.count+Number(state.bioTime>=t.bud)+Number(t.seenAt!==null),0)+
-    visibleBasil(basil).shoots.filter(s=>state.bioTime>=s.born+s.duration).length+
-    leaves.length+leaves.filter(l=>l.progress===1).length+
-    flowers.reduce((n,f)=>n+1+stages.indexOf(f.phase),0)
 }
 
 // Gegenständige Blattpaare und endständige Blüten. Die beiden obersten

@@ -27,14 +27,14 @@ try{
    db=request.result
    readInstance(db,stored=>{
      try {
-       garden=stored === undefined ? createGarden(instanceId,sound) : loadGarden(stored,instanceId,sound)
+       garden=stored === undefined ? createGarden(instanceId,sound) : loadGarden(stored,instanceId)
        const before=growthMilestone(garden)
-       resumeGarden(garden,stored?.schemaVersion)
+       advanceClock(garden)
        drawGarden()
        ready=true
        localState.loaded=true
        const matured=growthMilestone(garden)!==before
-       if(stored && (stored.schemaVersion!==schemaVersion || matured || waterCheckpoint(stored)))save()
+       if(stored && (matured || waterCheckpoint(stored)))save()
        storageChanged()
      } catch (error) {
        failed(error instanceof GardenError ? error.message : 'Spielstand nicht lesbar. Original bleibt erhalten.')
@@ -107,6 +107,7 @@ let drag=null,previous=null,displayed
 const views=new Map()
 const entryAt=slot=>garden.plants.find(e=>e.slot===slot)
 const objects=[...document.querySelectorAll('.object')]
+const canKind=objects.indexOf($('can')),scissorKind=objects.indexOf($('shears')),shovelKind=objects.indexOf($('shovel'))
 const home=objects.map(el=>el.getAttribute('transform'))
 
 function landscape(){
@@ -141,6 +142,7 @@ function landscape(){
  }
  $('soil').innerHTML=soil
  $('meadow').innerHTML=grass
+ $('vineIcon').innerHTML=`<g transform="translate(-24 49)">${vineLeaf(.9,-15,'#4c9346')}</g><g transform="translate(5 32) scale(1.1)">${trumpet('#6840cc')}</g>`
  $('berryIcon').innerHTML=`<g transform="translate(0 26) scale(1.2)">${berryHead(100)}</g>`
 }
 landscape()
@@ -166,22 +168,30 @@ function drawGarden(){
    const {slot,x,y}=e
    const i=speciesNames.indexOf(e.plant.species)
    const smallSeed=i===1 && seedStage(e.plant,e.age)!=='sprout'
-   const factor=smallSeed?.93:[.34,.32,.49][i]*(.83+y/2700)
+   const factor=i===3?Math.min(.95,(y-49)/306):smallSeed?.93:[.34,.32,.49][i]*(.83+y/2700)
    const tilt=smallSeed?0:Math.sin(x+y)*5
    add('plots',`<g transform="translate(${x} ${y})">
      <path d="M-68 3Q-37-15-7-9Q42-34 65-1Q21 17-68 3" fill="#442715" opacity=".32" transform="scale(${smallSeed?.32:1})"/>
      <g transform="rotate(${tilt}) scale(${factor}) translate(${i===0?'-366 -491':'0 0'})">
-       <g class="${['plant','seedling','berry'][i]}"></g>
+       <g class="${['plant','seedling','berry','vine'][i]}"></g>
      </g></g>`)
    const group=layer.lastElementChild
    const root=group.lastElementChild.firstElementChild
-   const hit=[basilView,cressView,berryView][i](root,specimen(garden,e))
+   const hit=i===3?vineView(root,e,garden.beds[slot],garden.calendar):[basilView,cressView,berryView][i](root,specimen(garden,e))
    views.set(slot,{group,root,hit})
  }
 }
 function cutPart(entry,b){
+ if(entry.plant.species==='winde'){
+   trimVine(entry,b)
+   impact(true)
+   return
+ }
  const p=entry.plant,g=specimen(garden,entry)
- if(p.flowers){
+ if(p.fruit){
+   if(b.f)renewBerry(g,b.f)
+   else p.pruned[b.id]=entry.age
+ }else if(p.flowers){
    if(![...p.flowers,...p.leaves].some(part=>part.id===b.id))return
    p.cuts.push({id:b.id,after:0,at:entry.age})
  }else if(b.branch)p.cuts.push('branch:'+b.id)
@@ -237,12 +247,12 @@ function nearRoot(p){
  return garden.plants.filter(e=>Math.hypot(p.x-e.x,(p.y-e.y)*1.3)<65)
    .sort((a,b)=>distance(a,p)-distance(b,p))[0]
 }
-function findPart(point,fruit){
+function findPart(point,harvest){
  const tip=new DOMPoint(point.x,point.y).matrixTransform(tools.getScreenCTM())
  for(const [slot,view] of [...views].reverse()){
    const e=entryAt(slot)
-   if(!!e.plant.fruit!==fruit)continue
-   const part=view.hit(tip)
+   if(harvest&&!e.plant.fruit)continue
+   const part=view.hit(tip,harvest)
    if(part)return {e,part}
  }
 }
@@ -275,11 +285,11 @@ function moisten(p){
    for(let i=0;i<17;i++){
      bed.moisture[i]=Math.min(1,bed.moisture[i]+.36*Math.max(0,1-Math.abs(i-center)/6))
    }
-   if(e.plant.wateredAt===null&&e.plant.coveredAt!==null)e.plant.wateredAt=e.age
+   startGermination(e,bed)
  }
 }
 function sprinkle(now){
- if(drag?.kind!==3)return
+ if(drag?.kind!==canKind)return
  const p=drag.tip
  if(p&&ground(p.x,p.y)>1)drag.lastWet=null
  if(p&&ground(p.x,p.y)<=1 && now-drag.last>48){
@@ -309,8 +319,8 @@ function aim(point){
  const {kind,object}=drag
  const x=point.x,y=point.y-drag.offset
  const p=drag.tip=toGarden({x,y})
- if(kind>=3)clearToolPreview()
- if(kind<3){
+ if(kind>=speciesNames.length)clearToolPreview()
+ if(kind<speciesNames.length){
    object.setAttribute('transform',`translate(${x+53} ${y-61}) rotate(-27) scale(.83)`)
    const ok=roomFor(garden,p,speciesNames[kind])
    // Eine einzige Vorschau in Bildschirmkoordinaten, unabhängig vom Beet-Zoom.
@@ -319,10 +329,10 @@ function aim(point){
    ghost.style.transform=`translate3d(${screen.x}px,${screen.y}px,0) scale(${matrix.a})`
    ghost.classList.toggle('blocked',!ok)
    ghost.setAttribute('display','block')
- }else if(kind===3){
+ }else if(kind===canKind){
    const side=x>956?-1:1
    object.setAttribute('transform',`translate(${x} ${y-110}) scale(${side*.49} .49) rotate(-60) translate(247 117)`)
- }else if(kind===4){
+ }else if(kind===scissorKind){
    object.setAttribute('transform',`translate(${x+72} ${y}) scale(.68)`)
    drag.cut=findPart({x,y},false)
    drag.cut?.part.el?.classList.add('selected')
@@ -371,8 +381,8 @@ tools.onpointerdown=e=>{
  if(!object)return
  enableAudio()
  advanceGardenTime()
- if(kind===3)drag.before=structuredClone(garden)
- if(kind===4)for(const {root} of views.values())root.classList.add('pruning')
+ if(kind===canKind)drag.before=structuredClone(garden)
+ if(kind===scissorKind)for(const {root} of views.values())root.classList.add('pruning')
  object.classList.add('held')
  $('objects').append(object)
 }
@@ -386,7 +396,7 @@ tools.onpointermove=e=>{
    return
  }
  if(!drag.moved&&distance(point,drag.start)<5)return
- if(!drag.moved&&drag.kind===3)drag.frame=requestAnimationFrame(sprinkle)
+ if(!drag.moved&&drag.kind===canKind)drag.frame=requestAnimationFrame(sprinkle)
  drag.moved=true
  if(drag.object)aim(point)
  else if(camera.z>1||drag.anchor.y<145||camera.y>0)moveCamera(drag.anchor,point,camera.z)
@@ -394,7 +404,7 @@ tools.onpointermove=e=>{
 function finishGesture(point){
  const {kind,changed,moved,cut,root,tip}=drag
  const p=toGarden(point)
- if(kind===3)return changed
+ if(kind===canKind)return changed
  if(kind===-1){
    if(moved && (camera.z>1||drag.anchor.y<145||camera.y>0))return false
    const seed=nearRoot(p)
@@ -408,14 +418,14 @@ function finishGesture(point){
    renewBerry(specimen(garden,hit.e),hit.part.f)
    previous=null
  }else if(!moved)return false
- else if(kind<3){
+ else if(kind<speciesNames.length){
    if(!plantAt(garden,tip,speciesNames[kind]))return false
    previous=null
- }else if(kind===4){
+ }else if(kind===scissorKind){
    if(!cut)return false
    previous=structuredClone(cut.e)
    cutPart(cut.e,cut.part)
- }else if(kind===5){
+ }else if(kind===shovelKind){
    if(!root)return false
    previous=structuredClone(root)
    garden.plants.splice(garden.plants.indexOf(root),1)
@@ -431,7 +441,7 @@ tools.onpointerup=e=>{
  }
  const point=position(e)
  if(drag.object&&drag.moved)aim(point)
- if(drag.kind===3&&drag.tip&&ground(drag.tip.x,drag.tip.y)<=1&&
+ if(drag.kind===canKind&&drag.tip&&ground(drag.tip.x,drag.tip.y)<=1&&
     (!drag.lastWet||distance(drag.tip,drag.lastWet)>12))soak(drag.tip)
  const changed=finishGesture(point)
  putDown()
@@ -462,6 +472,10 @@ function refreshGrowth(switching=false){
  if(!document.hidden)for(const e of garden.plants){
    const box=views.get(e.slot)?.group.getBoundingClientRect()
    if(!box||box.right<0||box.bottom<0||box.top>innerHeight||box.left>innerWidth)continue
+   if(e.plant.species==='winde'){
+     if(seeVine(e.plant,garden.calendar))seen=true
+     continue
+   }
    const g=specimen(garden,e)
    if(e.plant.life?observeBasil(g):e.plant.fruit?observeBerries(g):observeFlowers(e.plant,e.age))seen=true
  }

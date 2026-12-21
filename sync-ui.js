@@ -1,5 +1,4 @@
-// Gleiches Schlüsselschema wie vor dem iPad-Ausbau. Bestehende dev-Zugänge bleiben gültig.
-const accessKey = oldKey + ':zugang'
+const accessKey = 'garten-' + instanceId + ':zugang'
 const syncLock = key + '-github'
 let syncBusy = false, syncConfigured = false, autoEnabled = false, syncStarted = false
 let lastLocalRevision, syncRetry = 0, syncTimer, syncDeadline
@@ -137,11 +136,7 @@ function restoreRemote(remote) {
       reject(new SyncError('Übernahme abgebrochen. Lokalen Stand prüfen.'))
     }
     try {
-      const next=loadGarden(remote.state,instanceId,sound)
-      if (remote.state.schemaVersion<schemaVersion) {
-        resumeGarden(next,remote.state.schemaVersion)
-        stamp(next)
-      }
+      const next=loadGarden(remote.state,instanceId)
       writeInstance(db,next,failedRestore,snapshot => {
         localState.restoring = false
         garden = structuredClone(snapshot)

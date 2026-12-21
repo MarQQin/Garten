@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Mein Beet</title>
-<meta name="app-version" content="2.2.0">
+<meta name="app-version" content="2.3.0">
 <meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
@@ -38,6 +38,13 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 .plant .stemTarget.selected circle{fill:#a63b23;stroke-width:5}
 .plant .prunePreview{filter:brightness(1.26) drop-shadow(0 0 4px #ffe985)}
 .plant .branchSelected path:first-child{stroke:#ffef97;stroke-width:11}
+.vineCut{display:none}
+.pruning .vineCut{display:inline}
+.berry .selected,.vine .selected{filter:drop-shadow(0 0 4px #ffec8e)}
+.berry .selected>path:first-child{stroke:#fff5a1;stroke-width:10}
+.berry .selected>g path:first-child{stroke:#fff5a1;stroke-width:4}
+.vine .selected .vineCut{stroke:#fff;stroke-width:7}
+.vine .selected .vineHalo{stroke:#fff9b3;stroke-width:2.5;stroke-dasharray:5 4}
 </style>
 <svg id="scene" viewBox="0 0 1200 850" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" stroke-linecap="round">
 <defs>
@@ -67,6 +74,11 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#91ac61"/><stop offset=".8" stop-color="#cdd27c"/></linearGradient>
 <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#fdd993"/><stop offset="1" stop-color="#bb713c"/></linearGradient>
 
+<radialGradient id="throat" cx=".5" cy=".58" r=".57">
+ <stop stop-color="#643769"/><stop offset=".13" stop-color="#a55285"/>
+ <stop offset=".28" stop-color="#ffe9bc"/><stop offset=".47" stop-color="#fff9da"/>
+ <stop offset=".84" stop-color="#fff6ee" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</radialGradient>
 <linearGradient id="bag" x2=".7" y2="1"><stop stop-color="#ffedbc"/><stop offset="1" stop-color="#e5af63"/></linearGradient>
 <path id="ridge" d="M-500 327Q120 152 480 285Q700 152 870 246Q970 172 1110 248L1500 166V530H-500"/>
 <path id="hill0" d="M-500 300Q20 388 365 273T950 330T1500 280V530H-500"/>
@@ -142,6 +154,12 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <path d="M-48 58L49 57" stroke="#ba884c" stroke-width="2" stroke-dasharray="4 3"/>
 <path d="M-53-39Q0-30 53-40V42Q0 53-53 42Z" fill="#d4d993"/>
 <g transform="translate(0 -32) scale(.8)"><g id="berryIcon"></g></g></g>
+<g class="object" transform="translate(69 761) rotate(-6) scale(.91)">
+<path d="M-54-65L54-67L54 70L-54 69Z" fill="url(#bag)" stroke="#805333" stroke-width="3"/>
+<path d="M-53-65L52-66L44-50L-45-49Z" fill="#fff2c5" stroke="#cda26a" stroke-width="2"/>
+<path d="M-48 58L49 57" stroke="#ba884c" stroke-width="2" stroke-dasharray="4 3"/>
+<path d="M-53-39Q0-30 53-40V42Q0 53-53 42Z" fill="#c4d5ec"/>
+<g transform="translate(0 -32) scale(.8)"><g id="vineIcon"></g></g></g>
 <g class="object" id="can" transform="translate(1040 740) scale(.54)" stroke="#264e45" stroke-width="4">
 <rect x="-145" y="-218" width="340" height="327" fill="transparent" stroke="none"/>
 <path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke-width="27"/>
@@ -294,6 +312,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
   <section id="transfer">
    <h2>Lokale Sicherung</h2>
    <div class="backupButtons">
+    <button id="archiveOld" hidden>Alten Teststand archivieren und neu starten</button>
     <button id="exportFile" disabled>JSON exportieren</button>
     <button id="importFile" disabled>JSON importieren</button>
     <button id="listCopies" disabled>Sicherungskopien</button>
@@ -318,6 +337,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <script src="austrieb.js"></script>
 <script src="datenformat.js"></script>
 <script src="github-sync.js"></script>
+<script src="winde.js"></script>
 <script src="beet.js"></script>
 <script src="pflanzen.js"></script>
 <script src="garten.js"></script>

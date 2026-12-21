@@ -1,27 +1,21 @@
-const schemaVersion=13
-const speciesNames=['basilikum','kapuzinerkresse','walderdbeere']
+const schemaVersion=15
+const speciesNames=['basilikum','kapuzinerkresse','walderdbeere','winde']
 const bedCount=15
 
 function createGarden(instance,sound){
   const now=Date.now()
   return {schemaVersion,instance,gardenId:crypto.randomUUID(),revision:0,
-    createdAt:now,updated:now,appVersion:version,bioTime:0,lastSeen:now,soilRemainder:0,
+    createdAt:now,updated:now,appVersion:version,bioTime:0,calendar:now,lastSeen:now,soilRemainder:0,
     beds:Array.from({length:bedCount},()=>({reserve:fullReserve,moisture:Array(17).fill(0)})),
     wet:[],plants:[],settings:{sound}}
 }
 
-// Nur für die Übernahme des alten Beets. Die Nummer verbindet danach
-// eine Pflanze mit ihrem Wurzelwasser, nie mit einer Bildschirmposition.
-function formerPosition(slot){
-  const row=Math.floor(slot/5)
-  return {x:600+(slot%5-2)*(191+row*12),y:288+row*157}
-}
 function ground(x,y){
   const u=(x-588)/534,v=(y-410)/249
   return Math.abs(u)**4+Math.abs(v)**4+.065*Math.sin(x/72+y/67)+.035*Math.cos(x/31-y/44)
 }
 function spacing(species){
-  return .7 * [78,85,70][speciesNames.indexOf(species)]
+  return .7 * [78,85,70,78][speciesNames.indexOf(species)]
 }
 function roomFor(state,{x,y},species,ignore){
   const radius=spacing(species)
@@ -35,10 +29,7 @@ function plantAt(state,point,species){
   const i=speciesNames.indexOf(species)
   if(i<0||slot>=64||!roomFor(state,point,species))return
   state.beds[slot]={reserve:fullReserve,moisture:Array(17).fill(0)}
-  const nursery=createTerrace(state.instance,true)
-  if(i===1)sow(nursery,659,518)
-  const plant=nursery.plants[i]
-  delete plant.potId
+  const plant=[createBasil,createNasturtium,createStrawberry,makeVine][i]()
   const entry={id:crypto.randomUUID(),slot,x:point.x,y:point.y,age:0,lastShoot:0,plant}
   state.plants.push(entry)
   return entry
@@ -53,11 +44,11 @@ function specimen(state,entry){
 }
 
 function validateGarden(state,target){
-  fields(state,'schemaVersion gardenId instance revision createdAt updated appVersion bioTime soilRemainder lastSeen wet plants beds settings')
+  fields(state,'schemaVersion gardenId instance revision createdAt updated appVersion bioTime calendar soilRemainder lastSeen wet plants beds settings')
   valid(state.schemaVersion===schemaVersion && state.instance===target)
   valid(typeof state.gardenId==='string' && /^[a-z0-9_-]{1,128}$/i.test(state.gardenId))
   valid(typeof state.appVersion==='string' && /^\d+\.\d+\.\d+$/.test(state.appVersion))
-  valid([state.revision,state.createdAt,state.updated,state.bioTime,state.lastSeen,state.soilRemainder].every(count))
+  valid([state.revision,state.createdAt,state.updated,state.bioTime,state.calendar,state.lastSeen,state.soilRemainder].every(count))
   valid(state.soilRemainder<soilStep)
   fields(state.settings,'sound')
   valid(typeof state.settings.sound==='boolean')
@@ -85,37 +76,41 @@ function validateGarden(state,target){
     const i=speciesNames.indexOf(e.plant?.species)
     valid(i!==-1 && !Object.hasOwn(e.plant,'potId'))
     valid(roomFor(state,e,e.plant.species,e))
-    const g=specimen(state,e),pot=g.pots[i]
-    pot.id=['topf','anzucht','glasur'][i]
-    const plant=g.plants[i]={...e.plant,potId:pot.id}
-    if(i===0)validateBasil(g)
-    if(i===1)validateNasturtium(plant,pot,e.age,[])
-    if(i===2)validateStrawberry(plant,pot,e.age)
+    if(e.plant.species==='winde'){validateVine(e,state.calendar);continue}
+    if(i===0)validateBasil(specimen(state,e))
+    if(i===1)validateNasturtium(e.plant,e.age)
+    if(i===2){
+      const {pruned,...original}=e.plant
+      validateStrawberry(original,e.age)
+      valid(pruned && typeof pruned==='object' && !Array.isArray(pruned))
+      for(const [id,at] of Object.entries(pruned)){
+        valid(/^(blatt-[0-5]|auslaeufer)$/.test(id) && count(at) && at<=e.age)
+      }
+    }
   }
   return state
 }
 
 function loadGarden(raw,target){
   if(raw?.schemaVersion>schemaVersion)throw new GardenError('Neueres Datenformat. Nur Lesen und Export möglich.')
-  if(raw?.schemaVersion===12){
-    const state=structuredClone(raw)
-    valid(Array.isArray(state.plants)&&state.beds?.length===bedCount&&!Object.hasOwn(state,'wet'))
-    state.schemaVersion=schemaVersion
-    state.wet=[]
-    for(const e of state.plants){
-      fields(e,'id slot age lastShoot plant')
-      valid(count(e.slot)&&e.slot<bedCount)
-      Object.assign(e,formerPosition(e.slot))
-      if(state.beds[e.slot]?.moisture?.some(v=>v>.05))state.wet.push({x:e.x,y:e.y,amount:.75})
-    }
-    return validateGarden(state,target)
-  }
-  if(raw?.schemaVersion<schemaVersion)throw new GardenError('Dieser Spielstand gehört zur früheren Terrasse.')
+  if(raw?.schemaVersion<schemaVersion)throw new GardenError('Älteres Datenformat. Original bleibt erhalten.')
   return validateGarden(structuredClone(raw),target)
 }
 
+// Der erste Guss schwemmt Erde über den Samen. Ein vorheriger Tipp bleibt optional.
+function startGermination({plant,age},bed){
+  if(plant.wateredAt!==null || !moist(bed))return
+  plant.coveredAt??=age
+  plant.wateredAt=age
+}
+
 function advanceClock(state,now=Date.now(),speed=1){
+  // Auch bereits gegossene Samen aus älteren Spielständen vor dem Trocknen prüfen.
+  for(const e of state.plants)startGermination(e,state.beds[e.slot])
   let remaining=Math.min(Math.max(0,now-state.lastSeen)*speed,12*hour)
+  // Der Tageswechsel folgt der Ortszeit auch nach längerer Abwesenheit.
+  // Nur das Wachstum ist auf zwölf Stunden pro Aufruf begrenzt.
+  state.calendar+=speed===1?Math.max(0,now-state.lastSeen):remaining
   state.lastSeen=Math.max(state.lastSeen,now)
   const ticks=ms=>Math.floor(ms*wiltSteps/recoveryTime)
   while(remaining>0){
@@ -129,6 +124,11 @@ function advanceClock(state,now=Date.now(),speed=1){
       if(recovering(bed))bed.reserve=Math.min(wiltSteps,bed.reserve+ticks(start+dt)-ticks(start))
       e.age+=bed.reserve>48||moist(bed)?dt:Math.floor((start+dt)/2)-Math.floor(start/2)
       if(state.soilRemainder)continue
+      if(e.plant.species==='winde'){
+        const size=vineLength(e.plant,e.age)/vineNodes
+        updateSoil({pots:state.beds},e.slot,size)
+        continue
+      }
       const g=specimen(state,e),i=speciesNames.indexOf(e.plant.species)
       const grow=[growBasil,growCress,growBerry][i]
       grow(g)
@@ -139,14 +139,25 @@ function advanceClock(state,now=Date.now(),speed=1){
       if(bed.moisture.some(v=>v>0) && !state.plants.some(e=>e.slot===i))updateSoil({pots:state.beds},i,0)
     })
   }
+  for(const e of state.plants)if(e.plant.species==='winde')renewVine(e,state.calendar)
 }
 
-function resumeGarden(state){advanceClock(state)}
+// Die Krone bleibt intakt. Jeder entfernte Blattstiel und der Ausläufer
+// treiben unabhängig voneinander nach einer Ruhezeit wieder aus.
+function berryReach(plant,id,age){
+  const runner=id==='auslaeufer',cut=plant.pruned[id]
+  if(cut===undefined&&!runner)return 1
+  const elapsed=(age-(cut??0))/hour
+  return Math.min(1,Math.max(0,runner?(elapsed-12)/36:(elapsed-6)/24))
+}
+
 function growthMilestone(state){
   return state.plants.map(({plant:p,age})=>{
+    if(p.species==='winde')return [seedStage(p,age),Math.floor(vineLength(p,age)),p.day,
+      ...p.blooms.map(f=>vinePhase(f,state.calendar))]
     if(p.fruit)return p.fruit.map(f=>[f.round,f.seenAt===null?0:age-f.seenAt<36*hour?1:age-f.seenAt<84*hour?2:3])
     if(p.life)return [visibleBasil(p).shoots.filter(s=>age>=s.born+s.duration).length,
       ...p.life.tips.map(t=>[t.round,t.count,age>=t.bud,t.seenAt])]
-    return [p.cycle.serial,growingLeaves(p,age).map(l=>l.progress===1),growingFlowers(p,age).map(f=>f.phase)]
+    return [seedStage(p,age),p.cycle.serial,growingLeaves(p,age).map(l=>l.progress===1),growingFlowers(p,age).map(f=>f.phase)]
   }).join('|')
 }

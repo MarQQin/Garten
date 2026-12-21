@@ -4,7 +4,7 @@ import {runInNewContext} from 'node:vm'
 import {readFileSync} from 'node:fs'
 
 const api={version:'2.0.0',crypto,structuredClone}
-for(const file of ['austrieb.js','datenformat.js','beet.js']){
+for(const file of ['austrieb.js','datenformat.js','winde.js','beet.js']){
   runInNewContext(readFileSync(new URL('../'+file,import.meta.url),'utf8'),api)
 }
 const hour=3600000
@@ -20,7 +20,7 @@ test('Keine Doppelbelegung, kaputten oder fremden Stand vor Übernahme ablehnen'
   for(const damage of [
     s=>s.plants[1].slot=0,s=>s.plants[1].slot=15,s=>s.plants[1].id=s.plants[0].id,
     s=>s.plants[1].plant.axes=[],s=>s.beds[7].reserve=-1,s=>s.beds.pop(),
-    s=>s.schemaVersion++,s=>s.schemaVersion--
+    s=>s.schemaVersion++,s=>s.schemaVersion=11
   ]){
     const bad=structuredClone(g)
     damage(bad)
@@ -31,7 +31,7 @@ test('Keine Doppelbelegung, kaputten oder fremden Stand vor Übernahme ablehnen'
 test('15 Pflanzen wachsen getrennt, tägliches Giessen, Erholung und Stand nach Neustart',()=>{
   let g=api.createGarden('dev',true)
   for(let i=0;i<15;i++){
-    const {plant}=api.plantAt(g,api.formerPosition(i),kinds[i%3])
+    const {plant}=api.plantAt(g,{x:200+200*(i%5),y:288+157*Math.floor(i/5)},kinds[i%3])
     if(plant.flowers)plant.coveredAt=plant.wateredAt=0
   }
   for(let day=0;day<8;day++){
@@ -72,21 +72,7 @@ test('Vorschau und Pflanzung erlauben 30 Prozent engere Abstände',()=>{
   }
 })
 
-test('Übernahme aller früheren Plätze, freie Positionen, Rand und Abstand',()=>{
-  const raw=api.createGarden('dev',true)
-  for(let i=0;i<15;i++){
-    const e=api.plantAt(raw,api.formerPosition(i),kinds[i%3])
-    assert.ok(e)
-  }
-  raw.schemaVersion=12
-  delete raw.wet
-  for(const e of raw.plants){delete e.x;delete e.y}
-  const before=structuredClone(raw)
-  const migrated=api.loadGarden(raw,'dev')
-  assert.deepEqual(structuredClone(raw),before)
-  assert.equal(migrated.plants.length,15)
-  assert.equal(migrated.plants[13].x,815)
-  assert.equal(migrated.plants[13].y,602)
+test('Freie Positionen, Rand und Abstand',()=>{
   const free=api.createGarden('test',true)
   assert.ok(api.plantAt(free,{x:451.75,y:347.5},kinds[1]))
   assert.equal(api.plantAt(free,{x:502,y:329},kinds[0]),undefined)
@@ -94,4 +80,123 @@ test('Übernahme aller früheren Plätze, freie Positionen, Rand und Abstand',()
   const loaded=api.loadGarden(free,'test')
   assert.equal(loaded.plants[0].x,451.75)
   assert.equal(loaded.plants[0].y,347.5)
+})
+
+function plantedVine(){
+  const g=api.createGarden('dev',true)
+  g.lastSeen=g.calendar=new Date(2026,5,1,2).getTime()
+  const e=api.plantAt(g,{x:440,y:450},'winde')
+  e.plant.coveredAt=e.plant.wateredAt=0
+  return g
+}
+
+function hoursLater(g,h){
+  while(h>0){
+    const step=Math.min(12,h)
+    g.beds[0].moisture.fill(.8)
+    api.advanceClock(g,g.lastSeen+step*hour)
+    h-=step
+  }
+  api.validateGarden(g,'dev')
+}
+
+test('Winde keimt, schliesst ihre Blüten abends und blüht am Folgetag erneut',()=>{
+  const g=plantedVine(),e=g.plants[0],p=e.plant
+  hoursLater(g,.125)
+  assert.equal(api.seedStage(p,e.age),'watered')
+  hoursLater(g,.125)
+  assert.equal(api.seedStage(p,e.age),'sprout')
+  hoursLater(g,30.75)
+  assert.equal(p.blooms.length,2)
+  assert.equal(api.vinePhase(p.blooms[0],g.calendar),'open')
+  api.seeVine(p,g.calendar)
+  hoursLater(g,8)
+  assert.equal(api.vinePhase(p.blooms[0],g.calendar),'closing')
+  hoursLater(g,3)
+  assert.equal(api.vinePhase(p.blooms[0],g.calendar),'spent')
+  const spent=p.blooms[0]
+  api.trimVine(e,{flower:spent})
+  assert.equal(p.blooms.length,1)
+  const saved=api.loadGarden(g,'dev')
+  hoursLater(saved,9)
+  const q=saved.plants[0].plant
+  assert.equal(q.color,p.color)
+  assert.ok(q.blooms.some(f=>api.vinePhase(f,saved.calendar)==='bud'))
+  assert.ok(!q.blooms.some(f=>f.day===spent.day&&f.site===spent.site))
+  hoursLater(saved,5)
+  assert.ok(q.blooms.some(f=>api.vinePhase(f,saved.calendar)==='open'))
+  for(let i=0;i<14;i++){
+    hoursLater(saved,24)
+    assert.ok(q.blooms.length<=6)
+    assert.equal(q.blooms.filter(f=>api.vinePhase(f,saved.calendar)==='open').length,3)
+  }
+})
+
+test('Rückschnitt behält untere Knoten und treibt genau einmal weiter',()=>{
+  const g=plantedVine(),e=g.plants[0],p=e.plant
+  hoursLater(g,80)
+  assert.equal(api.vineLength(p,e.age),9)
+  api.trimVine(e,{keep:3})
+  assert.equal(api.vineLength(p,e.age),3)
+  assert.ok(p.blooms.every(f=>f.site<3))
+  hoursLater(g,2)
+  assert.equal(api.vineLength(p,e.age),3)
+  hoursLater(g,6)
+  assert.equal(api.vineLength(p,e.age),4)
+  hoursLater(g,42)
+  assert.equal(api.vineLength(p,e.age),9)
+  assert.equal(p.nodes.length,9)
+  assert.throws(()=>api.loadGarden({...g,calendar:-1},'dev'))
+  p.color='invalid'
+  assert.throws(()=>api.loadGarden(g,'dev'))
+})
+
+test('Alte und neuere Formate bleiben unverändert und werden abgelehnt',()=>{
+  const g=api.createGarden('test',true)
+  api.plantAt(g,{x:600,y:440},'walderdbeere')
+  for(const schemaVersion of [1,11,12,13,14,16]){
+    const raw={...g,schemaVersion}
+    const before=structuredClone(raw)
+    assert.throws(()=>api.loadGarden(raw,'test'),/Datenformat/)
+    assert.deepEqual(structuredClone(raw),before)
+  }
+})
+
+test('Bereits feuchte, unbedeckte Samen keimen nach dem Laden ohne zweiten Guss',()=>{
+  const raw=api.createGarden('dev',true)
+  api.plantAt(raw,{x:300,y:440},'kapuzinerkresse')
+  api.plantAt(raw,{x:600,y:440},'winde')
+  api.plantAt(raw,{x:900,y:440},'winde')
+  raw.beds[0].moisture[8]=.408
+  raw.beds[1].moisture[8]=.283
+  const g=api.loadGarden(raw,'dev')
+  const stage=()=>Array.from(g.plants,e=>api.seedStage(e.plant,e.age))
+  const before=api.growthMilestone(g)
+  api.advanceClock(g,g.lastSeen)
+  assert.notEqual(api.growthMilestone(g),before)
+  assert.deepEqual(stage(),['watered','watered','seed'])
+  api.advanceClock(g,g.lastSeen+8*60000)
+  assert.deepEqual(stage(),['sprout','watered','seed'])
+  api.advanceClock(g,g.lastSeen+2*60000)
+  assert.deepEqual(stage(),['sprout','sprout','seed'])
+  assert.equal(raw.plants[0].plant.coveredAt,null)
+  assert.equal(g.plants[1].plant.wateredAt,0)
+  api.validateGarden(g,'dev')
+})
+
+test('Erdbeerschnitt übersteht Neustart, Blatt und Ausläufer wachsen einzeln nach',()=>{
+  const old=api.createGarden('dev',true)
+  const e=api.plantAt(old,{x:500,y:385},'walderdbeere')
+  old.bioTime=e.age=72*hour
+  const g=api.loadGarden(old,'dev')
+  const p=g.plants[0].plant
+  p.pruned={'blatt-0':e.age,auslaeufer:e.age}
+  const copy=api.loadGarden(g,'dev').plants[0].plant
+  assert.equal(api.berryReach(copy,'blatt-0',e.age+6*hour),0)
+  assert.equal(api.berryReach(copy,'blatt-1',e.age),1)
+  assert.equal(api.berryReach(copy,'blatt-0',e.age+18*hour),.5)
+  assert.equal(api.berryReach(copy,'auslaeufer',e.age+30*hour),.5)
+  assert.equal(api.berryReach(copy,'auslaeufer',e.age+48*hour),1)
+  p.pruned['blatt-6']=0
+  assert.throws(()=>api.loadGarden(g,'dev'))
 })

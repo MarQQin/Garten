@@ -22,7 +22,7 @@ function queryWorker(worker, command = 'status') {
 }
 
 function canRestart() {
-  if (!ready && localState.saved?.schemaVersion > schemaVersion) return true
+  if (!ready && localState.saved && localState.saved.schemaVersion !== schemaVersion) return true
   return ready && !drag && !localState.pending && !localState.error
 }
 
