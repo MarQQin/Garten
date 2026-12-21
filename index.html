@@ -2,12 +2,12 @@
 <html lang="de">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Garten · Kleine Terrasse</title>
-<meta name="app-version" content="1.8.0">
+<title>Garten · Mein Beet</title>
+<meta name="app-version" content="2.0.0">
 <meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
-body{margin:0;background:#eed9b5;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#a1b66b;overflow:hidden;user-select:none;-webkit-user-select:none}
 #tools{touch-action:none}
 svg,canvas{position:absolute;width:100%;height:100%;inset:0}
 canvas,#grain{pointer-events:none}
@@ -16,48 +16,31 @@ body>button{position:fixed;top:18px;left:18px;border:1px solid #74563155;backgro
 button svg{width:25px;height:25px;margin:auto}
 output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 
-#shears,#packet{cursor:grab}
-#packet:active{cursor:grabbing}
-#sowingArea{cursor:pointer}
-#seedHint{pointer-events:none}
+#tools{cursor:pointer;font:italic 23px Georgia,serif;fill:#553920;text-anchor:middle}
+.choice>rect:first-child{fill:transparent}
+.choice.active>rect:first-child{fill:#ffedaa;stroke:#926432;stroke-width:3}
+#hint{font:600 18px system-ui;fill:#294f43}
+#back{font:600 22px system-ui;fill:#fff}
 #undo{left:134px;font-size:30px}
-#arrange{left:134px}
-#undo:not([hidden])~#arrange{left:192px}
-#arrange[aria-pressed=true],#gardenBar button[aria-pressed=true],#gardenBar #gardenDone{background:#345f50;color:#fff8e9}
-#gardenBar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);border-radius:26px;background:#fff6dfed;box-shadow:0 4px 16px #5a30193d;padding:6px;color:#513d27;font:15px system-ui;text-align:center;max-width:95vw;width:max-content}
-#gardenBar button{font:600 15px system-ui;background:none;color:#654526;min-height:44px;border:0;border-radius:22px;padding:0 14px;cursor:pointer}
-#gardenHint{display:block;margin:3px 12px 7px}
-#places,#berryHits:empty,.arranging :is(#shears,#can,#packet,#shadow,#sowingArea,#seedHint,#undo,#berryHits,#growthControls){display:none!important}
-.arranging #places{display:inline!important}
-#places rect{cursor:grab;fill:#ffeba2;fill-opacity:.04;stroke:#fff3c4;stroke-width:3;stroke-dasharray:9 8}
-#places .chosen{fill-opacity:.22;stroke:#fff;stroke-dasharray:none;stroke-width:5}
-#berryHits circle{cursor:pointer}
-#plant .selected,#seedling .selected{filter:drop-shadow(0 0 5px #ffed88);translate:0 -5px}
+.plant .selected,.seedling .selected{filter:drop-shadow(0 0 5px #ffed88);translate:0 -5px}
 .fruitTarget{display:none}
-#seedling.pruning .fruitTarget{display:inline}
-#seedling .selected .fruitTarget{stroke:#fff;stroke-width:5;stroke-dasharray:none}
-#plant .selected path:first-child{stroke:#fff2a3;stroke-width:5}
-#plant .tipTarget{display:none}
-#plant.pruning .tipTarget{display:inline}
-#plant .tip.selected .tipTarget{stroke:#fff9ce;stroke-width:4;stroke-dasharray:none}
-#plant .stemTarget{display:none}
-#plant.pruning .stemTarget{display:inline}
-#plant .stemTarget.selected circle{fill:#a63b23;stroke-width:5}
-#plant .prunePreview{filter:brightness(1.26) drop-shadow(0 0 4px #ffe985)}
-#plant .branchSelected path:first-child{stroke:#ffef97;stroke-width:11}
+.seedling.pruning .fruitTarget{display:inline}
+.seedling .selected .fruitTarget{stroke:#fff;stroke-width:5;stroke-dasharray:none}
+.plant .selected path:first-child{stroke:#fff2a3;stroke-width:5}
+.plant .tipTarget{display:none}
+.plant.pruning .tipTarget{display:inline}
+.plant .tip.selected .tipTarget{stroke:#fff9ce;stroke-width:4;stroke-dasharray:none}
+.plant .stemTarget{display:none}
+.plant.pruning .stemTarget{display:inline}
+.plant .stemTarget.selected circle{fill:#a63b23;stroke-width:5}
+.plant .prunePreview{filter:brightness(1.26) drop-shadow(0 0 4px #ffe985)}
+.plant .branchSelected path:first-child{stroke:#ffef97;stroke-width:11}
 </style>
 <svg id="scene" viewBox="0 0 1200 850" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" stroke-linecap="round">
 <defs>
 <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8ec5c8"/><stop offset=".78" stop-color="#ffedc2"/></linearGradient>
-<linearGradient id="clay"><stop stop-color="#b65a38"/><stop offset=".18" stop-color="#f49c63"/><stop offset=".48" stop-color="#e8804d"/><stop offset=".9" stop-color="#aa492f"/><stop offset="1" stop-color="#c56642"/></linearGradient>
 <linearGradient id="tin"><stop stop-color="#40726a"/><stop offset=".2" stop-color="#99c6a6"/><stop offset=".55" stop-color="#609987"/><stop offset=".94" stop-color="#31675f"/><stop offset="1" stop-color="#578f78"/></linearGradient>
 <filter id="soft"><feGaussianBlur stdDeviation="8"/></filter>
-<clipPath id="bed"><ellipse cx="370" cy="492" rx="166" ry="39"/></clipPath>
-<clipPath id="seedBed"><ellipse rx="130" ry="38"/></clipPath>
-<linearGradient id="ochre"><stop stop-color="#ae592f"/><stop offset=".23" stop-color="#ffbe71"/><stop offset=".58" stop-color="#efa059"/><stop offset=".91" stop-color="#b66036"/><stop offset="1" stop-color="#cd7944"/></linearGradient>
-<linearGradient id="glaze"><stop stop-color="#25585b"/><stop offset=".24" stop-color="#75aca2"/><stop offset=".57" stop-color="#459088"/><stop offset=".93" stop-color="#25575b"/><stop offset="1" stop-color="#347074"/></linearGradient>
-<clipPath id="berryBed"><ellipse rx="114" ry="31"/></clipPath>
-<linearGradient id="paperBag" x2=".8" y2="1"><stop stop-color="#ffefbc"/><stop offset=".6" stop-color="#fff5d4"/><stop offset="1" stop-color="#edc58f"/></linearGradient>
 <g id="grainSeed" stroke="#663c22" stroke-width="2.6">
  <path fill="#d8a35b" d="M-15 0Q-18-12-5-14Q6-20 13-8Q22-1 11 11Q3 17-7 12Q-17 10-15 0Z"/>
  <path fill="none" stroke="#995727" d="M-6-12Q-10-3-4 11M4-14Q0-3 6 11M11-9Q8-1 13 5"/>
@@ -72,7 +55,13 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
  <path d="M-34-23Q-27-36-15-35" stroke="#e7f5ac" opacity=".64" stroke-width="2.5" fill="none"/>
  <ellipse cy="2" rx="5" ry="4" fill="#e8ee9a"/>
 </g>
+
+<linearGradient id="earth" x2=".1" y2="1"><stop stop-color="#865137"/><stop offset="1" stop-color="#b77748"/></linearGradient>
+<linearGradient id="grass" x2="0" y2="1"><stop stop-color="#91ac61"/><stop offset=".8" stop-color="#cdd27c"/></linearGradient>
+<linearGradient id="wood" x2="0" y2="1"><stop stop-color="#fdd993"/><stop offset="1" stop-color="#bb713c"/></linearGradient>
+<path id="border" d="M151 175Q120 175 112 204L30 616Q21 654 70 656Q608 667 1130 656Q1178 655 1170 616L1088 204Q1082 175 1049 175Z"/>
 </defs>
+<g transform="translate(0 -50) scale(1 .6)">
 <path fill="url(#sky)" d="M-800-60H2000V540H-800Z"/>
 <circle cx="888" cy="150" r="53" fill="#fff6cf"/>
 <path fill="#fff6da" opacity=".7" d="M112 132q24-19 57-14q37-50 93-9q38-13 87 19Z M449 182q39-26 79-15q45-46 108 4l54 11Z"/>
@@ -82,99 +71,41 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <path fill="#c8c679" d="M-500 431Q50 255 398 337T1220 277V530H-500"/>
 <path fill="#96a664" d="M-500 328Q70 449 338 362T900 363T1500 351V530H-500"/>
 <g fill="#405f47" id="trees"></g>
-<g id="stoneWall"></g>
-<path fill="#f5dfba" d="M-2000 558H3200V2300H-2000Z"/>
-<path fill="#dcba92" d="M-100 558H1300V579L-100 598Z M0 850L1210 758V1300H0Z"/>
-<path fill="none" stroke="#bd9874" stroke-width="3" d="M-400 882L644 810l14-7 24 4 1000-83M683 807L564 558M88 558L-258 926"/>
-<g id="flecks"></g>
-<ellipse id="shadow" cx="1080" cy="786" rx="118" ry="21" filter="url(#soft)" fill="#73452b" opacity=".34"/>
-<g id="topf" transform="translate(-90 0)">
-<ellipse cx="444" cy="712" rx="220" ry="42" filter="url(#soft)" fill="#73452b" opacity=".34"/>
-<g stroke="#743c29" stroke-width="4">
-<path fill="url(#clay)" d="M202 522L236 702C242 757 498 757 504 702L538 522Z"/>
-<path fill="#703223" opacity=".43" stroke="none" d="M207 549Q330 617 530 565L536 529H203Z"/>
-<path fill="url(#clay)" d="M183 488L187 541C204 602 542 601 553 541L557 488Z"/>
-<ellipse cx="370" cy="488" rx="187" ry="50" fill="#ffa974"/>
-<ellipse cx="370" cy="488" rx="166" ry="39" fill="#693922"/>
+
 </g>
-<path fill="none" stroke="#ffd299" stroke-width="4" opacity=".65" d="M195 519Q224 547 342 549M238 590L254 674M260 696Q279 720 362 721"/>
-<g clip-path="url(#bed)"><ellipse cx="370" cy="504" rx="172" ry="40" fill="#945b36"/><g id="wet"/><g id="crumbs"/></g>
-</g>
-<g id="basilPot" transform="translate(-90 0)">
-<g id="plant" transform="translate(0 69) scale(1 .86)"></g>
-<g id="basilLabel" transform="translate(507 482) rotate(10)" stroke="#795533" stroke-width="3">
-<path fill="#d09c5f" d="M-8 10V-87H8V10"/>
-<path fill="#ffe0a2" d="M-74-108L69-111L75-64L-72-60Z"/>
-<text y="-76" fill="#573c27" stroke="none" font-family="Georgia,serif" font-style="italic" font-size="28" text-anchor="middle">Basilikum</text></g>
-</g>
-<g id="anzucht" transform="translate(659 518)">
- <ellipse cx="48" cy="175" rx="167" ry="34" filter="url(#soft)" fill="#73452b" opacity=".35"/>
- <g stroke="#763e29" stroke-width="4">
-  <path fill="url(#ochre)" d="M-137 26L-111 159C-104 207 104 207 111 159L137 26Z"/>
-  <path fill="#864825" opacity=".56" stroke="none" d="M-134 46C-124 113 120 114 133 49L137 21H-137Z"/>
-  <path fill="url(#ochre)" d="M-151-4L-147 39C-141 98 140 102 147 39L151-4Z"/>
-  <ellipse cy="-4" rx="151" ry="47" fill="#ffc886"/>
-  <ellipse cy="-4" rx="130" ry="38" fill="#673722"/>
- </g>
- <path d="M-143 17Q-119 51-12 52M-119 86L-106 148M-95 162Q-68 180-18 180" stroke="#ffe8ae" opacity=".78" fill="none" stroke-width="4"/>
- <path d="M-120 103C-77 143 78 141 120 103L116 126C73 166-78 165-116 126Z" fill="#367568" stroke="#754430" stroke-width="2.5"/>
- <g id="potPattern" fill="#ffe7a2"/>
- <g clip-path="url(#seedBed)">
-  <ellipse cy="11" rx="145" ry="41" fill="#90542f"/>
-  <g id="seedWet"/><g id="seedCrumbs"/>
- </g>
-</g>
-<g id="nursery" transform="translate(659 518)">
- <g id="seedling"/>
- <g id="seedLabel" display="none" transform="translate(0 123)">
-  <path d="M-105-27Q0-13 105-27L101 22Q0 36-101 22Z" fill="#ffedbd" stroke="#864826" stroke-width="3"/>
-  <text y="11" text-anchor="middle" fill="#573c27" font-family="Georgia,serif" font-style="italic" font-size="24">Kapuzinerkresse</text>
- </g>
-</g>
-<g id="glasur" transform="translate(996 462)">
- <ellipse cx="27" cy="144" rx="144" ry="27" filter="url(#soft)" opacity=".34" fill="#73452b"/>
- <g stroke="#274d48" stroke-width="4">
-  <path fill="url(#glaze)" d="M-124 12Q-122 112-82 142Q-16 168 82 142Q120 110 124 12Z"/>
-  <path fill="#154644" opacity=".5" stroke="none" d="M-122 38Q0 94 122 38L116 60Q0 110-116 60Z"/>
-  <path fill="url(#glaze)" d="M-135-2L-132 27C-122 78 121 78 132 27L135-2Z"/>
-  <ellipse cy="-2" rx="135" ry="41" fill="#a6d5bc"/>
-  <ellipse rx="114" ry="31" fill="#663821"/>
- </g>
- <path d="M-127 15Q-100 45-20 46M-104 60Q-98 94-86 107M-80 127Q-53 142-14 139" fill="none" stroke="#d3ebbc" stroke-width="4" opacity=".68"/>
- <path d="M-105 95Q0 136 105 95M-100 104Q0 147 100 104" fill="none" stroke="#f7d990" stroke-width="3"/>
- <g clip-path="url(#berryBed)"><ellipse cy="10" rx="127" ry="32" fill="#90542f"/><g id="berryWet"/><g id="berryCrumbs"/></g>
-</g>
-<g id="berryPlant"></g>
+<path d="M-1200 190Q480 138 2250 186V1650H-1200Z" fill="url(#grass)"/>
+<g id="meadow"/>
+<use href="#border" transform="translate(0 29)" fill="#554421" opacity=".27" stroke="#685629" stroke-width="24"/>
+<use href="#border" transform="translate(0 17)" stroke="#79452c" stroke-width="26" fill="#a85c31"/>
+<use href="#border" stroke="url(#wood)" stroke-width="25" fill="url(#earth)" paint-order="stroke"/>
+<use href="#border" stroke="#603922" stroke-width="4" fill="none"/>
+<g id="soil"/>
+<g id="plots"/>
+<g id="drops"/>
 </svg>
-<canvas id="water"></canvas>
 <svg id="tools" viewBox="0 0 1200 850" stroke-linejoin="round" stroke-linecap="round">
-<g id="berryHits"></g>
-<ellipse id="sowingArea" cx="659" cy="518" rx="154" ry="65" fill="transparent"/>
-<g id="seedHint" display="none">
- <path fill="#fff0c8" stroke="#8c613c" stroke-width="2.5" d="M-151-51Q-151-66-136-66H136Q151-66 151-51V-28Q151-14 136-14H10L0 0L-10-14H-136Q-151-14-151-28Z"/>
- <text id="hintText" y="-32" text-anchor="middle" fill="#613d25" font-family="Georgia,serif" font-size="24"/>
-</g>
-<g id="packet" transform="translate(520 718) rotate(-10)" stroke="#734526" stroke-width="3.5">
- <path fill="#855730" opacity=".3" filter="url(#soft)" stroke="none" d="M-74-80H103V111H-74Z"/>
- <path fill="url(#paperBag)" d="M-88-96L84-98L87 95L-86 98Z"/>
- <path fill="#407464" d="M-88-96L84-98L84-77L-88-75Z"/>
- <path d="M-79-85H78M-77 84H80" fill="none" stroke="#ffda86" stroke-width="3" stroke-dasharray="5 6"/>
- <path d="M-78-65V75H77V-66" fill="none" stroke="#ca8f4c" stroke-width="1.7"/>
- <g transform="translate(0 -11)">
-  <path fill="none" stroke="#487039" stroke-width="5" d="M-29 47Q1 14 17-20M5 48Q-6-8-33-3M-1 31Q25-6 41 16"/>
-  <use href="#shieldLeaf" fill="#74a549" transform="translate(-40 -3) rotate(-24) scale(.66)"/>
-  <use href="#shieldLeaf" fill="#51894d" transform="translate(35 22) rotate(17) scale(.65)"/>
-  <g transform="translate(10 -17) rotate(16)" fill="#ff7e27" stroke="#a13f1e" stroke-width="2.5">
-   <path d="M0 4C-38-6-45-38-22-41Q-2-47 1-18Q8-49 33-38Q53-18 6 5Z"/>
-   <path d="M1 1C-20-24-53-18-44 9Q-42 30-16 18Q-23 45 0 44Q26 47 18 18Q54 28 45-3Q35-24 1 1Z" fill="#f45726"/>
-   <path fill="#ffc339" stroke="none" d="M-22-32L-4-11L0-1L23-31L9-3L25 4L10 6L4 25L-3 13L-22 9L-10 0Z"/>
-   <path d="M-15-19L0 5L15-19M-10 6L1 4L12 7" fill="none"/>
-   <circle cy="4" r="5" fill="#fff0a4"/>
-  </g>
- </g>
- <text y="64" text-anchor="middle" fill="#593824" stroke="none" font-family="Georgia,serif" font-weight="bold" font-size="19" textLength="145" lengthAdjust="spacingAndGlyphs">Kapuzinerkresse</text>
-</g>
-<g id="can" transform="translate(1075 724) scale(.5)" stroke="#264e45" stroke-width="4">
+
+<g transform="translate(540 96)"><rect x="-256" y="-22" width="512" height="46" rx="23" fill="#fff9dd" opacity=".95"/><text id="hint" y="7"/></g>
+<g id="back" transform="translate(149 128)" display="none"><rect x="-90" y="-28" width="180" height="56" rx="28" fill="#315b43"/><text y="8">‹ Ganzes Beet</text></g>
+<g transform="translate(0 696)">
+<rect x="34" y="8" width="1132" height="134" rx="34" fill="#825332"/>
+<rect x="34" width="1132" height="134" rx="34" fill="#fff2cb" stroke="#96643a" stroke-width="3"/>
+<path d="M600 14V120" stroke="#d8b989" stroke-width="2"/>
+<g class="choice" transform="translate(132 0)">
+<g transform="translate(0 81)" stroke="#3b5e29" stroke-width="3">
+<path d="M0 5Q-7-36 2-58" fill="none" stroke-width="6"/>
+<path fill="#a2c848" d="M0-23Q-35-16-47-52Q-9-62 0-23ZM-2-40Q-12-71 18-72Q22-53-2-40Z"/>
+<path fill="#659b39" d="M0-7Q-39 4-52-24Q-16-36 0-7ZM0-19Q7-57 48-47Q38-12 0-19Z"/>
+<path fill="none" stroke="#d8e782" d="M-3-26L-34-46M4-22L36-41M-2-9L-38-20"/>
+</g></g>
+<g class="choice" transform="translate(316 0)">
+<use href="#shieldLeaf" transform="translate(-16 53) scale(.68)" fill="#69a347"/>
+<g transform="translate(20 46)" fill="#f98923" stroke="#b94f23" stroke-width="2">
+<ellipse cy="-16" rx="15" ry="20" transform="rotate(0)"/><ellipse cy="-16" rx="15" ry="20" transform="rotate(72)"/><ellipse cy="-16" rx="15" ry="20" transform="rotate(144)"/><ellipse cy="-16" rx="15" ry="20" transform="rotate(216)"/><ellipse cy="-16" rx="15" ry="20" transform="rotate(288)"/>
+<circle r="10" fill="#ffc742"/></g></g>
+<g class="choice" transform="translate(505 0)" id="berryIcon"></g>
+<g class="choice" transform="translate(695 0)">
+<g id="can" transform="translate(9 64) scale(.247)" stroke="#264e45" stroke-width="4">
 <rect x="-145" y="-218" width="340" height="327" fill="transparent" stroke="none"/>
 <path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke-width="27"/>
 <path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke="#71a389" stroke-width="19"/>
@@ -189,7 +120,9 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <path fill="none" d="M-119-47C-96-10 99-10 119-47M-124 62C-102 101 103 101 124 62"/>
 <path stroke="#c7dfb6" stroke-width="4" fill="none" d="M-109-31Q-80-15-22-15M-111 75Q-71 95 0 94M-91-6L-92 56"/>
 </g>
-<g id="shears" transform="translate(819 774)" stroke="#593c2d" stroke-width="4">
+
+</g><g class="choice" transform="translate(884 0)">
+<g id="shears" transform="translate(0 51) rotate(-16) scale(.41)" stroke="#593c2d" stroke-width="4">
 <rect x="-143" y="-60" width="312" height="120" fill="transparent" stroke="none"/>
 <g id="blades">
 <path fill="#b6bdb1" d="M-133-26Q-92 5 0 9L75 40L82 25L4-8Z"/>
@@ -203,7 +136,16 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 </g>
 <circle r="11" fill="#eeb95b"/><path d="M-4 4L4-4" stroke-width="3"/>
 </g></g>
-<g id="places"></g>
+
+</g><g class="choice" transform="translate(1066 0)">
+<g id="shovel" transform="translate(0 48) rotate(55)" stroke="#563a2b" stroke-width="3">
+<path fill="#c1c4b4" d="M-5-8H5V8Q23 8 22 25Q20 43 0 62Q-20 43-22 25Q-23 8-5 8Z"/>
+<path fill="#858f82" d="M0 5L10 20L0 53Z" stroke="none"/>
+<path fill="none" stroke="#fff8df" d="M-14 19Q-17 29-6 43"/>
+<rect x="-10" y="-56" width="20" height="52" rx="9" fill="url(#wood)"/>
+<path fill="#dba447" d="M-10-12H10V-2H-10Z"/>
+</g></g></g>
+<g id="toolPreview" pointer-events="none"/>
 </svg>
 <canvas id="grain"></canvas>
 <button id="soundButton" aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg></button>
@@ -213,18 +155,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
   <circle cx="12" cy="12" r="3.5"/>
  </svg>
 </button>
-<button hidden id="undo" aria-label="Letzten Schnitt zur&uuml;cknehmen">&#8630;</button>
-<button id="arrange" title="Garten einrichten" aria-label="Töpfe verschieben und umtopfen" aria-pressed="false">
- <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-  <path d="M5 13H23V17H5ZM7 17L9 25H19L21 17M14 13V8Q5 9 5 3Q13 2 14 9Q16 2 23 3Q23 9 14 9"/>
- </svg>
-</button>
-<div id="gardenBar" hidden>
- <span id="gardenHint" role="status"></span>
- <button id="moveMode" aria-pressed="true">Verschieben</button>
- <button id="repotMode" aria-pressed="false">Umtopfen</button>
- <button id="gardenDone">Fertig</button>
-</div>
+<button hidden id="undo" aria-label="Letzte Entfernung zur&uuml;cknehmen">&#8630;</button>
 <div id="growthControls" role="group" aria-label="Wachstumstempo" hidden>
  <button value="1" aria-pressed="true" title="Normaltempo">1×</button>
  <button value="10" aria-pressed="false" title="Zehnfaches Wachstumstempo">10×</button>
@@ -332,8 +263,8 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <script src="austrieb.js"></script>
 <script src="datenformat.js"></script>
 <script src="github-sync.js"></script>
-<script src="aussaat.js"></script>
-<script src="terrasse.js"></script>
+<script src="beet.js"></script>
+<script src="pflanzen.js"></script>
 <script src="garten.js"></script>
 <script src="einstellungen.js"></script>
 <script src="sicherung.js"></script>

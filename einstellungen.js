@@ -100,7 +100,7 @@ $('switchInstance').onclick = () => {
   location.assign(target)
 }
 $('gear').onclick = () => {
-  if (drag || cutting || sowing) return
+  if (drag) return
   $('instance').value = instanceId
   $('instance').onchange()
   renderStorage()

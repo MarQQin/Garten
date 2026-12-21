@@ -29,10 +29,9 @@ function updateSoil(state,index,size){
   else if(pot.reserve>=wiltSteps)pot.reserve=Math.min(fullReserve,pot.reserve+30)
 }
 
-function advanceClock(state, now = Date.now(), speed = 1) {
+function advanceTerrace(state, now = Date.now(), speed = 1) {
   let remaining=Math.min(Math.max(0,now-state.lastSeen)*speed,12*hour)
   state.lastSeen = Math.max(state.lastSeen, now)
-  let basil
   while(remaining>0){
     const start=state.soilRemainder
     const dt=Math.min(soilStep-start,remaining)
@@ -50,24 +49,34 @@ function advanceClock(state, now = Date.now(), speed = 1) {
     remaining-=dt
     state.soilRemainder=(start+dt)%soilStep
     if(state.soilRemainder)break
-    const plant=state.plants[0]
-    basil??=visibleBasil(plant)
-    const base=plant.leaves.filter(l=>!basil.hidden.has(l.id)&&!plant.cuts.includes(l.id)).length
-    const pairs=basil.shoots.reduce((n,s)=>n+Math.min(1,(state.bioTime-s.born)/s.duration),0)
-    const newPairs=plant.life.tips.reduce((n,t)=>n+(basil.hidden.has(t.id)?0:t.nodes.length),0)
-    updateSoil(state,0,Math.min(1,.12+(base+2*pairs+newPairs)/22))
-    advanceBasil(state,basil.shoots)
-    renewNasturtium(state.plants[1],state.kresseTime)
-    const leaves=growingLeaves(state.plants[1],state.kresseTime).filter(l=>!l.cut)
-    updateSoil(state,1,leaves.reduce((n,l)=>n+l.radius**2,0)/16000)
-    const berry=state.plants[2]
-    updateSoil(state,2,.45+.25*Math.min(1,state.berryTime/(48*hour)))
-    for(const f of berry.fruit)if(f.seenAt!==null && state.berryTime>=f.seenAt+168*hour)renewBerry(state,f)
+    growBasil(state)
+    growCress(state)
+    growBerry(state)
   }
 }
 
-function resumeGarden(state,previousSchema) {
-  advanceClock(state)
+function growBasil(state){
+  const plant=state.plants[0]
+  const basil=visibleBasil(plant)
+  const base=plant.leaves.filter(l=>!basil.hidden.has(l.id)&&!plant.cuts.includes(l.id)).length
+  const pairs=basil.shoots.reduce((n,s)=>n+Math.min(1,(state.bioTime-s.born)/s.duration),0)
+  const newPairs=plant.life.tips.reduce((n,t)=>n+(basil.hidden.has(t.id)?0:t.nodes.length),0)
+  updateSoil(state,0,Math.min(1,.12+(base+2*pairs+newPairs)/22))
+  advanceBasil(state,basil.shoots)
+}
+function growCress(state){
+  renewNasturtium(state.plants[1],state.kresseTime)
+  const leaves=growingLeaves(state.plants[1],state.kresseTime).filter(l=>!l.cut)
+  updateSoil(state,1,leaves.reduce((n,l)=>n+l.radius**2,0)/16000)
+}
+function growBerry(state){
+  const berry=state.plants[2]
+  updateSoil(state,2,.45+.25*Math.min(1,state.berryTime/(48*hour)))
+  for(const f of berry.fruit)if(f.seenAt!==null && state.berryTime>=f.seenAt+168*hour)renewBerry(state,f)
+}
+
+function resumeTerrace(state,previousSchema) {
+  advanceTerrace(state)
   // Abwesenheit vor dem Update zählt nur für schon vorhandene Pflanzenteile.
   if(previousSchema<5)for(const axis of state.plants[0].axes)axis.born=state.bioTime
 }
@@ -257,7 +266,7 @@ function seedStage(plant,time) {
 }
 
 function waterPot(state,index,cell,amount,speed=1) {
-  advanceClock(state,Date.now(),speed)
+  advanceTerrace(state,Date.now(),speed)
   const pot=state.pots[index]
   pot.moisture[cell]=Math.min(1,pot.moisture[cell]+amount)
   const plant=state.plants[index]
@@ -334,7 +343,7 @@ function visibleBasil(plant){
   return {hidden,shoots}
 }
 
-function growthMilestone(state) {
+function terraceMilestone(state) {
   const plant=state.plants[1]
   const leaves=growingLeaves(plant,state.kresseTime)
   const stages=['bud','open','fading','fruit','ripening','ripe']

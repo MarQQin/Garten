@@ -15,7 +15,7 @@ const initialLeaves=[
  [357,425,135,86,8,-1,1],[354,405,93,77,51,-1,2]
 ].map(([x,y,l,w,a,side,c],i)=>({id:ids[i],x,y,l,w,a,side,color:green[c]}))
 
-const schemaVersion = 11
+const terraceSchema = 11
 const soilRadius={topf:166,anzucht:130,glasur:114}
 const potRadius={topf:187,anzucht:151,glasur:135}
 
@@ -185,10 +185,10 @@ function validateBasilLife(plant,time){
   }
   valid(trims===life.trims.length)
 }
-function validateGarden(state, target) {
+function validateTerrace(state, target) {
   fields(state,'schemaVersion gardenId instance revision createdAt updated appVersion bioTime kresseTime berryTime soilRemainder lastSeen lastShoot plants pots objects settings')
   valid(count(state.kresseTime) && count(state.soilRemainder) && state.soilRemainder<soilStep)
-  valid(state.schemaVersion === schemaVersion && state.instance === target)
+  valid(state.schemaVersion === terraceSchema && state.instance === target)
   valid(typeof state.gardenId === 'string' && /^[a-z0-9_-]{1,128}$/i.test(state.gardenId))
   valid(typeof state.appVersion === 'string' && /^\d+\.\d+\.\d+$/.test(state.appVersion))
   valid([state.revision,state.createdAt,state.updated,state.bioTime,state.lastSeen,state.lastShoot].every(count))
@@ -211,6 +211,9 @@ function validateGarden(state, target) {
     valid(state.plants[1].id!=='e1')
   }
   validateStrawberry(state.plants[2],state.pots[2],state.berryTime)
+  return validateBasil(state)
+}
+function validateBasil(state){
   const plant = state.plants[0]
   fields(plant,'id species potId x y plantedAt leaves cuts shoots axes life')
   valid(plant.id==='b1' && plant.species==='basilikum' && plant.potId===state.pots[0].id &&
@@ -304,12 +307,12 @@ function validateGarden(state, target) {
   return state
 }
 
-function createGarden(instance,sound) {
+function createTerrace(instance,sound) {
   const now = Date.now()
   const pots = gardenPots()
   for(const pot of pots)pot.reserve=fullReserve
   return addStrawberry({
-    schemaVersion, instance, gardenId:crypto.randomUUID(), revision:0,kresseTime:0,soilRemainder:0,
+    schemaVersion:terraceSchema, instance, gardenId:crypto.randomUUID(), revision:0,kresseTime:0,soilRemainder:0,
     createdAt:now, updated:now, appVersion:version, bioTime:0, lastSeen:now, lastShoot:0,
     plants:[{id:'b1',species:'basilikum',potId:pots[0].id,x:pots[0].x-4,y:pots[0].y-1,plantedAt:0,
       leaves:structuredClone(initialLeaves),cuts:[],shoots:[],axes:basilAxes(0),life:{since:0,tips:[],trims:[]}}],
@@ -317,9 +320,9 @@ function createGarden(instance,sound) {
   })
 }
 
-function loadGarden(raw,target,sound) {
-  if (raw?.schemaVersion > schemaVersion) throw new GardenError('Neueres Datenformat. Nur Lesen und Export möglich.')
-  valid([1,2,3,4,5,6,7,8,9,10,schemaVersion].includes(raw?.schemaVersion))
+function loadTerrace(raw,target,sound) {
+  if (raw?.schemaVersion > terraceSchema) throw new GardenError('Neueres Datenformat. Nur Lesen und Export möglich.')
+  valid([1,2,3,4,5,6,7,8,9,10,terraceSchema].includes(raw?.schemaVersion))
   valid(raw.instance===target || (raw.schemaVersion<3 && raw.instance===undefined && target==='dev'),
     'Die Datei gehört nicht zur ausgewählten Instanz.')
   const state = structuredClone(raw)
@@ -329,7 +332,7 @@ function loadGarden(raw,target,sound) {
   if(state.schemaVersion===8)return migrateRenewal(state,target)
   if(state.schemaVersion===9)return migrateBasil(state,target)
   if(state.schemaVersion===10)return migrateTerrace(state,target)
-  if (state.schemaVersion===schemaVersion) return validateGarden(state,target)
+  if (state.schemaVersion===terraceSchema) return validateTerrace(state,target)
   valid(Array.isArray(state.plants) && (state.schemaVersion===4 || state.plants.length===1) && state.plants[0]?.id==='b1')
   const plant = state.plants[0]
   if (state.schemaVersion===1) {
@@ -427,8 +430,8 @@ function migrateTerrace(state,target){
     (state.plants.length===1 || state.plants[1]) && Array.isArray(state.pots) &&
     state.pots.length===2 && state.pots[0]?.id==='topf' && state.pots[1]?.id==='anzucht')
   addStrawberry(state)
-  state.schemaVersion=schemaVersion
-  return validateGarden(state,target)
+  state.schemaVersion=terraceSchema
+  return validateTerrace(state,target)
 }
 
 function stamp(state) {

@@ -46,7 +46,7 @@ class Remote {
     assert.equal(state.instance,this.channel)
     assert.ok(!JSON.stringify(state).includes('fixture'))
     if (this.fault==='race') {
-      state.pots[0].moisture.fill(0.98)
+      state.beds[0].moisture.fill(0.98)
       this.commit(state)
       return res.writeHead(409).end()
     }
@@ -79,7 +79,7 @@ async function setup(t,chrome,channel) {
     read.onsuccess=()=>resolve(read.result)
   })`)
   async function edit(value) {
-    await js(`garden.pots[0].moisture[0]=${value};save()`)
+    await js(`garden.beds[0].moisture[0]=${value};save()`)
     await until(()=>js('localState.pending===0'),'IndexedDB')
     assert.equal(await js('localState.error'),'')
   }
@@ -105,438 +105,115 @@ async function setup(t,chrome,channel) {
   return {remote,js,restart,idle,sync,configure,saved,meta,copies,edit,create,restore}
 }
 
-function previousFormat(snapshot) {
-  const state=structuredClone(snapshot)
-  const [plant]=state.plants
-  Object.assign(plant,{x:366,y:491})
-  delete plant.potId
-  delete plant.axes
-  delete plant.life
-  state.plants.length=1
-  state.schemaVersion=3
-  delete state.kresseTime
-  delete state.berryTime
-  delete state.soilRemainder
-  state.appVersion='1.0.0'
-  state.objects=[{id:'topf',x:370,y:492},{id:'kanne',x:919,y:591},{id:'schere',x:815,y:761}]
-  state.moisture=state.pots[0].moisture
-  delete state.pots
-  return state
-}
-
 for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchronisation '+channel,{timeout:150000},async t=>{
   const chrome=await launch(t)
   const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome,channel),sub))
 
-  if (channel==='test') {
-    await scenario('Alle drei Pflanzen richten sich schon vor dem nächsten Bodenschritt auf',
-      async ({js,create})=>{
-        await create()
-        await js(`let now=garden.lastSeen
-          Date.now=()=>now
-          sow(garden,659,518)
-          garden.plants[1].coveredAt=garden.plants[1].wateredAt=0
-          garden.bioTime=garden.kresseTime=garden.berryTime=48*hour
-          for(const p of garden.pots){p.reserve=0;p.moisture.fill(0)}
-          drawGarden()`)
-        const poses=()=>js(`[leaves.find(b=>b.id==='west').el.getAttribute('transform'),
-          shields[0].dy,$('berryPlant').firstElementChild.getAttribute('d')]`)
-        const dry=await poses()
-        await js('for(let i=0;i<3;i++)waterPot(garden,i,8,.85);now+=30000;refreshGrowth()')
-        const half=await poses()
-        await js('now+=30000')
-        await until(()=>js('garden.pots.every(p=>droop(p)===0)'),'Blätter wieder oben')
-        const wet=await poses()
-        for(let i=0;i<3;i++){
-          assert.notEqual(dry[i],half[i])
-          assert.notEqual(half[i],wet[i])
+  if(channel!=='prod')await scenario('Terrasse bleibt archiviert, leerer Start genau einmal mit geprüfter Datei-ID',
+    async ({js,restart,saved,meta,remote,configure,edit,sync})=>{
+      await js(`new Promise(resolve=>{
+        const tx=db.transaction('states','readwrite')
+        tx.objectStore('states').put(createTerrace(instanceId,true),oldKey)
+        tx.oncomplete=()=>resolve(true)
+      })`)
+      await restart()
+      const empty=await saved(),base=await meta()
+      assert.deepEqual(empty.plants,[])
+      assert.equal(empty.beds.length,15)
+      const git=execFileSync('git',['hash-object','--stdin'],{input:JSON.stringify(empty)+'\n',encoding:'utf8'})
+      assert.equal(base.confirmedSha,git.trim())
+      assert.equal(base.pendingRevision,null)
+      assert.equal(await js(`new Promise(resolve=>{
+        const req=db.transaction('states').objectStore('states').get(oldKey)
+        req.onsuccess=()=>resolve(req.result.schemaVersion)
+      })`),11)
+      remote.history.push({state:empty,sha:base.confirmedSha})
+      await configure()
+      await edit(.44)
+      await sync('save')
+      assert.equal(remote.current.state.revision,empty.revision+1)
+      await restart()
+      assert.deepEqual(await saved(),remote.current.state)
+    })
+  if(channel==='test'){
+    const tap=async(x,y)=>{
+      await chrome.touch('Start',x,y)
+      await chrome.touch('End')
+    }
+    await scenario('15 Plätze, Ausgraben, Abbruch, Rückgängig und erneutes Pflanzen',
+      async ({js,idle,restart,saved})=>{
+        const plots=await js('plots')
+        assert.equal(plots.length,15)
+        assert.deepEqual(await js('garden.plants'),[])
+        for(const {x,y,slot} of plots){
+          await tap([132,316,505][slot%3],744)
+          await tap(x,y)
         }
-      })
-
-    await scenario('Terrasse per Touch, Abbruch, Umtopfen, Giessen, Ernte und Neustart',
-      async ({js,create,idle,saved,restart,sync,remote})=>{
-        await create()
-        const tap=async(x,y)=>{
-          await chrome.touch('Start',x,y)
-          await chrome.touch('End')
-          await idle()
-        }
-        await js("$('arrange').click()")
-        for(const end of ['Cancel','End']){
-          await chrome.touch('Start',280,603)
-          await chrome.touch('Move',240,650)
-          await chrome.touch(end)
-          await idle()
-          assert.equal((await saved()).pots[0].x,end==='Cancel'?280:240)
-        }
-        await js("$('repotMode').click()")
-        await tap(240,625)
-        await tap(996,523)
-        await js("$('gardenDone').click()")
-        const moved=await saved()
-        assert.equal(moved.revision,3)
-        assert.equal(moved.plants[0].potId,'glasur')
-        assert.equal(moved.plants[2].potId,'topf')
-        assert.equal(moved.pots[2].moisture[0],.12)
-        await sync('save')
-        assert.deepEqual(remote.current.state,moved)
-        await restart()
-        assert.deepEqual(await saved(),moved)
-        await chrome.touch('Start',1075,714)
-        await chrome.touch('Move',1090,300)
-        await until(()=>js('garden.pots[0].moisture.some(v=>v>0)'),'Wasser rechts')
-        await chrome.touch('End')
         await idle()
-        assert.equal((await saved()).pots[2].moisture[0],.12)
-        await js(`observeBerries(garden)
-          for(let i=0;i<8;i++){
-            garden.pots[2].moisture.fill(1)
-            garden.lastSeen-=12*hour
-            refreshGrowth()
-          }`)
+        const full=await saved()
+        assert.equal(full.plants.length,15)
+        assert.equal(new Set(full.plants.map(p=>p.id)).size,15)
+        await chrome.touch('Start',1066,742)
+        await chrome.touch('Move',600,445)
+        await chrome.touch('Cancel')
+        assert.equal(await js('garden.plants.length'),15)
+        await tap(1066,742)
+        await tap(600,445)
         await idle()
-        await tap(240-93,539-126+33+22)
-        assert.equal((await saved()).plants[2].fruit[0].round,1)
-        await restart()
-        assert.equal(await js("garden.plants[2].fruit[0].round"),1)
-      })
-
-    await scenario('Basilikum-Blütenstand schneiden, Nachbarn erhalten und nach Neustart zurücknehmen',
-      async ({js,create,idle,saved,restart})=>{
-        await create()
-        await js(`for(let n=0;n<16;n++){
-          garden.pots[0].moisture.fill(1)
-          garden.lastSeen-=12*hour
-          refreshGrowth()
-        }
-        save()`)
-        await idle()
-        // Den gerade abfallenden Blütenstand in der Animationsgruppe auslassen.
-        const spikes=()=>js("document.querySelectorAll('#plant > .basilSpike').length")
-        assert.equal(await spikes(),3)
-        const before=await saved()
-        for(const end of ['Cancel','End']){
-          const [x,y]=await js(`(()=>{
-            const t=shootViews.get('a').tip
-            return [t.x-90+153,491+(t.y-t.height*.6-491)*basilScale+14]
-          })()`)
-          await chrome.touch('Start',980,765)
-          await chrome.touch('Move',x,y)
-          assert.equal(await js("selected?.tip && selected.id"),'a')
-          await chrome.touch(end)
-          await idle()
-          if(end==='Cancel')assert.deepEqual(await saved(),before)
-        }
-        assert.equal(await spikes(),2)
-        await restart()
-        assert.equal(await spikes(),2)
-        assert.equal(await js("shootViews.has('al') && shootViews.has('ar')"),true)
+        const others=full.plants.filter(p=>p.slot!==7).map(p=>p.id)
+        assert.deepEqual((await saved()).plants.map(p=>p.id),others)
         await js("$('undo').click()")
         await idle()
-        assert.equal(await spikes(),3)
-        assert.deepEqual((await saved()).plants[0],before.plants[0])
-      })
-
-    await scenario('10000×, Samenstand und Schildblatt schneiden, Abbruch und Rückgängig nach Neustart',
-      async ({js,create,idle,saved,restart})=>{
-        await create()
-        await js(`let now=garden.lastSeen
-          Date.now=()=>now
-          sow(garden,659,518)
-          garden.plants[1].coveredAt=garden.kresseTime
-          waterPot(garden,1,8,1)
-          $('growthControls').lastElementChild.click()
-          now+=1000
-          refreshGrowth()`)
-        assert.equal(await js('growthSpeed'),10000)
-        assert.equal(await js('garden.kresseTime-garden.plants[1].wateredAt'),10000000)
-        await js(`for(let i=0;i<40;i++){
-            now+=4320
-            refreshGrowth()
-          }
-          setGrowthSpeed(1)`)
+        assert.equal(await js('entryAt(7).id'),full.plants[7].id)
+        await tap(1066,742)
+        await tap(600,445)
         await idle()
-        const fruitCount=await js("document.querySelectorAll('.fruit').length")
-        assert.ok(fruitCount>=4)
-        assert.ok(await js("document.querySelectorAll('.blossom').length")>0)
-        for(const [id,end] of [['bluete-0','Cancel'],['bluete-0','End'],['schild-6','End']]){
-          const [x,y]=await js(`(()=>{
-            const b=kresseTargets.find(t=>t.id==='${id}')
-            return [garden.plants[1].x+b.x+153,garden.plants[1].y+b.y+14]
-          })()`)
-          await chrome.touch('Start',980,765)
-          await chrome.touch('Move',x,y)
-          assert.equal(await js('selected?.id'),id)
-          await chrome.touch(end)
-          await idle()
-        }
-        assert.deepEqual((await saved()).plants[1].cuts.map(c=>c.id),['bluete-0','schild-6'])
         await restart()
-        assert.equal(await js("document.querySelectorAll('.fruit').length"),fruitCount-1)
-        assert.equal(await js('shields.length'),8)
-        await js("$('undo').click()")
+        assert.deepEqual((await saved()).plants.map(p=>p.id),others)
+        await tap(132,744)
+        await tap(600,445)
         await idle()
-        assert.equal(await js('shields.length'),9)
-        await js("$('undo').click()")
-        await idle()
-        assert.equal(await js("document.querySelectorAll('.fruit').length"),fruitCount)
+        assert.equal((await saved()).plants.length,15)
+        assert.notEqual(await js('entryAt(7).id'),full.plants[7].id)
       })
-
-    await scenario('Einzelnen verzweigten Seitentrieb schneiden, Nachbar erhalten und Schnitt zurücknehmen',
-      async ({js,create,idle,saved,restart,sync,remote})=>{
-        await create()
-        await js(`cutStem(garden,stemNodes[0])
-          advanceClock(garden,garden.lastSeen+3*hour)
-          pinchTip(garden,'a1L')
-          advanceClock(garden,garden.lastSeen+2*hour)
-          drawGarden();save()`)
+    await scenario('Samen bedecken, einzeln giessen, Zeitraffer und Neustart',
+      async ({js,idle,restart,saved})=>{
+        await tap(316,744)
+        await tap(600,445)
+        await tap(600,445)
+        await tap(695,744)
+        await tap(600,445)
         await idle()
-        const before=await saved()
-        const [x,y]=await js(`(()=>{
-          const path=shootViews.get('a1L').stem.firstElementChild
-          const p=path.getPointAtLength(path.getTotalLength()*.55)
-          return [p.x-90+153,69+p.y*.86+14]
+        const g=await saved()
+        assert.equal(typeof g.plants[0].plant.wateredAt,'number')
+        assert.ok(g.beds[7].moisture[8]>0)
+        assert.equal(g.beds[6].moisture[8],0)
+        await js('setGrowthSpeed(10000)')
+        await until(()=>js("seedStage(entryAt(7).plant,entryAt(7).age)==='sprout'"),'Keimung')
+        await js('setGrowthSpeed(1)')
+        await idle()
+        await restart()
+        assert.equal(await js('seedStage(entryAt(7).plant,entryAt(7).age)'),'sprout')
+      })
+    await scenario('Stiel in der Nahansicht entfernen und zurücknehmen',
+      async ({js,idle,saved})=>{
+        await tap(132,744)
+        await tap(600,445)
+        await tap(884,744)
+        await tap(600,445)
+        const pos=await js(`(()=>{
+          const b=document.querySelector('.stemTarget')
+          const p=new DOMPoint(0,0).matrixTransform(b.getScreenCTM()).matrixTransform($('scene').getScreenCTM().inverse())
+          return [p.x,p.y]
         })()`)
-        for(const end of ['Cancel','End']){
-          await chrome.touch('Start',980,765)
-          await chrome.touch('Move',x,y)
-          assert.equal(await js('selected?.branch && selected.id'),'a1L')
-          assert.deepEqual(await js("Array.from(new Set(branchParts(selected).map(el=>el.dataset.shoot))).sort()"),
-            ['a1L','a1Ll','a1Lr'])
-          await chrome.touch(end)
-          await idle()
-          if(end==='Cancel')assert.deepEqual(await saved(),before)
-        }
-        await sync('auto')
-        await restart()
-        assert.deepEqual(await saved(),remote.current.state)
-        assert.equal(await js("shootViews.has('a1R') && !shootViews.has('a1L') && !shootViews.has('a1Ll') && !shootViews.has('a1Lr')"),true)
+        await tap(...pos)
+        await idle()
+        assert.deepEqual((await saved()).plants[0].plant.cuts,['stem-a-1'])
         await js("$('undo').click()")
         await idle()
-        assert.deepEqual((await saved()).plants,before.plants)
-      })
-
-    await scenario('Linker Stielschnitt entfernt Seitenzweig und lässt den Knoten bis zum Austrieb frei',
-      async ({js,idle,restart,saved,create})=>{
-        await create()
-        const left=()=>js("leaves.filter(b=>['west-low','west-tip'].includes(b.id)).length")
-        const cut=async()=>{
-          await chrome.touch('Start',980,765)
-          await chrome.touch('Move',367,379)
-          assert.equal(await js("selected?.stem && selected.id"),'b')
-          assert.equal(await js("branchParts(selected).every(el=>el.classList.contains('prunePreview'))"),true)
-          await chrome.touch('End')
-          await idle()
-        }
-        assert.equal(await left(),2)
-        await cut()
-        await restart()
-        assert.equal(await left(),0)
-        assert.equal(await js("branchParts(stemTargets[1]).length"),0)
-        assert.equal(await js("stemTargets[1].el.style.display"),'none')
-        await js('garden.lastSeen-=16*60000;refreshGrowth()')
-        assert.equal(await js("shootViews.has('b1L') && shootViews.has('b1R')"),true)
-        await cut()
-        assert.equal(await js("branchParts(stemTargets[1]).length"),0)
-        assert.deepEqual((await saved()).plants[0].cuts,['stem-b-1','stem-b-2'])
-        await js("$('undo').click()")
-        await idle()
-        assert.equal(await js("shootViews.has('b1L') && shootViews.has('b1R')"),true)
-        await js("$('undo').click()")
-        await idle()
-        assert.equal(await left(),2)
-      })
-
-    await scenario('Spitze und ganzer Stiel mit Schere, Abbruch, Sync und Rückgängig',
-      async ({js,create,idle,saved,restart,sync,remote})=>{
-        await create()
-        async function trim(x,y,end='End'){
-          await chrome.touch('Start',980,765)
-          await chrome.touch('Move',x-90+153,69+y*.86+14)
-          assert.equal(await js('selected?.id'),'a')
-          await chrome.touch(end)
-          await idle()
-        }
-        const bud=await js("shootViews.get('a').tip.y")
-        await trim(350,bud-22)
-        const fork=await saved()
-        assert.equal(fork.plants[0].axes.length,5)
-        await trim(366,300,'Cancel')
-        assert.deepEqual(await saved(),fork)
-        await trim(366,300)
-        assert.equal(await js("shootViews.has('a')"),false)
-        await sync('auto')
-        await restart()
-        assert.deepEqual(await saved(),remote.current.state)
-        assert.equal(await js("shootViews.has('a1L') || shootViews.has('a1R')"),false)
-        await js('garden.lastSeen-=15*60000;refreshGrowth()')
-        assert.equal(await js("shootViews.has('a1L') && shootViews.has('a1R')"),true)
-        assert.equal(await js("leaves.some(b=>b.id==='crown-l')"),false)
-        await js("$('undo').click()")
-        await idle()
-        assert.deepEqual((await saved()).plants[0],fork.plants[0])
-        await js("$('undo').click()")
-        await idle()
-        assert.equal(await js("!!shootViews.get('a').tip"),true)
-      })
-
-    await scenario('Debug-Tempo zählt nur aktive Zeit und bleibt ausserhalb des Spielstands',
-      async ({js,saved,idle,restart})=>{
-        const speed=n=>js(`$('growthControls').querySelector('[value="${n}"]').click()`)
-        const active=()=>js("Number($('growthControls').querySelector('[aria-pressed=true]').value)")
-        assert.equal(await js("$('growthControls').hidden"),false)
-        assert.equal(await active(),1)
-        await js(`let now=garden.lastSeen
-          Date.now=()=>now
-          sow(garden,659,518)
-          garden.plants[1].coveredAt=garden.bioTime
-          waterPot(garden,1,8,.5)
-          save()`)
-        await idle()
-        const base=(await saved()).bioTime
-        await js('now+=1000')
-        await speed(10)
-        await js('now+=6000')
-        await speed(100)
-        await idle()
-        assert.equal((await saved()).bioTime-base,61000)
-        assert.equal(await active(),100)
-        await js('now+=4200;refreshGrowth()')
-        await idle()
-        assert.equal(await js('shields.length'),1)
-        assert.equal((await saved()).bioTime-base,481000)
-        assert.equal((await saved()).lastSeen,await js('now'))
-        await js("now+=300;$('debugOption').click()")
-        await idle()
-        assert.equal(await js("$('growthControls').hidden"),true)
-        assert.equal((await saved()).bioTime-base,511000)
-        await speed(100)
-        assert.equal(await active(),1)
-        await js("$('debugOption').click()")
-        await speed(10)
-        await js("now+=200;window.dispatchEvent(new Event('pagehide'))")
-        await idle()
-        assert.equal(await active(),1)
-        await js('now+=9000;refreshGrowth()')
-        assert.equal(await js('garden.bioTime')-base,522000)
-        await speed(1000)
-        assert.equal(await active(),1000)
-        await js('now+=1000;refreshGrowth()')
-        assert.equal(await js('garden.bioTime')-base,1522000)
-        await speed(1)
-        await idle()
-        await speed(1000)
-        await restart()
-        assert.equal(await active(),1)
-        assert.equal(await js('shields.length'),2)
-      })
-
-    await scenario('Ausgewachsene Kresse behält ihre Blüten, Wasser verdunstet auch ohne weiteren Austrieb',
-      async ({js,idle,restart})=>{
-        await js(`sow(garden,659,518)
-          garden.plants[1].coveredAt=garden.kresseTime
-          waterPot(garden,1,8,1)
-          for(let i=0;i<4;i++){
-            garden.pots.forEach(p=>p.moisture.fill(1))
-            garden.lastSeen-=12*hour
-            refreshGrowth()
-          }
-          save()`)
-        await idle()
-        await restart()
-        assert.equal(await js("document.querySelectorAll('.blossom').length"),2)
-        assert.ok(await js("$('seedWet').children.length")>0)
-        await js('garden.lastSeen-=12*hour;refreshGrowth()')
-        assert.equal(await js("$('seedWet').children.length"),0)
-        assert.equal(await js("document.querySelectorAll('.blossom').length"),2)
-      })
-
-    await scenario('Lokale und entfernte Migration von Schema 3 mit Originalkopie und bestätigter SHA',
-      async ({remote,js,edit,idle,restart,saved,meta,copies,sync,configure},sub)=>{
-        await edit(.57)
-        await js("cutting={id:1};highlight(leaves[0]);endCut({type:'pointerup',pointerId:1})")
-        await idle()
-        const old=previousFormat(await saved())
-        remote.commit(old)
-        const sha=remote.current.sha
-        await js(`new Promise(resolve=>{
-          const tx=db.transaction('states','readwrite')
-          tx.objectStore('states').put(${JSON.stringify(old)},key)
-          tx.objectStore('states').put(acknowledged({},localState.saved,{state:localState.saved,sha:'${sha}'}),syncKey)
-          tx.oncomplete=()=>resolve(true)
-        })`)
-        await restart()
-        for (const fresh of [false,true]) {
-          if (fresh) {
-            await chrome.visit(await serve(sub,remote))
-            await js('window.confirm=()=>true;void 0')
-            await sync('load')
-          }
-          const migrated=await saved()
-          assert.equal(migrated.schemaVersion,11)
-          assert.equal(migrated.revision,old.revision+1)
-          assert.equal(migrated.gardenId,old.gardenId)
-          assert.deepEqual(migrated.plants[0].shoots,old.plants[0].shoots)
-          assert.deepEqual(migrated.pots[0].moisture,old.moisture)
-          assert.deepEqual(migrated.pots[1].moisture,Array(17).fill(0))
-          assert.deepEqual(await copies(),[old])
-          assert.equal((await meta()).confirmedSha,sha)
-          assert.equal((await meta()).pendingRevision,migrated.revision)
-          assert.equal(remote.attempts,0)
-        }
-        await configure()
-        await sync('auto')
-        assert.equal(remote.attempts,1)
-        assert.deepEqual(remote.current.state,await saved())
-        assert.equal((await meta()).pendingRevision,null)
-      })
-
-    await scenario('Touch-Aussaat mit Abbruch, Neustart, getrenntem Wasser und Keimung',
-      async ({remote,js,create,idle,saved,restart,sync})=>{
-        await create()
-        const touch=chrome.touch
-        const stage=()=>js('seedStage(garden.plants[1],garden.bioTime)')
-        await touch('Start',520,718)
-        await touch('Move',655,520)
-        await touch('Cancel')
-        assert.equal(await stage(),'empty')
-        assert.equal((await saved()).revision,1)
-        await touch('Start',520,718)
-        await touch('Move',655,520)
-        await touch('End')
-        await idle()
-        assert.equal((await saved()).revision,2)
-        await restart()
-        assert.equal(await stage(),'seed')
-        for (const end of ['Cancel','End']) {
-          await touch('Start',580,520)
-          await touch('Move',725,518)
-          await touch(end)
-          await idle()
-          assert.equal(await stage(),end==='Cancel'?'seed':'covered')
-        }
-        assert.equal((await saved()).revision,3)
-        await touch('Start',1025,620)
-        await touch('Move',875,370)
-        await until(()=>js("garden.plants[1].wateredAt!==null"),'Wasser im zweiten Topf')
-        await touch('End')
-        await idle()
-        const planted=await saved()
-        assert.equal(planted.revision,4)
-        assert.equal(planted.pots[0].moisture[0],.12)
-        assert.equal(planted.pots[0].moisture.reduce((a,b)=>a+b),.12)
-        await sync('auto')
-        assert.deepEqual(remote.current.state,planted)
-        await restart()
-        assert.equal(await stage(),'watered')
-        await js('garden.lastSeen-=8*60000;refreshGrowth()')
-        await idle()
-        assert.equal(await stage(),'sprout')
-        assert.equal(await js("$('seedling').querySelectorAll('use').length"),1)
-        assert.deepEqual((await saved()).plants[1],planted.plants[1])
+        assert.deepEqual((await saved()).plants[0].plant.cuts,[])
       })
   }
-
   if (channel==='prod') await scenario('Geschenk ohne ersten Guss vorbereiten und im einfachen Modus sichern',
     async ({remote,js,configure,idle,restart,saved,sync,meta,edit})=>{
       const compact=()=>js("!$('debugOption').checked && $('growthControls').hidden && $('detailsPanel').hidden && $('githubSync').hidden && $('transfer').hidden")
@@ -549,7 +226,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await idle()
       await sync('auto')
       assert.equal(remote.attempts,0)
-      assert.deepEqual((await saved()).pots[0].moisture,Array(17).fill(0))
+      assert.deepEqual((await saved()).beds[0].moisture,Array(17).fill(0))
       assert.equal(await js("$('prepareGift').hidden && !$('createRemote').hidden"),true)
       await js("window.confirm=()=>true;$('createRemote').click()")
       await idle()
@@ -599,7 +276,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await sync('save')
       assert.equal(remote.attempts,1)
       assert.deepEqual(remote.history[0],good)
-      assert.equal((await saved()).pots[0].moisture[0],0.34)
+      assert.equal((await saved()).beds[0].moisture[0],0.34)
       assert.equal((await meta()).confirmedSha,good.sha)
     })
 
@@ -619,7 +296,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await chrome.restartBrowser()
       await restart()
       const pending=await saved()
-      assert.equal(pending.pots[0].moisture[0],0.55)
+      assert.equal(pending.beds[0].moisture[0],0.55)
       remote.status=0
       remote.fault=''
       await js("dispatchEvent(new Event('online'))")
@@ -691,8 +368,8 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       assert.equal((await meta()).conflictSha,other.sha)
       const pair=await copies()
       assert.equal(pair.length,2)
-      assert.deepEqual(pair.find(c=>c.pots[0].moisture[0]===0.72),local)
-      assert.deepEqual(pair.find(c=>c.pots[0].moisture[0]===0.98),other.state)
+      assert.deepEqual(pair.find(c=>c.beds[0].moisture[0]===0.72),local)
+      assert.deepEqual(pair.find(c=>c.beds[0].moisture[0]===0.98),other.state)
       remote.fault=''
       await restart()
       await sync('save')
@@ -701,10 +378,10 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await js('window.confirm=()=>true;void 0')
       await sync('load')
       assert.deepEqual(await saved(),other.state)
-      await restore(pair.find(c=>c.pots[0].moisture[0]===0.72))
+      await restore(pair.find(c=>c.beds[0].moisture[0]===0.72))
       await sync('save')
       assert.equal(remote.current.state.revision,3)
-      assert.deepEqual(remote.current.state.pots[0].moisture,local.pots[0].moisture)
+      assert.deepEqual(remote.current.state.beds[0].moisture,local.beds[0].moisture)
       assert.deepEqual(remote.history[1],other)
       assert.equal((await meta()).pendingRevision,null)
     })
@@ -715,7 +392,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       const original=remote.current
       await edit(0.75)
       const other=structuredClone(original.state)
-      other.pots[0].moisture.fill(0.9)
+      other.beds[0].moisture.fill(0.9)
       remote.commit({...other,revision:2})
       await sync('save')
       assert.ok((await meta()).conflictSha)
@@ -727,7 +404,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await js('window.confirm=()=>false;void 0')
       await sync('load')
       assert.match(await js("$('syncReport').textContent"),/Konflikt weiterhin offen/)
-      assert.equal((await saved()).pots[0].moisture[0],0.75)
+      assert.equal((await saved()).beds[0].moisture[0],0.75)
       assert.ok((await meta()).conflictSha)
       await js('window.confirm=()=>true;void 0')
       await sync('load')
@@ -775,7 +452,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       assert.deepEqual(await saved(),old[1].state)
       await restore(JSON.parse(exported))
       assert.equal((await saved()).revision,3)
-      assert.equal((await saved()).pots[0].moisture[0],0.12)
+      assert.equal((await saved()).beds[0].moisture[0],0.12)
       assert.equal((await meta()).pendingRevision,3)
       assert.deepEqual(remote.history,old)
     })
@@ -783,11 +460,11 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
   await scenario('Git-Bundle in separatem Repo: Schnitt und Austrieb als neue Revision wiederherstellen',
     async ({remote,create,js,idle,sync,restore,restart,saved},sub)=>{
       await create()
-      await js("cutting={id:1};highlight(leaves[0]);endCut({type:'pointerup',pointerId:1})")
+      await js("{const e=plantAt(garden,0,'basilikum');previous=structuredClone(e);cutPart(e,e.plant.leaves[0]);drawGarden();save()}")
       await idle()
       await sync('save')
       const cut=await saved()
-      assert.equal(cut.plants[0].shoots.length,1)
+      assert.equal(cut.plants[0].plant.shoots.length,1)
       await js("$('undo').click()")
       await idle()
       await sync('save')
@@ -816,7 +493,8 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       const restored=await saved()
       assert.equal(restored.revision,4)
       assert.equal(restored.gardenId,cut.gardenId)
-      assert.deepEqual(restored.plants,cut.plants)
+      assert.equal(restored.plants[0].age-cut.plants[0].age,restored.bioTime-cut.bioTime)
+      assert.deepEqual(restored.plants,[{...cut.plants[0],age:restored.plants[0].age}])
       assert.deepEqual(restored,remote.current.state)
       assert.deepEqual(remote.history.slice(0,3),history)
       commit(restored)

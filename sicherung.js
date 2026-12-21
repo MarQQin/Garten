@@ -48,14 +48,12 @@ function showPreview(raw,label) {
   const state = loadGarden(raw,instanceId,sound)
   const base = localState.saved
   const revision = Math.max(base?.revision ?? 0,state.revision) + 1
-  const plant = state.plants[0]
   const copy = base && state.gardenId !== base.gardenId
   previewState = {state,base,raw}
   $('previewTitle').textContent = label + ' · ' + instanceId + ' · Revision ' + state.revision
   $('previewDetails').textContent = timeLabel(state.updated) + ' · Schema ' + raw.schemaVersion +
     (raw.schemaVersion < schemaVersion ? ' → ' + schemaVersion : '') + ' · ' +
-    'Schnitte: ' + plant.cuts.length + ' · Triebe: ' + (plant.shoots.length+plant.axes.length) +
-    (state.plants[1] ? ' · mit Kapuzinerkresse' : ' · ein Topf frei') + ' · Walderdbeere'
+    state.plants.length + ' von ' + bedCount + ' Plätzen bepflanzt'
   $('previewEffect').textContent = (copy ? 'Andere Garten-ID. Der Inhalt wird in deinen Garten kopiert. ' : '') +
     (base ? 'Revision ' + base.revision + ' bleibt als lokale Kopie erhalten. ' : '') +
     'Nach Übernahme gilt Revision ' + revision + '.'

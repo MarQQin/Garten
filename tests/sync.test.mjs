@@ -6,7 +6,7 @@ import {runInNewContext} from 'node:vm'
 function fixture(instanceId='dev',origin='http://localhost:5173',channel='dev',pathname='/') {
   const api = {instanceId,location:{origin,pathname},buildInfo:{channel},crypto,structuredClone,
     version:'1.0.0',TextEncoder,TextDecoder,atob,btoa,AbortController,setTimeout,clearTimeout}
-  for (const name of ['austrieb.js','datenformat.js','github-sync.js']) {
+  for (const name of ['austrieb.js','datenformat.js','beet.js','github-sync.js']) {
     runInNewContext(readFileSync(new URL('../'+name,import.meta.url),'utf8'),api)
   }
   const state = api.createGarden(instanceId,true)
@@ -22,7 +22,7 @@ test('Erstanlage, verlorene Antwort und spätere Gesten',()=>{
   assert.equal(api.syncDecision(null,null,remote),'load')
   assert.equal(api.syncDecision(state,meta,null),'create')
   meta.flight=structuredClone(state)
-  state.pots[0].moisture[0]=0.55
+  state.beds[0].moisture[0]=0.55
   api.stamp(state)
   meta.pendingRevision=2
   assert.equal(api.syncDecision(state,meta,remote),'confirm')
@@ -40,7 +40,7 @@ test('Nur validierte dev.json lesen, UTF-8 und SHA korrekt übertragen',async()=
   const file={content:api.encodeGarden(state),encoding:'base64',sha:remote.sha,path:'dev.json',type:'file'}
   assert.equal(JSON.stringify(api.readSyncFile(file).state),JSON.stringify(state))
   for (const change of [{path:'prod.json'},{content:'!'},{sha:''},
-    {content:api.encodeGarden({...state,instance:'test'})},{content:api.encodeGarden({...state,schemaVersion:12})}]) {
+    {content:api.encodeGarden({...state,instance:'test'})},{content:api.encodeGarden({...state,schemaVersion:13})}]) {
     assert.throws(()=>api.readSyncFile({...file,...change}))
   }
   let request

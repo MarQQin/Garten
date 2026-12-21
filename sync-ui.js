@@ -1,5 +1,5 @@
 // Gleiches Schlüsselschema wie vor dem iPad-Ausbau. Bestehende dev-Zugänge bleiben gültig.
-const accessKey = key + ':zugang'
+const accessKey = oldKey + ':zugang'
 const syncLock = key + '-github'
 let syncBusy = false, syncConfigured = false, autoEnabled = false, syncStarted = false
 let lastLocalRevision, syncRetry = 0, syncTimer, syncDeadline
@@ -119,7 +119,7 @@ async function confirmRemote(remote) {
 }
 
 function restoreRemote(remote) {
-  if (!transferEnabled() || drag || cutting || sowing) throw new SyncError('Bitte die lokale Speicherung abwarten.')
+  if (!transferEnabled() || drag) throw new SyncError('Bitte die lokale Speicherung abwarten.')
   if (localState.sync?.confirmedSha && localState.saved?.gardenId !== remote.state.gardenId) {
     throw new SyncError('Abweichende Garten-ID. Keine Übernahme.')
   }
@@ -172,7 +172,7 @@ async function syncLocked(mode) {
     throw error
   }
   showRemote(remote)
-  if (!transferEnabled() || drag || cutting || sowing) throw new SyncError('Lokaler Spielstand wird bearbeitet.',true)
+  if (!transferEnabled() || drag) throw new SyncError('Lokaler Spielstand wird bearbeitet.',true)
   const {saved,sync} = localState
   const action = syncDecision(saved,sync,remote)
   if (mode === 'load' && remote && before?.sha === remote.sha) return restoreRemote(remote)
@@ -294,7 +294,7 @@ if (syncEnabled) {
     : 'Nur einen eigenen Fine-grained Token für Garten-data verwenden. Er bleibt im Browser. Skripte auf diesem lokalen Ursprung können ihn lesen.'
   $('prepareGift').onclick = () => {
     if (!giftBuild || !syncConfigured || remoteFile !== null || localState.saved || localState.sync ||
-        !transferEnabled() || syncBusy || !navigator.onLine || drag || cutting || sowing) return
+        !transferEnabled() || syncBusy || !navigator.onLine || drag) return
     // Nur lokal speichern. Erst „prod.json anlegen“ prüft erneut und fragt vor dem Upload nach.
     save()
   }
