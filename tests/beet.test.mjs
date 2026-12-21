@@ -58,15 +58,16 @@ test('15 Pflanzen wachsen getrennt, tägliches Giessen, Erholung und Stand nach 
   assert.ok(g.plants[2].plant.fruit.some(f=>f.round>0))
 })
 
-test('Vorschau und Pflanzung erlauben 30 Prozent engere Abstände',()=>{
-  for(const [i,r] of [78,85,70].entries()){
+test('Halber Mindestabstand bei Vorschau, Pflanzung und Laden aller zehn Arten',()=>{
+  const species=[...kinds,'winde',...additions]
+  for(const [i,r] of [78,85,70,78,94,72,86,90,76,69].entries()){
     const g=api.createGarden('test',true)
-    api.plantAt(g,{x:400,y:400},kinds[i])
-    const limit=2*r*.7
+    api.plantAt(g,{x:400,y:400},species[i])
+    const limit=r*.7
     for(const delta of [-.1,.1]){
       const p={x:400+limit+delta,y:400}
-      assert.equal(api.roomFor(g,p,kinds[i]),delta>0)
-      assert.equal(!!api.plantAt(g,p,kinds[i]),delta>0)
+      assert.equal(api.roomFor(g,p,species[i]),delta>0)
+      assert.equal(!!api.plantAt(g,p,species[i]),delta>0)
     }
     assert.equal(api.loadGarden(g,'test').plants.length,2)
   }

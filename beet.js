@@ -15,7 +15,7 @@ function ground(x,y){
   return Math.abs(u)**4+Math.abs(v)**4+.065*Math.sin(x/72+y/67)+.035*Math.cos(x/31-y/44)
 }
 function spacing(species){
-  return .7 * (meadow[species]?.radius??[78,85,70,78][speciesNames.indexOf(species)])
+  return .35 * (meadow[species]?.radius??[78,85,70,78][speciesNames.indexOf(species)])
 }
 function roomFor(state,{x,y},species,ignore){
   const radius=spacing(species)
