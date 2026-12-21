@@ -1,7 +1,7 @@
 // Die Topfmitte ist jeweils der Ursprung der Erde. Alle Gesten verwenden Gartenkoordinaten.
 let sowing=null, choosingSeed=false, hintTimer
 const shields=[]
-const soilWidths=[166,130]
+const soilWidths=[166,130,114]
 const packetPose=(x,y,angle=-10)=>'translate('+x+' '+y+') rotate('+angle+')'
 
 function showSeedHint(text,temporary=false) {
@@ -84,7 +84,8 @@ function drawNasturtium() {
     if (choosingSeed) add('seedling','<ellipse rx="84" ry="26" fill="#ffe3a5" fill-opacity=".16" stroke="#ffe4a6" stroke-dasharray="9 9" stroke-width="3"/><use href="#grainSeed" opacity=".8"/>')
     return
   }
-  view.setAttribute('transform','translate('+(plant.x-pot.x)+' '+(plant.y-pot.y)+')')
+  const fit=stage==='sprout'?Math.min(1,(1196-plant.x)/255,(plant.y-67)/460):1
+  view.setAttribute('transform',`translate(${plant.x-pot.x} ${plant.y-pot.y}) scale(${fit})`)
   if (stage==='seed') {
     add('seedling','<ellipse cy="5" rx="28" ry="13" fill="#60331e"/><use href="#grainSeed"/><g id="coverPreview" opacity="0">'+seedMound(false)+'</g>')
     return
@@ -135,7 +136,7 @@ function drawNasturtium() {
   for (const {id,dx,dy,radius,angle,color,progress} of leaves) {
     const scale=radius/50
     add('seedling',`<g transform="translate(${dx} ${dy})"><use href="#shieldLeaf" fill="${color}" transform="rotate(${angle}) scale(${scale} ${scale*(.63+.37*progress)})"/></g>`)
-    shields.push({el:view.lastElementChild,x:plant.x+dx,y:plant.y+dy,dx,dy,radius,bend:0})
+    shields.push({el:view.lastElementChild,x:plant.x+dx*fit,y:plant.y+dy*fit,dx,dy,radius:radius*fit,bend:0})
     kresseTargets.push({id,x:dx,y:dy,r:radius,el:view.lastElementChild})
   }
   for(const f of growingFlowers(plant,garden.kresseTime)){
@@ -180,7 +181,7 @@ function seedFeedback() {
 
 function inBed(p) {
   const pot=garden.pots[1]
-  return ((p.x-pot.x)/154)**2+((p.y-pot.y)/65)**2<=1
+  return ((p.x-pot.x)/(soilWidths[1]+16))**2+((p.y-pot.y)/65)**2<=1
 }
 
 function beginSowing(e) {

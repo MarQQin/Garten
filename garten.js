@@ -2,11 +2,7 @@ const $ = id => document.getElementById(id)
 const add = (id, html) => $(id).insertAdjacentHTML('beforeend', html)
 let seed = 42
 function rand(){ seed = seed * 16807 % 2147483647; return seed / 2147483647 }
-for(let i=0;i<75;i++){
-  const x=rand()*610,y=rand()*460-200
-  add('shade', '<ellipse rx="62" ry="21" transform="translate('+x+' '+y+') rotate('+ (rand()*110-80)+')"/>')
-}
-for(const [x,y,h] of [[794,385,95],[827,378,122],[1047,339,86],[1075,335,116],[1156,417,159],[1108,430,125]]){
+for(const [x,y,h] of [[794,385,95],[827,378,122],[1047,379,101],[1075,375,142],[1156,417,159],[1108,430,125]]){
   add('trees',`<path transform="translate(${x} ${y}) scale(${h/100})" d="M0 0Q-22 0 0-100Q23 0 0 0"/>`)
 }
 for(let i=0;i<390;i++){
@@ -60,8 +56,8 @@ function leaf(x,y,l,w,a,side,color){
   poseLeaf(leaves.at(-1))
 }
 function drawGarden(){
- const pot=garden.pots[0]
- $('basilPot').setAttribute('transform',`translate(${pot.x-370} ${pot.y-492})`)
+ positionTerrace()
+ drawStrawberry()
  choosingSeed=false
  showSowing()
  for(const b of leaves)b.el.remove()
@@ -133,8 +129,8 @@ function save(){
 function paintSoil(){
  garden.pots.forEach((pot,index)=>{
    const step=(soilWidths[index]-6)/8
-   const cx=index===0?370:0,cy=index===0?492:0
-   $(index===0?'wet':'seedWet').innerHTML=pot.moisture.map((v,i)=>v?`<ellipse cx="${cx+(i-8)*step}" cy="${cy+5+7*Math.sin(i*4)}" rx="${19+v*17}" ry="${10+v*19}" fill="#382119" opacity="${v*.71}"/>`:'').join('')
+   const cx=pot.id==='topf'?370:0,cy=pot.id==='topf'?492:0
+   $(soilGroups[pot.id]).innerHTML=pot.moisture.map((v,i)=>v?`<ellipse cx="${cx+(i-8)*step}" cy="${cy+5+7*Math.sin(i*4)}" rx="${19+v*17}" ry="${10+v*19}" fill="#382119" opacity="${v*.71}"/>`:'').join('')
  })
 }
 let audio,gain,sound=true,noise,nextDrop=0
@@ -200,14 +196,14 @@ can.onpointerdown=e=>{
  if(!ready||cutting||drag||sowing||localState.restoring||e.button!==0)return
  if(choosingSeed){choosingSeed=false;showSowing()}
  const p=point(e)
- drag={id:e.pointerId,dx:p.x-x,dy:p.y-y,x,y}
+ drag={id:e.pointerId,dx:Math.max(-30,Math.min(30,p.x-x)),dy:Math.max(-40,Math.min(40,p.y-y)),x,y}
  can.setPointerCapture(e.pointerId);enableAudio()
  requestAnimationFrame(frame)
 }
 can.onpointermove=e=>{
  if(e.pointerId!==drag?.id)return
  const p=point(e)
- drag.x=p.x-drag.dx;drag.y=p.y-drag.dy
+ drag.x=p.x-drag.dx+Math.max(0,p.x-915)*.89;drag.y=p.y-drag.dy
  if(e.clientX<0||e.clientX>=innerWidth||e.clientY<0||e.clientY>=innerHeight)finish()
 }
 function finish(){
@@ -220,6 +216,7 @@ function finish(){
    renderShoots()
    for(const b of leaves)poseLeaf(b)
    if(garden.plants[1]?.wateredAt!=null)drawNasturtium()
+   drawStrawberry()
  }
  dirty=false
  if(watered)seedFeedback()
@@ -249,7 +246,8 @@ function frame(now){
  const tx=x+scale*(-247*Math.cos(rad)+117*Math.sin(rad)),ty=lifted-scale*(247*Math.sin(rad)+117*Math.cos(rad))
  const target=potAt(tx-15)
  const flow=aimed&&angle<-23&&ty<(garden.pots[target]?.y??510)-12
- can.setAttribute('transform',`translate(${x} ${lifted}) rotate(${angle}) scale(${scale})`)
+ const rest=drag?0:Math.max(0,1-(Math.abs(x-canHome.x)+Math.abs(y-canHome.y)+Math.abs(angle))/180)
+ can.setAttribute('transform',`translate(${x+rest*50} ${lifted+rest*104}) rotate(${angle}) scale(${scale-rest*.25})`)
  $('shadow').style.opacity=drag?.1:.34
 
  if(flow){
@@ -277,13 +275,13 @@ function frame(now){
  for(const b of leaves){
    if(b.el.style.display==="none")continue
    const a=leafAngle(b)*Math.PI/180
-   const baseX=b.x+garden.pots[0].x-370,baseY=491+(b.y-491)*basilScale+garden.pots[0].y-492
-   const bx=baseX+b.side*b.l*.62*Math.cos(a),by=baseY+basilScale*b.l*.62*Math.sin(a)
-   const hit=flow&&ty<by&&Math.abs(tx-12-bx)<b.l*.46
+   const baseX=(b.x-370)*basilFit+garden.pots[0].x,baseY=((b.y-491)*basilScale-1)*basilFit+garden.pots[0].y
+   const bx=baseX+b.side*b.l*.62*Math.cos(a)*basilFit,by=baseY+basilScale*b.l*.62*Math.sin(a)*basilFit
+   const hit=flow&&ty<by&&Math.abs(tx-12-bx)<b.l*.46*basilFit
    if(hit && rand()<dt*3){
      const t=a+b.bend*Math.PI/180
-     drops.push({x:baseX+b.side*(b.l*Math.cos(t)-b.w*.4*Math.sin(t)),
-       y:baseY+basilScale*(b.l*Math.sin(t)+b.w*.4*Math.cos(t)),v:15,u:0})
+     drops.push({x:baseX+b.side*(b.l*Math.cos(t)-b.w*.4*Math.sin(t))*basilFit,
+       y:baseY+basilScale*(b.l*Math.sin(t)+b.w*.4*Math.cos(t))*basilFit,v:15,u:0})
    }
    b.bend+=((hit?9+3*Math.sin(now*.022):0)-b.bend)*k
    poseLeaf(b)
@@ -463,6 +461,10 @@ function renderShoots(){
 }
 let growthSpeed=1
 let growthTimer=setInterval(refreshGrowth,5000)
+// Nur während der Erholung braucht die normale Ansicht häufigere Updates.
+setInterval(()=>{
+ if(ready && growthSpeed===1 && garden.pots.some(recovering))refreshGrowth()
+},500)
 // Vor der 12-Stunden-Grenze einen veränderten Wasserstand sichern.
 // Sonst könnte ein Neustart ausgetrocknete Erde wieder feucht machen.
 function waterCheckpoint(saved){
@@ -470,27 +472,29 @@ function waterCheckpoint(saved){
    pot.reserve!==saved.pots[i].reserve || pot.moisture.some((v,j)=>v!==saved.pots[i].moisture[j]))
 }
 function refreshGrowth(switching=false){
- if(!ready||cutting||drag||sowing||localState.restoring)return
+ if(!ready||cutting||drag||sowing||moving||localState.restoring)return
  const plant=garden.plants[1]
  const growing=plant && plant.wateredAt!==null && (
    plant.leaves.some(l=>garden.kresseTime<plant.wateredAt+plant.germination+l.delay+l.duration) ||
    plant.flowers.some(f=>f.seenAt===null || garden.kresseTime<f.seenAt+156*hour))
  const soil=garden.pots[0].moisture
+ const angles=garden.pots.map(droop)
  const before=growthMilestone(garden)
  advanceGardenTime()
  const seenBasil=!document.hidden && observeBasil(garden)
  const observed=(!zoom && !document.hidden && observeFlowers(plant,garden.kresseTime)) || seenBasil
+ const berrySeen=!zoom && !document.hidden && !arranging && observeBerries(garden)
  const changed=soil!==garden.pots[0].moisture
  const matured=growthMilestone(garden)!==before
  if(changed || matured || visibleBasil(garden.plants[0]).shoots.some(s=>garden.bioTime<s.born+s.duration))renderShoots()
- if(changed){
-   paintSoil()
-   for(const b of leaves)poseLeaf(b)
- }
- if(growing || ((changed || matured) && plant?.wateredAt!=null))drawNasturtium()
+ const lifted=i=>angles[i]!==droop(garden.pots[i])
+ if(changed)paintSoil()
+ if(changed || lifted(0))for(const b of leaves)poseLeaf(b)
+ if(growing || ((changed || matured || lifted(1)) && plant?.wateredAt!=null))drawNasturtium()
+ if(changed || matured || berrySeen || lifted(2))drawStrawberry()
  if(matured)undo.hidden=!garden.plants[0].cuts.length && !plant?.cuts.length
  const saved=localState.saved
- if(saved && (observed || matured || waterCheckpoint(saved) ||
+ if(saved && (observed || berrySeen || matured || waterCheckpoint(saved) ||
    (growthSpeed>1 && (switching || garden.bioTime-saved.bioTime>=6*hour))))save()
 }
 function setGrowthSpeed(speed){
@@ -526,18 +530,17 @@ undo.onclick=()=>{
 }
 function putBack(){
  const home=sceneObjects.find(o=>o.id==='schere')
- shears.setAttribute('transform',zoom?'translate(620 495) scale(.86)':`translate(${home.x} ${home.y})`)
+ const p=garden.pots[0]
+ shears.setAttribute('transform',zoom?`translate(${620+p.x-280} ${495+p.y-492}) scale(.86)`:`translate(${home.x-95} ${home.y})`)
 }
 $('tools').onclick=e=>{
- if(!ready||e.target!==$('tools')||drag||cutting||sowing||running)return
+ if(!ready||arranging||e.target!==$('tools')||drag||cutting||sowing||running)return
  if(choosingSeed){choosingSeed=false;showSowing();return}
  const p=point(e)
- if(!zoom&&(p.x>500||p.y>750||p.x<10))return
+ const basil=garden.pots[0]
+ if(!zoom&&(Math.abs(p.x-basil.x)>230||p.y>basil.y+255))return
  zoom=!zoom
- for(const id of ['tools','scene'])$(id).setAttribute('viewBox',zoom?'-90 0 850 602':'0 0 1200 850')
- for(const id of ['can','shadow','nursery','sowingArea'])$(id).style.display=zoom?'none':''
- showSowing()
- putBack();resize()
+ setGardenView()
 }
 function highlight(b){
  if(selected===b)return
@@ -576,7 +579,7 @@ function moveShears(e){
  if(e.clientX<0||e.clientX>innerWidth||e.clientY<0||e.clientY>innerHeight)return endCut()
  const p=point(e)
  // Keep the cutting point clear of the hand.
- const sx=p.x-65,sy=p.y-14
+ const sx=p.x-65+(zoom?0:Math.max(0,p.x-950)*.74),sy=p.y-14
  shears.setAttribute('transform','translate('+sx+' '+sy+') scale(.82)')
  const tip=new DOMPoint(sx-88,sy).matrixTransform($('scene').getScreenCTM())
  if(!zoom && kresseTargets.length){
@@ -666,6 +669,7 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])shears.add
 window.addEventListener('blur',endCut)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)endCut()})
 setupSowing()
+setupTerrace()
 // Erst die laufende Geste beenden, dann das beschleunigte Wachstum sichern.
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)setGrowthSpeed(1)

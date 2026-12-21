@@ -55,7 +55,7 @@ function showPreview(raw,label) {
   $('previewDetails').textContent = timeLabel(state.updated) + ' · Schema ' + raw.schemaVersion +
     (raw.schemaVersion < schemaVersion ? ' → ' + schemaVersion : '') + ' · ' +
     'Schnitte: ' + plant.cuts.length + ' · Triebe: ' + (plant.shoots.length+plant.axes.length) +
-    (state.plants[1] ? ' · mit Kapuzinerkresse' : ' · zweiter Topf leer')
+    (state.plants[1] ? ' · mit Kapuzinerkresse' : ' · ein Topf frei') + ' · Walderdbeere'
   $('previewEffect').textContent = (copy ? 'Andere Garten-ID. Der Inhalt wird in deinen Garten kopiert. ' : '') +
     (base ? 'Revision ' + base.revision + ' bleibt als lokale Kopie erhalten. ' : '') +
     'Nach Übernahme gilt Revision ' + revision + '.'

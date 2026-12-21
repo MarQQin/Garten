@@ -1,21 +1,32 @@
 // Spielzeit in Millisekunden. Die Uhr darf nur vorwärts laufen.
 const hour = 3600000
 const soilStep=5*60000
+// Die Erde kann schon hell sein, während die Wurzeln noch Wasser haben.
+// 24 Stunden Vorrat, darunter sechs Stunden allmählich sinkende Blattspannung.
+const wiltSteps=6*hour/soilStep
+const fullReserve=24*hour/soilStep+wiltSteps
+const recoveryTime=60000
 function droop(pot){
-  return Math.max(0,1-pot.reserve/72)
+  return Math.max(0,1-pot.reserve/wiltSteps)
+}
+function moist(pot){
+  return pot.moisture.reduce((a,b)=>a+b,0)>=.08
+}
+function recovering(pot){
+  return pot.reserve<wiltSteps && moist(pot)
 }
 
 function updateSoil(state,index,size){
   const pot=state.pots[index], cells=pot.moisture
   // Geschlossene Topfränder. Erst verteilen, dann verdunsten und aufnehmen.
-  const loss=Math.exp(-(.115+.055*size)/12)
+  const loss=Math.exp(-(.13+.04*size)*soilStep/hour)
   pot.moisture=cells.map((v,i)=>{
-    const spread=v+.045*((cells[i-1]??v)+(cells[i+1]??v)-2*v)
-    return Math.max(0,(spread+.055)*loss-.055)
+    const spread=v+.026*((cells[i-1]??v)+(cells[i+1]??v)-2*v)
+    return Math.max(0,(spread+.022)*loss-.022)
   })
   if(!size)return
-  const water=pot.moisture.reduce((a,b)=>a+b,0)
-  pot.reserve=water>=.12 ? Math.min(120,pot.reserve+20) : Math.max(0,pot.reserve-1)
+  if(!moist(pot))pot.reserve=Math.max(0,pot.reserve-1)
+  else if(pot.reserve>=wiltSteps)pot.reserve=Math.min(fullReserve,pot.reserve+30)
 }
 
 function advanceClock(state, now = Date.now(), speed = 1) {
@@ -26,9 +37,16 @@ function advanceClock(state, now = Date.now(), speed = 1) {
     const start=state.soilRemainder
     const dt=Math.min(soilStep-start,remaining)
     // Auch bei vielen kurzen Frames keine Bruchteile der Pflanzenzeit verlieren.
-    const growth=pot=>pot.reserve>48 ? dt : Math.floor((start+dt)/2)-Math.floor(start/2)
+    // Die Blätter richten sich schon zwischen zwei Bodenberechnungen auf.
+    // Die Differenz ganzer Schritte bleibt auch bei kurzen Frames exakt.
+    const ticks=ms=>Math.floor(ms*wiltSteps/recoveryTime)
+    for(const pot of state.pots)if(recovering(pot)){
+      pot.reserve=Math.min(wiltSteps,pot.reserve+ticks(start+dt)-ticks(start))
+    }
+    const growth=pot=>pot.reserve>48 || moist(pot) ? dt : Math.floor((start+dt)/2)-Math.floor(start/2)
     state.bioTime+=growth(state.pots[0])
     state.kresseTime+=growth(state.pots[1])
+    state.berryTime+=growth(state.pots[2])
     remaining-=dt
     state.soilRemainder=(start+dt)%soilStep
     if(state.soilRemainder)break
@@ -42,6 +60,9 @@ function advanceClock(state, now = Date.now(), speed = 1) {
     renewNasturtium(state.plants[1],state.kresseTime)
     const leaves=growingLeaves(state.plants[1],state.kresseTime).filter(l=>!l.cut)
     updateSoil(state,1,leaves.reduce((n,l)=>n+l.radius**2,0)/16000)
+    const berry=state.plants[2]
+    updateSoil(state,2,.45+.25*Math.min(1,state.berryTime/(48*hour)))
+    for(const f of berry.fruit)if(f.seenAt!==null && state.berryTime>=f.seenAt+168*hour)renewBerry(state,f)
   }
 }
 
@@ -157,16 +178,63 @@ function growingFlowers(plant,time){
   })
 }
 
-// Die individuelle Form und das Spieltempo stehen schon bei der Aussaat fest.
+// Die Reihenfolge der Töpfe entspricht den Pflanzen. Beim Umtopfen
+// wechselt das Gefäss mitsamt Erde, die Wasserreserve bleibt in der Pflanze.
+function rearrange(state,index,x,y,target=-1,repot=false){
+  const {pots,plants}=state
+  const offsets=plants.map((p,i)=>p && [p.x-pots[i].x,p.y-pots[i].y])
+  const pot=pots[index]
+  if(repot){
+    const other=pots[target]
+    const reserve=pot.reserve
+    pot.reserve=other.reserve
+    other.reserve=reserve
+    pots[index]=other
+    pots[target]=pot
+  }else{
+    if(target>=0){
+      const other=pots[target]
+      x=other.x
+      y=other.y
+      other.x=pot.x
+      other.y=pot.y
+    }
+    pot.x=Math.max(190,Math.min(1010,Math.round(x)))
+    pot.y=Math.max(460,Math.min(570,Math.round(y)))
+    const row=[...pots].sort((a,b)=>a.x-b.x)
+    const gap=(a,b)=>potRadius[a.id]+potRadius[b.id]+8
+    for(let i=1;i<3;i++)row[i].x=Math.max(row[i].x,row[i-1].x+gap(row[i],row[i-1]))
+    row[2].x=Math.min(1010,row[2].x)
+    for(let i=1;i>=0;i--)row[i].x=Math.min(row[i].x,row[i+1].x-gap(row[i],row[i+1]))
+  }
+  for(const [i,p] of plants.entries())if(p){
+    p.potId=pots[i].id
+    p.x=pots[i].x+offsets[i][0]
+    p.y=pots[i].y+offsets[i][1]
+  }
+}
+function renewBerry(state,f){
+  f.round++
+  f.born=state.berryTime+12*hour
+  f.seenAt=null
+}
+function observeBerries(state){
+  let changed=false
+  for(const f of state.plants[2].fruit)if(f.seenAt===null && state.berryTime>=f.born){
+    f.seenAt=state.berryTime
+    changed=true
+  }
+  return changed
+}
 function sow(state,x,y) {
-  if (state.plants.length!==1) return
+  if (state.plants[1]) return
   const pot=state.pots[1]
   const shapes=[
     [-50,-87,36,'#73a946',0,20], [49,-109,42,'#8db644',3,30],
     [-82,-183,57,'#4d9351',65,65], [68,-211,68,'#599e50',110,70],
     [-13,-288,65,'#79ac43',180,90]
   ]
-  state.plants.push({
+  state.plants[1]={
     id:crypto.randomUUID(),species:'kapuzinerkresse',potId:pot.id,
     x:pot.x+Math.max(-40,Math.min(40,x-pot.x)), y:pot.y+Math.max(-14,Math.min(14,y-pot.y)),
     plantedAt:state.kresseTime,coveredAt:null,wateredAt:null,germination:8*60000,
@@ -176,7 +244,7 @@ function sow(state,x,y) {
       radius:r*(.93+Math.random()*.14),angle:Math.random()*42-21,color,
       delay:start*60000,duration:minutes*60000
     }))
-  })
+  }
   extendNasturtium(state.plants[1])
   startRenewal(state.plants[1],state.kresseTime)
 }
@@ -192,7 +260,7 @@ function waterPot(state,index,cell,amount,speed=1) {
   advanceClock(state,Date.now(),speed)
   const pot=state.pots[index]
   pot.moisture[cell]=Math.min(1,pot.moisture[cell]+amount)
-  const plant=state.plants.find(p=>p.potId===pot.id)
+  const plant=state.plants[index]
   if (plant?.species==='kapuzinerkresse' && plant.coveredAt!==null && plant.wateredAt===null) {
     plant.wateredAt=state.kresseTime
     return true
@@ -272,7 +340,9 @@ function growthMilestone(state) {
   const stages=['bud','open','fading','fruit','ripening','ripe']
   const flowers=growingFlowers(plant,state.kresseTime)
   const basil=state.plants[0]
-  return (plant?.cycle.serial??0)*100+basil.life.tips.reduce((n,t)=>
+  const berry=state.plants[2]
+  return berry.fruit.reduce((n,f)=>n+4*f.round+(f.seenAt===null?0:state.berryTime-f.seenAt<36*hour?1:state.berryTime-f.seenAt<84*hour?2:3),0)+
+    (plant?.cycle.serial??0)*100+basil.life.tips.reduce((n,t)=>
     n+10*t.round+t.count+Number(state.bioTime>=t.bud)+Number(t.seenAt!==null),0)+
     visibleBasil(basil).shoots.filter(s=>state.bioTime>=s.born+s.duration).length+
     leaves.length+leaves.filter(l=>l.progress===1).length+

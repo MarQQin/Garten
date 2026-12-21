@@ -14,7 +14,13 @@ const old = () => ({
   plants:[{id:'b1', species:'basilikum', x:366, y:491, cuts:['upper-l']}]
 })
 
+function beforeTerrace(g){
+  delete g.berryTime
+  g.pots.length=2
+  g.plants.length=g.plants[1]?2:1
+}
 function beforeWater(g){
+  beforeTerrace(g)
   delete g.plants[0].life
   delete g.kresseTime
   delete g.soilRemainder
@@ -30,6 +36,76 @@ function beforeWater(g){
 }
 
 const hour=3600000
+test('Aufrichten in einer Minute, unabhängig von Bodenintervall, Neustart und Zeitraffer',()=>{
+  const g=api.createGarden('test',true)
+  api.sow(g,659,518)
+  g.lastSeen+=hour
+  g.plants[1].coveredAt=g.plants[1].wateredAt=0
+  g.bioTime=g.berryTime=g.kresseTime=48*hour
+  g.soilRemainder=285000
+  for(const p of g.pots)p.reserve=0
+  for(let i=0;i<3;i++)api.waterPot(g,i,8,.85)
+  const fast=structuredClone(g)
+  api.advanceClock(g,g.lastSeen+30000)
+  for(const p of g.pots)assert.equal(api.droop(p),.5)
+  const resumed=api.loadGarden(JSON.parse(JSON.stringify(g)),'test',true)
+  for(let i=0;i<60;i++)api.advanceClock(resumed,resumed.lastSeen+500)
+  api.advanceClock(fast,fast.lastSeen+600,100)
+  for(const p of resumed.pots)assert.equal(api.droop(p),0)
+  assert.deepEqual(structuredClone(resumed.pots),structuredClone(fast.pots))
+  assert.equal(resumed.bioTime,fast.bioTime)
+})
+
+test('Ein kurzer Guss täglich genügt eine Woche lang für alle drei ausgewachsenen Pflanzen',()=>{
+  for(const seconds of [.1,.5,1]){
+    let g=api.createGarden('test',true)
+    api.sow(g,659,518)
+    g.plants[1].coveredAt=g.plants[1].wateredAt=0
+    g.bioTime=g.kresseTime=g.berryTime=200*hour
+    for(const p of g.pots)p.reserve=0
+    for(let day=0;day<7;day++){
+      for(let i=0;i<3;i++)api.waterPot(g,i,8,seconds*1.7)
+      api.advanceClock(g,g.lastSeen+hour)
+      const clocks=[g.bioTime,g.kresseTime,g.berryTime]
+      api.advanceClock(g,g.lastSeen+11*hour)
+      g=api.loadGarden(JSON.parse(JSON.stringify(g)),'test',true)
+      api.advanceClock(g,g.lastSeen+12*hour)
+      for(const p of g.pots)assert.equal(api.droop(p),0,p.id+' nach Tag '+(day+1))
+      assert.deepEqual([g.bioTime,g.kresseTime,g.berryTime],clocks.map(t=>t+23*hour))
+    }
+  }
+})
+
+test('Schema 10 übernimmt den Garten, beim Umtopfen bleiben Boden und Pflanze unabhängig',()=>{
+  const old=api.createGarden('test',true)
+  api.sow(old,681,510)
+  api.cutStem(old,{id:'a',x:366,y:300})
+  beforeTerrace(old)
+  old.schemaVersion=10
+  old.pots[0].moisture[3]=.83
+  old.pots[0].reserve=42
+  const before=structuredClone(old)
+  const g=api.loadGarden(old,'test',true)
+  assert.deepEqual(structuredClone(old),before)
+  assert.deepEqual(structuredClone(g.plants.slice(0,2)),before.plants)
+  api.rearrange(g,0,0,0,2,true)
+  assert.equal(g.plants[0].potId,'glasur')
+  assert.equal(g.plants[2].potId,'topf')
+  assert.equal(g.pots[0].reserve,42)
+  assert.equal(g.pots[2].moisture[3],.83)
+  assert.deepEqual(structuredClone(g.plants[0].cuts),before.plants[0].cuts)
+  for(const [i,j] of [[1,0],[0,2],[1,2]]){
+    api.rearrange(g,i,0,0,j)
+    assert.equal(g.plants[1].x-g.pots[1].x,22)
+    assert.equal(g.plants[1].y-g.pots[1].y,-8)
+    api.validateGarden(g,'test')
+  }
+  const clone=api.loadGarden(JSON.parse(JSON.stringify(g)),'test',true)
+  assert.deepEqual(structuredClone(clone),structuredClone(g))
+  clone.plants[2].fruit[1].seenAt=0
+  assert.throws(()=>api.validateGarden(clone,'test'))
+})
+
 function basilHours(g,hours,visible=true){
   for(let n=0;n<hours;n+=12){
     g.pots[0].moisture.fill(1)
@@ -41,6 +117,7 @@ function basilHours(g,hours,visible=true){
 test('Schema 9 startet Blattpaare und Blüten versetzt, ungesehene Blüten bleiben erhalten',()=>{
   const old=api.createGarden('dev',true)
   old.schemaVersion=9
+  beforeTerrace(old)
   delete old.plants[0].life
   old.bioTime=500*hour
   const before=structuredClone(old)
@@ -99,6 +176,7 @@ function matureGarden(){
   for(const f of k.flowers)f.seenAt=f.delay+f.duration
   delete k.cycle
   g.schemaVersion=8
+  beforeTerrace(g)
   delete g.plants[0].life
   return g
 }
@@ -167,6 +245,7 @@ test('Schema 7 erhält offene Blüten bis zum ersten Ansehen, danach reifen drei
   p.coveredAt=p.wateredAt=0
   old.kresseTime=300*hour
   old.schemaVersion=7
+  beforeTerrace(old)
   delete old.plants[0].life
   p.leaves.length=5
   p.flowers.length=2
@@ -206,6 +285,8 @@ test('Wasser verteilt sich, ausgewachsener Basilikum verbraucht mehr, trockene P
   assert.ok(b.moisture[8]<k.moisture[8] && k.moisture[8]<1)
   for(let i=0;i<2;i++)api.advanceClock(g,g.lastSeen+12*hour)
   assert.ok(b.moisture.every(v=>v===0))
+  assert.equal(api.droop(b),0)
+  for(let i=0;i<2;i++)api.advanceClock(g,g.lastSeen+12*hour)
   assert.equal(api.droop(b),1)
   const start=g.bioTime
   api.advanceClock(g,g.lastSeen+hour)
@@ -213,7 +294,8 @@ test('Wasser verteilt sich, ausgewachsener Basilikum verbraucht mehr, trockene P
   api.waterPot(g,0,8,1)
   api.advanceClock(g,g.lastSeen+hour/2)
   assert.equal(api.droop(b),0)
-  assert.equal(b.reserve,120)
+  api.advanceClock(g,g.lastSeen+hour/2)
+  assert.equal(b.reserve,360)
 })
 
 test('Schema 6, unregelmässige 1000×-Schritte, Neustart und Abwesenheit erhalten beide Blüten',()=>{
@@ -253,7 +335,7 @@ test('Schema 5 übernimmt verzweigte Triebe unverändert und weist unbekannte Zw
   assert.deepEqual(structuredClone(oldGarden),before)
   const {life,...basil}=structuredClone(next.plants[0])
   assert.deepEqual(basil,before.plants[0])
-  assert.equal(next.schemaVersion,10)
+  assert.equal(next.schemaVersion,11)
   next.plants[0].cuts.push('branch:missing')
   assert.throws(()=>api.validateGarden(next,'test'))
 })
@@ -312,7 +394,7 @@ test('Schema 1 bleibt unverändert und liefert ein dauerhaftes Blattpaar', () =>
   const before=structuredClone(source)
   const garden=api.loadGarden(source,'dev',false)
   assert.deepEqual(source,before)
-  assert.equal(garden.schemaVersion,10)
+  assert.equal(garden.schemaVersion,11)
   assert.equal(garden.plants[0].shoots[0].source,'upper-l')
   const json=JSON.stringify(garden)
   assert.equal(JSON.stringify(api.loadGarden(JSON.parse(json),'dev',true)),json)
@@ -366,7 +448,7 @@ test('Aussaat, Abwesenheit, Giessen und erneutes Laden lassen beide Töpfe unabh
   api.sow(g,659,518)
   api.sow(g,680,520)
   const plant=g.plants[1]
-  assert.equal(g.plants.length,2)
+  assert.equal(g.plants.length,3)
   const form=structuredClone(plant.leaves)
   api.waterPot(g,1,8,.4)
   api.advanceClock(g,g.lastSeen+900000)

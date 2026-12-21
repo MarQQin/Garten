@@ -112,8 +112,10 @@ function previousFormat(snapshot) {
   delete plant.potId
   delete plant.axes
   delete plant.life
+  state.plants.length=1
   state.schemaVersion=3
   delete state.kresseTime
+  delete state.berryTime
   delete state.soilRemainder
   state.appVersion='1.0.0'
   state.objects=[{id:'topf',x:370,y:492},{id:'kanne',x:919,y:591},{id:'schere',x:815,y:761}]
@@ -127,6 +129,78 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
   const scenario=(name,run)=>t.test(name,async sub=>run(await setup(sub,chrome,channel),sub))
 
   if (channel==='test') {
+    await scenario('Alle drei Pflanzen richten sich schon vor dem nächsten Bodenschritt auf',
+      async ({js,create})=>{
+        await create()
+        await js(`let now=garden.lastSeen
+          Date.now=()=>now
+          sow(garden,659,518)
+          garden.plants[1].coveredAt=garden.plants[1].wateredAt=0
+          garden.bioTime=garden.kresseTime=garden.berryTime=48*hour
+          for(const p of garden.pots){p.reserve=0;p.moisture.fill(0)}
+          drawGarden()`)
+        const poses=()=>js(`[leaves.find(b=>b.id==='west').el.getAttribute('transform'),
+          shields[0].dy,$('berryPlant').firstElementChild.getAttribute('d')]`)
+        const dry=await poses()
+        await js('for(let i=0;i<3;i++)waterPot(garden,i,8,.85);now+=30000;refreshGrowth()')
+        const half=await poses()
+        await js('now+=30000')
+        await until(()=>js('garden.pots.every(p=>droop(p)===0)'),'Blätter wieder oben')
+        const wet=await poses()
+        for(let i=0;i<3;i++){
+          assert.notEqual(dry[i],half[i])
+          assert.notEqual(half[i],wet[i])
+        }
+      })
+
+    await scenario('Terrasse per Touch, Abbruch, Umtopfen, Giessen, Ernte und Neustart',
+      async ({js,create,idle,saved,restart,sync,remote})=>{
+        await create()
+        const tap=async(x,y)=>{
+          await chrome.touch('Start',x,y)
+          await chrome.touch('End')
+          await idle()
+        }
+        await js("$('arrange').click()")
+        for(const end of ['Cancel','End']){
+          await chrome.touch('Start',280,603)
+          await chrome.touch('Move',240,650)
+          await chrome.touch(end)
+          await idle()
+          assert.equal((await saved()).pots[0].x,end==='Cancel'?280:240)
+        }
+        await js("$('repotMode').click()")
+        await tap(240,625)
+        await tap(996,523)
+        await js("$('gardenDone').click()")
+        const moved=await saved()
+        assert.equal(moved.revision,3)
+        assert.equal(moved.plants[0].potId,'glasur')
+        assert.equal(moved.plants[2].potId,'topf')
+        assert.equal(moved.pots[2].moisture[0],.12)
+        await sync('save')
+        assert.deepEqual(remote.current.state,moved)
+        await restart()
+        assert.deepEqual(await saved(),moved)
+        await chrome.touch('Start',1075,714)
+        await chrome.touch('Move',1090,300)
+        await until(()=>js('garden.pots[0].moisture.some(v=>v>0)'),'Wasser rechts')
+        await chrome.touch('End')
+        await idle()
+        assert.equal((await saved()).pots[2].moisture[0],.12)
+        await js(`observeBerries(garden)
+          for(let i=0;i<8;i++){
+            garden.pots[2].moisture.fill(1)
+            garden.lastSeen-=12*hour
+            refreshGrowth()
+          }`)
+        await idle()
+        await tap(240-93,539-126+33+22)
+        assert.equal((await saved()).plants[2].fruit[0].round,1)
+        await restart()
+        assert.equal(await js("garden.plants[2].fruit[0].round"),1)
+      })
+
     await scenario('Basilikum-Blütenstand schneiden, Nachbarn erhalten und nach Neustart zurücknehmen',
       async ({js,create,idle,saved,restart})=>{
         await create()
@@ -399,7 +473,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
             await sync('load')
           }
           const migrated=await saved()
-          assert.equal(migrated.schemaVersion,10)
+          assert.equal(migrated.schemaVersion,11)
           assert.equal(migrated.revision,old.revision+1)
           assert.equal(migrated.gardenId,old.gardenId)
           assert.deepEqual(migrated.plants[0].shoots,old.plants[0].shoots)

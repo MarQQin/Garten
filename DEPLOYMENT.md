@@ -274,6 +274,27 @@ automatisch ausgesät. Die Schere kann den Blütenstand direkt greifen.
 Ein Schnitt fördert die Verzweigung. Ab der zweiten Verzweigung wächst
 nach vier Wachstumsstunden ein Ersatztrieb, damit die Krone begrenzt bleibt.
 
+Version 1.8.0 erweitert die Terrasse mit Schema 11 um eine Walderdbeere.
+Das Topfsymbol öffnet die Gartenwerkzeuge. Unter „Verschieben“ zieht man
+einen Topf auf der Steinplatte oder tauscht durch Ablegen auf einem
+anderen Topf die Plätze. Zum Umtopfen wählt man nacheinander den Topf
+der Pflanze und den Zieltopf. Bei zwei belegten Gefässen wechseln beide
+Pflanzen. Gefäss und Bodenfeuchte bleiben am Platz. Die Pflanze behält
+ihre Wasserreserve, Form, Schnitte und Wachstumszeit. Ein abgebrochener
+Zug ändert den Spielstand nicht.
+
+Die dritte Pflanze hat eine eigene Uhr, einen Ausläufer und drei
+zeitversetzte Blüten. Rote Beeren lassen sich antippen. Am selben
+Ansatz entsteht zwölf Wachstumsstunden nach der Ernte eine neue Blüte.
+Die Zeit bis zur Fruchtbildung beginnt erst beim Betrachten der Blüte.
+
+Ein kurzer Guss pro bepflanztem Topf und Spieltag reicht aus. Hängende
+Blätter richten sich innerhalb einer Spielminute wieder auf. Bei
+ausreichender Bodenfeuchte füllt sich die Wurzelreserve innerhalb
+einer Spielstunde. Danach bleiben die Blätter auch bei trockener Erde
+noch 24 Stunden aufrecht. Die Oberfläche kann schon früher aufhellen.
+Bei längerer Abwesenheit gilt weiterhin die Grenze von zwölf Stunden.
+
 Die Schlüssel im IndexedDB-Store `garten-demo/states` sind nach Instanz getrennt.
 Spielstand, Synchronisationsvermerk und gegebenenfalls Originalkopie werden in
 derselben Transaktion geschrieben. Der Export enthält weder die lokale

@@ -15,7 +15,37 @@ const initialLeaves=[
  [357,425,135,86,8,-1,1],[354,405,93,77,51,-1,2]
 ].map(([x,y,l,w,a,side,c],i)=>({id:ids[i],x,y,l,w,a,side,color:green[c]}))
 
-const schemaVersion = 10
+const schemaVersion = 11
+const soilRadius={topf:166,anzucht:130,glasur:114}
+const potRadius={topf:187,anzucht:151,glasur:135}
+
+function addStrawberry(state){
+  const pot={id:'glasur',x:996,y:462,reserve:fullReserve,moisture:Array(17).fill(0)}
+  state.pots.push(pot)
+  state.plants[1]??=null
+  state.berryTime=0
+  state.plants.push({id:'e1',species:'walderdbeere',x:pot.x,y:pot.y,potId:pot.id,
+    runner:{dx:154,dy:40},fruit:[[-93,-126],[58,-194],[104,-88]].map(([dx,dy],i)=>({
+      id:'beere-'+i,dx,dy,born:i*18*hour,seenAt:null,round:0
+    }))})
+  return state
+}
+
+function validateStrawberry(berry,pot,time){
+  fields(berry,'id species x y potId runner fruit')
+  valid(berry.id==='e1' && berry.species==='walderdbeere' && berry.potId===pot.id &&
+    berry.x===pot.x && berry.y===pot.y && count(time))
+  fields(berry.runner,'dx dy')
+  valid(berry.runner.dx===154 && berry.runner.dy===40)
+  valid(Array.isArray(berry.fruit) && berry.fruit.length===3)
+  for(const [i,f] of berry.fruit.entries()){
+    fields(f,'id dx dy born seenAt round')
+    geometry(f.dx,f.dy)
+    valid(f.id==='beere-'+i && Math.abs(f.dx)<=135 && f.dy>=-235 && f.dy<0 &&
+      count(f.born) && count(f.round) && (f.seenAt===null ||
+        (count(f.seenAt) && f.seenAt>=f.born && f.seenAt<=time)))
+  }
+}
 const oldObjects = [
   {id:'topf',x:370,y:492}, {id:'kanne',x:919,y:591}, {id:'schere',x:815,y:761}
 ]
@@ -156,7 +186,7 @@ function validateBasilLife(plant,time){
   valid(trims===life.trims.length)
 }
 function validateGarden(state, target) {
-  fields(state,'schemaVersion gardenId instance revision createdAt updated appVersion bioTime kresseTime soilRemainder lastSeen lastShoot plants pots objects settings')
+  fields(state,'schemaVersion gardenId instance revision createdAt updated appVersion bioTime kresseTime berryTime soilRemainder lastSeen lastShoot plants pots objects settings')
   valid(count(state.kresseTime) && count(state.soilRemainder) && state.soilRemainder<soilStep)
   valid(state.schemaVersion === schemaVersion && state.instance === target)
   valid(typeof state.gardenId === 'string' && /^[a-z0-9_-]{1,128}$/i.test(state.gardenId))
@@ -165,18 +195,22 @@ function validateGarden(state, target) {
   fields(state.settings,'sound')
   valid(typeof state.settings.sound === 'boolean')
   validateObjects(state.objects,sceneObjects)
-  valid(Array.isArray(state.pots) && state.pots.length===2)
+  valid(Array.isArray(state.pots) && state.pots.length===3 && new Set(state.pots.map(p=>p?.id)).size===3)
   for (const [i,pot] of state.pots.entries()) {
     fields(pot,'id x y moisture reserve')
-    valid(count(pot.reserve) && pot.reserve<=120)
-    valid(pot.id===(i===0?'topf':'anzucht'))
+    valid(count(pot.reserve) && pot.reserve<=fullReserve)
+    valid(typeof pot.id==='string' && Object.hasOwn(soilRadius,pot.id))
     geometry(pot.x,pot.y)
     valid(pot.x>=190 && pot.x<=1010 && pot.y>=460 && pot.y<=570)
     valid(Array.isArray(pot.moisture) && pot.moisture.length===17 &&
       pot.moisture.every(n => Number.isFinite(n) && n>=0 && n<=1))
   }
-  valid(Array.isArray(state.plants) && [1,2].includes(state.plants.length))
-  if (state.plants.length===2) validateNasturtium(state.plants[1],state.pots[1],state.kresseTime,state.plants[0]?.cuts)
+  valid(Array.isArray(state.plants) && state.plants.length===3)
+  if (state.plants[1]!==null) {
+    validateNasturtium(state.plants[1],state.pots[1],state.kresseTime,state.plants[0]?.cuts)
+    valid(state.plants[1].id!=='e1')
+  }
+  validateStrawberry(state.plants[2],state.pots[2],state.berryTime)
   const plant = state.plants[0]
   fields(plant,'id species potId x y plantedAt leaves cuts shoots axes life')
   valid(plant.id==='b1' && plant.species==='basilikum' && plant.potId===state.pots[0].id &&
@@ -273,19 +307,19 @@ function validateGarden(state, target) {
 function createGarden(instance,sound) {
   const now = Date.now()
   const pots = gardenPots()
-  for(const pot of pots)pot.reserve=120
-  return {
+  for(const pot of pots)pot.reserve=fullReserve
+  return addStrawberry({
     schemaVersion, instance, gardenId:crypto.randomUUID(), revision:0,kresseTime:0,soilRemainder:0,
     createdAt:now, updated:now, appVersion:version, bioTime:0, lastSeen:now, lastShoot:0,
     plants:[{id:'b1',species:'basilikum',potId:pots[0].id,x:pots[0].x-4,y:pots[0].y-1,plantedAt:0,
       leaves:structuredClone(initialLeaves),cuts:[],shoots:[],axes:basilAxes(0),life:{since:0,tips:[],trims:[]}}],
     pots, objects:structuredClone(sceneObjects), settings:{sound}
-  }
+  })
 }
 
 function loadGarden(raw,target,sound) {
   if (raw?.schemaVersion > schemaVersion) throw new GardenError('Neueres Datenformat. Nur Lesen und Export möglich.')
-  valid([1,2,3,4,5,6,7,8,9,schemaVersion].includes(raw?.schemaVersion))
+  valid([1,2,3,4,5,6,7,8,9,10,schemaVersion].includes(raw?.schemaVersion))
   valid(raw.instance===target || (raw.schemaVersion<3 && raw.instance===undefined && target==='dev'),
     'Die Datei gehört nicht zur ausgewählten Instanz.')
   const state = structuredClone(raw)
@@ -294,6 +328,7 @@ function loadGarden(raw,target,sound) {
   if(state.schemaVersion===7)return migrateFlowers(state,target)
   if(state.schemaVersion===8)return migrateRenewal(state,target)
   if(state.schemaVersion===9)return migrateBasil(state,target)
+  if(state.schemaVersion===10)return migrateTerrace(state,target)
   if (state.schemaVersion===schemaVersion) return validateGarden(state,target)
   valid(Array.isArray(state.plants) && (state.schemaVersion===4 || state.plants.length===1) && state.plants[0]?.id==='b1')
   const plant = state.plants[0]
@@ -341,7 +376,7 @@ function migrateWater(state,target){
   valid(Array.isArray(state.pots) && Array.isArray(state.plants))
   for(const pot of state.pots){
     fields(pot,'id x y moisture')
-    pot.reserve=120
+    pot.reserve=fullReserve
   }
   if(state.plants[1]){
     fields(state.plants[1],'id species potId x y plantedAt coveredAt wateredAt germination leaves')
@@ -384,6 +419,14 @@ function migrateBasil(state,target){
   const plant=state.plants?.[0]
   fields(plant,'id species potId x y plantedAt leaves cuts shoots axes')
   plant.life={since:state.bioTime,tips:[],trims:[]}
+  return migrateTerrace(state,target)
+}
+
+function migrateTerrace(state,target){
+  valid(Array.isArray(state.plants) && [1,2].includes(state.plants.length) &&
+    (state.plants.length===1 || state.plants[1]) && Array.isArray(state.pots) &&
+    state.pots.length===2 && state.pots[0]?.id==='topf' && state.pots[1]?.id==='anzucht')
+  addStrawberry(state)
   state.schemaVersion=schemaVersion
   return validateGarden(state,target)
 }
