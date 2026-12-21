@@ -4,7 +4,7 @@ import {runInNewContext} from 'node:vm'
 import {readFileSync} from 'node:fs'
 
 const api={version:'2.0.0',crypto,structuredClone}
-for(const file of ['austrieb.js','datenformat.js','winde.js','beet.js']){
+for(const file of ['austrieb.js','datenformat.js','winde.js','wiese.js','beet.js']){
   runInNewContext(readFileSync(new URL('../'+file,import.meta.url),'utf8'),api)
 }
 const hour=3600000

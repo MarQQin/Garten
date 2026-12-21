@@ -4,7 +4,7 @@ import {runInNewContext} from 'node:vm'
 import {readFileSync} from 'node:fs'
 
 const api={version:'2.0.0',crypto,structuredClone}
-for(const file of ['austrieb.js','datenformat.js','winde.js','beet.js']){
+for(const file of ['austrieb.js','datenformat.js','winde.js','wiese.js','beet.js']){
   runInNewContext(readFileSync(new URL('../'+file,import.meta.url),'utf8'),api)
 }
 const hour=3600000
@@ -199,4 +199,49 @@ test('Erdbeerschnitt übersteht Neustart, Blatt und Ausläufer wachsen einzeln n
   assert.equal(api.berryReach(copy,'auslaeufer',e.age+48*hour),1)
   p.pruned['blatt-6']=0
   assert.throws(()=>api.loadGarden(g,'dev'))
+})
+
+const additions=['sonnenblume','klatschmohn','mimose','farn','schafgarbe','feldthymian']
+for(const species of additions)test(species+' keimt, wächst, übersteht Schnitt und Neustart',()=>{
+  const g=api.createGarden('test',true)
+  const e=api.plantAt(g,{x:550,y:400},species)
+  const p=e.plant,s=p.stems[0]
+  const phase=()=>api.meadowStage(p,s,e.age).phase
+  api.advanceClock(g,g.lastSeen+hour)
+  assert.equal(phase(),'rest')
+  function grow(hours){
+    for(let n=0;n<hours;n+=12){
+      g.beds[0].moisture.fill(.8)
+      api.advanceClock(g,g.lastSeen+Math.min(12,hours-n)*hour)
+    }
+  }
+  grow(3)
+  assert.equal(phase(),'green')
+  grow(360)
+  const fern=species==='farn'
+  assert.equal(phase(),fern?'green':'open')
+  assert.equal(api.seeMeadow(e),!fern)
+  assert.equal(api.seeMeadow(e),false)
+  assert.deepEqual(structuredClone(api.loadGarden(g,'test')),structuredClone(g))
+  if(['sonnenblume','klatschmohn'].includes(species)){
+    grow(125)
+    assert.equal(phase(),'seedhead')
+  }else if(!fern){
+    const life={mimose:64,schafgarbe:125,feldthymian:100}[species]
+    grow(life)
+    assert.equal(phase(),'spent')
+    grow(36)
+    assert.equal(phase(),'open')
+  }
+  s.cutAt=e.age
+  s.seenAt=null
+  assert.equal(phase(),'rest')
+  assert.deepEqual(structuredClone(api.loadGarden(g,'test')),structuredClone(g))
+  grow(110)
+  assert.equal(phase(),fern?'green':'open')
+  for(const bad of [{height:-1},{x:Infinity},{cutAt:e.age+1},{seenAt:0}]){
+    const copy=structuredClone(g)
+    Object.assign(copy.plants[0].plant.stems[0],bad)
+    assert.throws(()=>api.loadGarden(copy,'test'))
+  }
 })

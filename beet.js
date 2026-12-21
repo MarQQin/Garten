@@ -1,5 +1,5 @@
 const schemaVersion=15
-const speciesNames=['basilikum','kapuzinerkresse','walderdbeere','winde']
+const speciesNames=['basilikum','kapuzinerkresse','walderdbeere','winde',...Object.keys(meadow)]
 const bedCount=15
 
 function createGarden(instance,sound){
@@ -15,7 +15,7 @@ function ground(x,y){
   return Math.abs(u)**4+Math.abs(v)**4+.065*Math.sin(x/72+y/67)+.035*Math.cos(x/31-y/44)
 }
 function spacing(species){
-  return .7 * [78,85,70,78][speciesNames.indexOf(species)]
+  return .7 * (meadow[species]?.radius??[78,85,70,78][speciesNames.indexOf(species)])
 }
 function roomFor(state,{x,y},species,ignore){
   const radius=spacing(species)
@@ -29,7 +29,7 @@ function plantAt(state,point,species){
   const i=speciesNames.indexOf(species)
   if(i<0||slot>=64||!roomFor(state,point,species))return
   state.beds[slot]={reserve:fullReserve,moisture:Array(17).fill(0)}
-  const plant=[createBasil,createNasturtium,createStrawberry,makeVine][i]()
+  const plant=meadow[species]?makeMeadow(species):[createBasil,createNasturtium,createStrawberry,makeVine][i]()
   const entry={id:crypto.randomUUID(),slot,x:point.x,y:point.y,age:0,lastShoot:0,plant}
   state.plants.push(entry)
   return entry
@@ -76,6 +76,7 @@ function validateGarden(state,target){
     const i=speciesNames.indexOf(e.plant?.species)
     valid(i!==-1 && !Object.hasOwn(e.plant,'potId'))
     valid(roomFor(state,e,e.plant.species,e))
+    if(meadow[e.plant.species]){validateMeadow(e);continue}
     if(e.plant.species==='winde'){validateVine(e,state.calendar);continue}
     if(i===0)validateBasil(specimen(state,e))
     if(i===1)validateNasturtium(e.plant,e.age)
@@ -124,6 +125,12 @@ function advanceClock(state,now=Date.now(),speed=1){
       if(recovering(bed))bed.reserve=Math.min(wiltSteps,bed.reserve+ticks(start+dt)-ticks(start))
       e.age+=bed.reserve>48||moist(bed)?dt:Math.floor((start+dt)/2)-Math.floor(start/2)
       if(state.soilRemainder)continue
+      if(e.plant.stems){
+        const type=meadow[e.plant.species]
+        const size=meadowStage(e.plant,e.plant.stems[0],e.age).size
+        updateSoil({pots:state.beds},e.slot,type.water*(.2+.8*size))
+        continue
+      }
       if(e.plant.species==='winde'){
         const size=vineLength(e.plant,e.age)/vineNodes
         updateSoil({pots:state.beds},e.slot,size)
@@ -153,6 +160,10 @@ function berryReach(plant,id,age){
 
 function growthMilestone(state){
   return state.plants.map(({plant:p,age})=>{
+    if(p.stems)return [seedStage(p,age),...p.stems.map(s=>{
+      const {phase,size}=meadowStage(p,s,age)
+      return size===1?'full-'+phase:phase
+    })]
     if(p.species==='winde')return [seedStage(p,age),Math.floor(vineLength(p,age)),p.day,
       ...p.blooms.map(f=>vinePhase(f,state.calendar))]
     if(p.fruit)return p.fruit.map(f=>[f.round,f.seenAt===null?0:age-f.seenAt<36*hour?1:age-f.seenAt<84*hour?2:3])

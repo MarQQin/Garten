@@ -139,13 +139,47 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
     }
     async function plant(i,x,y){
       await tap(260,744)
-      await pull(140+i*190,712,x,y)
+      await pull(140+(i%5)*190,i<5?712:501,x,y)
     }
     async function pull(x,y,tx,ty){
       await chrome.touch('Start',x,y)
       await chrome.touch('Move',tx,ty+48)
       await chrome.touch('End')
     }
+    await scenario('Sechs neue Tüten, Berührung der Mimose und Rückschnitt des Farns',
+      async ({js,idle,restart,saved})=>{
+        for(let i=0;i<6;i++)await plant(i+4,270+330*(i%3),i<3?350:570)
+        await idle()
+        const kinds=['sonnenblume','klatschmohn','mimose','farn','schafgarbe','feldthymian']
+        assert.deepEqual((await saved()).plants.map(e=>e.plant.species),kinds)
+        await tap(1040,740)
+        for(const e of (await saved()).plants)await tap(e.x,e.y)
+        await tap(1040,740)
+        await idle()
+        await js(`{
+          for(const e of garden.plants){
+            if(e.plant.wateredAt===null)throw Error('Kein Wasser')
+            garden.bioTime=e.age=150*hour
+            seeMeadow(e)
+          }
+          drawGarden()
+          save()
+        }`)
+        await idle()
+        assert.ok(await js("Array.from(views.values()).every(v=>v.root.querySelector('[data-stem]'))"))
+        await tap(930,290)
+        assert.equal(await js("views.get(2).root.classList.contains('folded')"),true)
+        const [x,y]=await js(`(()=>{
+          const root=views.get(3).root,s=entryAt(3).plant.stems[0]
+          const tip=new DOMPoint(s.x,-s.height).matrixTransform(root.getScreenCTM()).matrixTransform(tools.getScreenCTM().inverse())
+          return [tip.x,tip.y]
+        })()`)
+        await pull(738,764,x,y)
+        await idle()
+        assert.ok((await saved()).plants[3].plant.stems[0].cutAt)
+        await restart()
+        assert.equal(await js(`views.get(3).root.querySelector('[data-stem="0"]')===null`),true)
+      })
     await scenario('Himmelszeit und Schwenk ändern weder Garten noch Wachstumsuhr',
       async ({js,idle,saved})=>{
         await plant(0,650,415)
@@ -384,7 +418,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       async ({js,idle,restart,saved})=>{
         await pull(1040,740,379,486)
         await tap(260,744)
-        await tap(935,675)
+        await tap(1040,740)
         assert.ok(await js("$('can').classList.contains('active')"))
         assert.ok(await js("['canHalo','canDrop'].every(id=>getComputedStyle($(id)).display!=='none')"))
         await chrome.touch('Start',379,486)

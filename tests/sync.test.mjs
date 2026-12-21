@@ -6,7 +6,7 @@ import {runInNewContext} from 'node:vm'
 function fixture(instanceId='dev',origin='http://localhost:5173',channel='dev',pathname='/') {
   const api = {instanceId,location:{origin,pathname},buildInfo:{channel},crypto,structuredClone,
     version:'1.0.0',TextEncoder,TextDecoder,atob,btoa,AbortController,setTimeout,clearTimeout}
-  for (const name of ['austrieb.js','datenformat.js','winde.js','beet.js','github-sync.js']) {
+  for (const name of ['austrieb.js','datenformat.js','winde.js','wiese.js','beet.js','github-sync.js']) {
     runInNewContext(readFileSync(new URL('../'+name,import.meta.url),'utf8'),api)
   }
   const state = api.createGarden(instanceId,true)

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Mein Beet</title>
-<meta name="app-version" content="2.4.1">
+<meta name="app-version" content="2.5.0">
 <meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
@@ -42,6 +42,15 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 .plant .stemTarget.selected circle{fill:#a63b23;stroke-width:5}
 .plant .prunePreview{filter:brightness(1.26) drop-shadow(0 0 4px #ffe985)}
 .plant .branchSelected path:first-child{stroke:#ffef97;stroke-width:11}
+.meadow .selected{filter:drop-shadow(0 0 5px #ffef8b)}
+.meadow .selected .stalk{stroke:#fff8ac}
+.meadow .cutMark{display:none}
+.meadow.pruning .cutMark{display:inline}
+.meadow .selected .cutMark{stroke:#fff;stroke-width:5}
+.pinna{transition:transform .35s ease-in}
+.folded .pinna{transform:scaleX(.12)}
+.folded .fan{transform:rotate(32deg)}
+.fan{transition:transform .45s ease}
 .vineCut{display:none}
 .pruning .vineCut{display:inline}
 .berry .selected,.vine .selected{filter:drop-shadow(0 0 4px #ffec8e)}
@@ -135,6 +144,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
  <stop offset=".72" stop-color="#fff180" stop-opacity=".95"/>
  <stop offset="1" stop-color="#ffdd54" stop-opacity="0"/>
 </radialGradient>
+<g id="meadowPackets"></g>
 <g id="packet-0">
 <path d="M-54-65L54-67L54 70L-54 69Z" fill="url(#bag)" stroke="#805333" stroke-width="3"/>
 <path d="M-53-65L52-66L44-50L-45-49Z" fill="#fff2c5" stroke="#cda26a" stroke-width="2"/>
@@ -229,10 +239,10 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <path fill="#dba447" d="M-10-12H10V-2H-10Z"/>
 </g>
 <g id="seedMenu" display="none">
- <rect x="30" y="580" width="790" height="250" rx="24" fill="#f9e7bc" stroke="#875737" stroke-width="4"/>
- <rect x="39" y="589" width="772" height="232" rx="16" fill="none" stroke="#d8ac70" stroke-width="2"/>
- <text x="425" y="622">Saatgut · ins Beet ziehen oder antippen</text>
- <path d="M768 605l18 18m0-18l-18 18" stroke="#825332" stroke-width="4" cursor="pointer"/>
+ <rect x="30" y="369" width="980" height="461" rx="24" fill="#f9e7bc" stroke="#875737" stroke-width="4"/>
+ <rect x="39" y="378" width="962" height="443" rx="16" fill="none" stroke="#d8ac70" stroke-width="2"/>
+ <text x="520" y="411">Saatgut · ins Beet ziehen oder antippen</text>
+ <path d="M958 394l18 18m0-18l-18 18" stroke="#825332" stroke-width="4" cursor="pointer"/>
  <g id="seedChoices"></g>
 </g>
 <use id="carriedSeed" pointer-events="none" display="none"/>
@@ -377,7 +387,9 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <script src="datenformat.js"></script>
 <script src="github-sync.js"></script>
 <script src="winde.js"></script>
+<script src="wiese.js"></script>
 <script src="beet.js"></script>
+<script src="wiesenbild.js"></script>
 <script src="pflanzen.js"></script>
 <script src="garten.js"></script>
 <script src="einstellungen.js"></script>

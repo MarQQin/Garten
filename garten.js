@@ -106,9 +106,10 @@ const tools=$('tools'),undo=$('undo')
 let drag=null,previous=null,displayed
 const views=new Map()
 const entryAt=slot=>garden.plants.find(e=>e.slot===slot)
-const seedLabels=['Basilikum','Kapuzinerkresse','Walderdbeere','Prunkwinde']
+makePackets()
+const seedLabels=['Basilikum','Kapuzinerkresse','Walderdbeere','Prunkwinde',...Object.values(meadow).map(type=>type.name)]
 for(const [i,label] of seedLabels.entries()){
- add('seedChoices',`<g data-seed="${i}" transform="translate(${140+190*i} 712)">
+ add('seedChoices',`<g data-seed="${i}" transform="translate(${140+190*(i%5)} ${i<5?712:501})">
    <rect x="-92" y="-78" width="184" height="182" fill="transparent"/>
    <use href="#packet-${i}" transform="rotate(${i%2?5:-5}) scale(.94)"/>
    <text y="96">${label}</text>
@@ -184,21 +185,34 @@ function drawGarden(){
  for(const e of [...garden.plants].sort((a,b)=>a.y-b.y)){
    const {slot,x,y}=e
    const i=speciesNames.indexOf(e.plant.species)
-   const smallSeed=i===1 && seedStage(e.plant,e.age)!=='sprout'
-   const factor=i===3?Math.min(.95,(y-49)/306):smallSeed?.93:[.34,.32,.49][i]*(.83+y/2700)
+   const wild=!!e.plant.stems
+   const smallSeed=(i===1||wild) && seedStage(e.plant,e.age)!=='sprout'
+   const maxHeight=e.plant.species==='sonnenblume'?290:205
+   const factor=smallSeed?.93:
+     wild?Math.min(1,(y-12)/maxHeight):
+     i===3?Math.min(.95,(y-49)/306):[.34,.32,.49][i]*(.83+y/2700)
    const tilt=smallSeed?0:Math.sin(x+y)*5
    add('plots',`<g transform="translate(${x} ${y})">
      <path d="M-68 3Q-37-15-7-9Q42-34 65-1Q21 17-68 3" fill="#442715" opacity=".32" transform="scale(${smallSeed?.32:1})"/>
      <g transform="rotate(${tilt}) scale(${factor}) translate(${i===0?'-366 -491':'0 0'})">
-       <g class="${['plant','seedling','berry','vine'][i]}"></g>
+       <g class="${['plant','seedling','berry','vine'][i]??'meadow'}"></g>
      </g></g>`)
    const group=layer.lastElementChild
    const root=group.lastElementChild.firstElementChild
-   const hit=i===3?vineView(root,e,garden.beds[slot],garden.calendar):[basilView,cressView,berryView][i](root,specimen(garden,e))
+   const hit=wild?meadowView(root,e,garden.beds[slot]):
+     i===3?vineView(root,e,garden.beds[slot],garden.calendar):
+     [basilView,cressView,berryView][i](root,specimen(garden,e))
    views.set(slot,{group,root,hit})
  }
 }
 function cutPart(entry,b){
+ if(entry.plant.stems){
+   const stem=entry.plant.stems[b.i]
+   stem.cutAt=entry.age
+   stem.seenAt=null
+   impact(true)
+   return
+ }
  if(entry.plant.species==='winde'){
    trimVine(entry,b)
    impact(true)
@@ -268,6 +282,10 @@ function findPart(point,harvest){
  const tip=new DOMPoint(point.x,point.y).matrixTransform(tools.getScreenCTM())
  for(const [slot,view] of [...views].reverse()){
    const e=entryAt(slot)
+   if(harvest&&e.plant.species==='mimose'&&seedStage(e.plant,e.age)==='sprout'){
+     const box=view.root.getBoundingClientRect()
+     if(tip.x>=box.left&&tip.x<=box.right&&tip.y>=box.top&&tip.y<=box.bottom)return {e,fan:view.root}
+   }
    if(harvest&&!e.plant.fruit)continue
    const part=view.hit(tip,harvest)
    if(part)return {e,part}
@@ -440,6 +458,10 @@ function finishGesture(point){
    if(moved)return false
    const hit=findPart(point,true)
    if(!hit)return false
+   if(hit.fan){
+     touchMimosa(hit.e,hit.fan)
+     return false
+   }
    renewBerry(specimen(garden,hit.e),hit.part.f)
    previous=null
  }else if(!moved)return false
@@ -493,6 +515,10 @@ function refreshGrowth(switching=false){
  if(!document.hidden)for(const e of garden.plants){
    const box=views.get(e.slot)?.group.getBoundingClientRect()
    if(!box||box.right<0||box.bottom<0||box.top>innerHeight||box.left>innerWidth)continue
+   if(e.plant.stems){
+     if(seeMeadow(e))seen=true
+     continue
+   }
    if(e.plant.species==='winde'){
      if(seeVine(e.plant,garden.calendar))seen=true
      continue
