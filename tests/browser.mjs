@@ -103,10 +103,11 @@ async function start(profile,setStop) {
   }
   async function touch(type,x,y) {
     if (type==='Start') await call('Emulation.setTouchEmulationEnabled',{enabled:true})
-    const points=x===undefined ? [] : [await evaluate(`(()=>{
-      const p=new DOMPoint(${x},${y}).matrixTransform($('scene').getScreenCTM())
-      return {x:p.x,y:p.y}
-    })()`)]
+    const coords=Array.isArray(x)?x:x===undefined?[]:[[x,y]]
+    const points=await evaluate(`${JSON.stringify(coords)}.map(([x,y],id)=>{
+      const p=new DOMPoint(x,y).matrixTransform($('scene').getScreenCTM())
+      return {x:p.x,y:p.y,id}
+    })`)
     await call('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:points})
   }
   return {evaluate,visit,touch}

@@ -103,22 +103,36 @@ function setSound(enabled){
  $('waves').setAttribute('d',sound?'M16 8Q20 12 16 16M19 5Q26 12 19 19':'M17 9L23 15M23 9L17 15')
 }
 const tools=$('tools'),undo=$('undo')
-const choices=[...tools.querySelectorAll('.choice')]
-const names=['Basilikum','Kapuzinerkresse','Walderdbeere','Giessen','Schneiden','Ausgraben']
-const plots=Array.from({length:bedCount},(_,slot)=>{
- const row=Math.floor(slot/5)
- return {slot,x:600+(slot%5-2)*(191+row*12),y:288+row*157,scale:.92+row*.05}
-})
-let drag=null,tool=-1,focusSlot=null,previous=null,displayed
+let drag=null,previous=null,displayed
 const views=new Map()
 const entryAt=slot=>garden.plants.find(e=>e.slot===slot)
+const objects=[...document.querySelectorAll('.object')]
+const home=objects.map(el=>el.getAttribute('transform'))
 
 function landscape(){
- let soil='',grass=''
- for(let i=0;i<860;i++){
-   const y=188+rand()*457,edge=126-(y-188)*.193
-   const x=edge+rand()*(1200-edge*2)
-   soil+=`<ellipse cx="${x}" cy="${y}" rx="${1+rand()*5}" ry="${1+rand()*2}" fill="${rand()<.45?'#ffd9a1':'#422418'}" opacity="${.12+rand()*.29}"/>`
+ let outline='',fringe='',soil='',grass=''
+ for(let n=0;n<460;n++){
+   const angle=n*Math.PI/230,dx=534*Math.cos(angle),dy=249*Math.sin(angle)
+   let lo=0,hi=1.6
+   for(let k=0;k<14;k++){
+     const r=(lo+hi)/2
+     if(ground(588+dx*r,410+dy*r)<1)lo=r
+     else hi=r
+   }
+   const x=588+dx*lo,y=410+dy*lo
+   outline+=(n?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)
+   if(rand()<.32)continue
+   if(rand()<.64){
+     fringe+=`<path transform="translate(${x} ${y+4}) scale(${.45+rand()}) rotate(${rand()*48-24})" d="M-5 2Q-7-9-16-15L-2-6Q-7-19 2-24L3-4L11-15L7 2Z" fill="${rand()<.5?'#849139':'#adbb54'}"/>`
+   }else{
+     fringe+=`<path transform="translate(${x+rand()*12-6} ${y+rand()*6-3}) rotate(${rand()*50-25}) scale(${rand()+.25})" d="M-11 1Q-6-9 3-6L12 0Q10 7-9 5Z" fill="${rand()<.5?'#ce9e68':'#9d7049'}" stroke="#67462e" stroke-width="1.6"/>`
+   }
+ }
+ $('border').setAttribute('d',outline+'Z')
+ $('fringe').innerHTML=fringe
+ for(let i=0;i<1450;i++){
+   const x=45+rand()*1090,y=145+rand()*528
+   soil+=`<path transform="translate(${x} ${y}) rotate(${rand()*38-19}) scale(${.23+rand()})" d="M-6 1Q-3-4 3-2L7 0Q5 4-6 1" fill="${rand()<.45?'#ffd9a1':'#422418'}" opacity="${.14+rand()*.33}"/>`
  }
  for(let i=0;i<200;i++){
    const x=rand()*1520-160,y=180+rand()*550
@@ -128,71 +142,43 @@ function landscape(){
  $('soil').innerHTML=soil
  $('meadow').innerHTML=grass
  $('berryIcon').innerHTML=`<g transform="translate(0 26) scale(1.2)">${berryHead(100)}</g>`
- choices.forEach((el,i)=>{
-   el.insertAdjacentHTML('afterbegin','<rect x="-90" y="5" width="180" height="124" rx="25"/>')
-   el.insertAdjacentHTML('beforeend',`<text y="115">${names[i]}</text>`)
- })
 }
 landscape()
-
-function hint(){
- const seed=garden.plants.find(e=>e.plant.coveredAt===null)
- const dry=garden.plants.find(e=>e.plant.wateredAt===null)
- if(tool>=0 && tool<3)return garden.plants.length===bedCount?'Das Beet ist voll. Mit der Schaufel Platz schaffen.':names[tool]+' · Freien Platz antippen'
- if(tool===3)return 'Zum Giessen einen Platz antippen'
- if(tool===4)return focusSlot===null?'Pflanze zum Schneiden vergrössern':'Blatt, Trieb oder Samenstand antippen'
- if(tool===5)return 'Pflanze antippen, um sie ganz auszugraben'
- if(focusSlot!==null)return names[speciesNames.indexOf(entryAt(focusSlot).plant.species)]
- if(seed)return 'Samen antippen, um ihn mit Erde zu bedecken'
- if(dry)return 'Jetzt die Kapuzinerkresse giessen'
- return garden.plants.length?'Pflanze antippen zum Vergrössern':'Pflanze wählen und ins Beet setzen'
+function paintWater(){
+ $('wet').innerHTML=garden.wet.map(({x,y,amount})=>
+   `<path transform="translate(${x} ${y}) rotate(${Math.sin(x)*17}) scale(${.45+amount*.7})" opacity="${Math.sqrt(amount)}" d="M-47-4Q-44-16-25-14Q-9-29 9-19Q23-23 30-12Q57-9 44 6Q49 14 31 13Q22 26 4 20Q-13 27-27 15Q-50 14-47-4Z"/>`
+ ).join('')
 }
 
 function drawGarden(){
  if(displayed!==garden){
    displayed=garden
    previous=null
-   tool=-1
-   focusSlot=null
    $('soundOption').checked=garden.settings.sound
    setSound(garden.settings.sound)
  }
- if(!entryAt(focusSlot))focusSlot=null
  undo.hidden=!previous
- $('back').setAttribute('display',focusSlot===null?'none':'inline')
- choices.forEach((el,i)=>el.classList.toggle('active',tool===i))
- $('hint').textContent=hint()
  views.clear()
+ paintWater()
  const layer=$('plots')
  layer.replaceChildren()
- if(focusSlot!==null)add('plots','<rect x="-600" y="82" width="2400" height="600" rx="36" fill="#f8dfb7" opacity=".95"/>')
- for(const plot of plots){
-   const {slot}=plot,close=focusSlot===slot
-   if(focusSlot!==null&&!close)continue
-   const e=entryAt(slot),bed=garden.beds[slot]
-   const {x,y,scale}=close?{x:600,y:592,scale:2.45}:plot
-   const wet=bed.moisture.reduce((a,b)=>a+b,0)
-   const ring=tool<0?'#f4cb8c':tool===3 || (tool<3?!e:e)?'#fff5bb':'none'
-   add('plots',`<g transform="translate(${x} ${y})">
-    <g transform="scale(${scale})">
-     <ellipse cy="5" rx="79" ry="32" fill="#ffce81" opacity=".34"/>
-     <ellipse rx="80" ry="32" fill="#5c311e" opacity="${e?.56:.38}"/>
-     <ellipse cy="4" rx="75" ry="27" fill="${wet>.08?'#40231c':'#9c5e39'}" opacity="${.4+.55*fraction(wet/3)}"/>
-     <ellipse rx="81" ry="33" stroke="${ring}" stroke-width="${tool<0?1.6:3}" stroke-dasharray="7 8" fill="none" opacity="${tool<0?(e?0:.58):1}"/>
-     ${e?'':'<path d="M-10 0H10M0-10V10" stroke="#ffdc9a" stroke-width="4"/>'}
-    </g></g>`)
-   if(!e)continue
+ for(const e of [...garden.plants].sort((a,b)=>a.y-b.y)){
+   const {slot,x,y}=e
    const i=speciesNames.indexOf(e.plant.species)
    const smallSeed=i===1 && seedStage(e.plant,e.age)!=='sprout'
-   const factor=smallSeed?(close?2:1):close?[.96,1,1.8][i]:[.33,.325,.51][i]*scale
+   const factor=smallSeed?.93:[.34,.32,.49][i]*(.83+y/2700)
+   const tilt=smallSeed?0:Math.sin(x+y)*5
+   add('plots',`<g transform="translate(${x} ${y})">
+     <path d="M-68 3Q-37-15-7-9Q42-34 65-1Q21 17-68 3" fill="#442715" opacity=".32" transform="scale(${smallSeed?.32:1})"/>
+     <g transform="rotate(${tilt}) scale(${factor}) translate(${i===0?'-366 -491':'0 0'})">
+       <g class="${['plant','seedling','berry'][i]}"></g>
+     </g></g>`)
    const group=layer.lastElementChild
-   group.insertAdjacentHTML('beforeend',`<g transform="scale(${factor}) translate(${i===0?'-366 -491':'0 0'})">
-     <g class="${['plant','seedling','berry'][i]} ${tool===4&&close?'pruning':''}"></g></g>`)
    const root=group.lastElementChild.firstElementChild
-   views.set(slot,[basilView,cressView,berryView][i](root,specimen(garden,e)))
+   const hit=[basilView,cressView,berryView][i](root,specimen(garden,e))
+   views.set(slot,{group,root,hit})
  }
 }
-
 function cutPart(entry,b){
  const p=entry.plant,g=specimen(garden,entry)
  if(p.flowers){
@@ -209,136 +195,246 @@ function cutPart(entry,b){
  impact(true)
 }
 
-function water(slot){
- const e=entryAt(slot),bed=garden.beds[slot]
- for(let i=4;i<=12;i++)bed.moisture[i]=Math.min(1,bed.moisture[i]+.65)
- if(e?.plant.wateredAt===null && e.plant.coveredAt!==null)e.plant.wateredAt=e.age
- const {x,y}=focusSlot===null?plots[slot]:{x:600,y:592}
- const side=x>970?-1:1
- const drops=$('drops')
- drops.innerHTML=`<use href="#can" transform="translate(${x+111*side} ${y-146}) scale(${side} 1) rotate(-32) scale(1.8) translate(-9 -64)"/>`
- for(let i=0;i<26;i++){
-   const dx=(rand()-.5)*110
-   add('drops',`<ellipse cx="${x}" cy="${y-97}" rx="3.3" ry="6" fill="#a8ecf8" stroke="#46829c"/>`)
-   drops.lastElementChild.animate([{transform:'translate(0,0)'},{transform:`translate(${dx}px,${100+rand()*15}px)`}],{delay:i*21,duration:320,fill:'forwards'})
- }
- clearTimeout(water.timer)
- water.timer=setTimeout(()=>drops.replaceChildren(),880)
- impact()
- for(const delay of [110,235,350,490,620])setTimeout(()=>impact(),delay)
-}
-
-function act(slot,tip){
- const entry=entryAt(slot)
- advanceGardenTime()
- if(tool>=0 && tool<3){
-   if(!plantAt(garden,slot,speciesNames[tool]))return
-   previous=null
-   tool=-1
- }else if(tool===3){
-   water(slot)
- }else if(!entry)return
- else if(tool===5){
-   previous=structuredClone(entry)
-   garden.plants.splice(garden.plants.indexOf(entry),1)
-   tool=-1
-   impact(true)
- }else if(tool===4 && entry.plant.fruit){
-   $('hint').textContent='Reife Erdbeeren mit der Hand pflücken'
-   return
- }else if(tool===4 && focusSlot!==null){
-   const b=views.get(slot)(tip)
-   if(!b)return
-   previous=structuredClone(entry)
-   cutPart(entry,b)
- }else if(entry.plant.coveredAt===null){
-   entry.plant.coveredAt=entry.age
-   tool=-1
- }else{
-   const hit=entry.plant.fruit && views.get(slot)(tip)
-   if(hit){
-     renewBerry(specimen(garden,entry),hit.f)
-     previous=null
-   }else{
-     focusSlot=focusSlot===null?slot:null
-     drawGarden()
-     return
-   }
- }
- drawGarden()
- save()
-}
 undo.onclick=()=>{
  if(!ready||drag||!previous||localState.restoring)return
  const old=entryAt(previous.slot)
  if(old)garden.plants[garden.plants.indexOf(old)]=previous
  else garden.plants.push(previous)
  previous=null
- tool=-1
  drawGarden()
  save()
 }
 
-function locate(p){
- if(p.y<85||p.y>676||p.x<25||p.x>1175)return null
- if(focusSlot!==null)return Math.abs(p.x-600)<370?focusSlot:null
- const target=plots.find(({x,y,slot})=>Math.abs(p.x-x)<92 && p.y>y-(entryAt(slot)?117:63) && p.y<=y+40)
- return target?.slot??null
-}
+
+// Nur der Garten bewegt sich. Die Werkzeuge bleiben auch beim Zoomen erreichbar.
+const camera={x:0,y:0,z:1}
+const pointers=new Map()
+const distance=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
 const position=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(tools.getScreenCTM().inverse())
-tools.onpointerdown=e=>{
- if(!ready||drag||localState.restoring||e.button!==0)return
- const start=position(e)
- drag={id:e.pointerId,start,choice:choices.indexOf(e.target.closest('.choice')),back:!!e.target.closest('#back')}
- tools.setPointerCapture(e.pointerId)
- enableAudio()
+const toGarden=p=>({x:(p.x-camera.x)/camera.z,y:(p.y-camera.y)/camera.z})
+const middle=(p,q)=>({x:(p.x+q.x)/2,y:(p.y+q.y)/2})
+function moveCamera(anchor,center,zoom){
+ const z=Math.min(5,Math.max(1,zoom))
+ const limit=(v,size)=>Math.max(size*(1-z),Math.min(0,v))
+ Object.assign(camera,{z,x:limit(center.x-anchor.x*z,1200),y:limit(center.y-anchor.y*z,850)})
+ $('world').setAttribute('transform',`translate(${camera.x} ${camera.y}) scale(${z})`)
 }
-tools.onpointermove=e=>{
- if(e.pointerId!==drag?.id)return
- const p=position(e),slot=locate(p)
- const preview=$('toolPreview')
- preview.replaceChildren()
- if(slot===null||drag.back)return
- if(drag.choice>=0){
-   const art=choices[drag.choice].cloneNode(true)
-   art.firstElementChild.remove()
-   art.lastElementChild.remove()
-   for(const node of art.querySelectorAll('[id]'))node.removeAttribute('id')
-   art.setAttribute('transform',`translate(${p.x} ${p.y-136})`)
-   preview.append(art)
+tools.addEventListener('wheel',e=>{
+ e.preventDefault()
+ if(drag)return
+ const p=position(e)
+ moveCamera(toGarden(p),p,camera.z*Math.exp(-e.deltaY*(e.deltaMode?.04:.0017)))
+},{passive:false})
+function pinch(){
+ const [a,b]=pointers.values()
+ drag={pinch:true,anchor:toGarden(middle(a,b)),ratio:camera.z/Math.max(1,distance(a,b))}
+}
+function nearRoot(p){
+ return garden.plants.filter(e=>Math.hypot(p.x-e.x,(p.y-e.y)*1.3)<65)
+   .sort((a,b)=>distance(a,p)-distance(b,p))[0]
+}
+function findPart(point,fruit){
+ const tip=new DOMPoint(point.x,point.y).matrixTransform(tools.getScreenCTM())
+ for(const [slot,view] of [...views].reverse()){
+   const e=entryAt(slot)
+   if(!!e.plant.fruit!==fruit)continue
+   const part=view.hit(tip)
+   if(part)return {e,part}
  }
- if(tool===4 && focusSlot!==null && drag.choice<0){
-   $('plots').querySelector('.selected')?.classList.remove('selected')
-   views.get(slot)(new DOMPoint(e.clientX,e.clientY))?.el?.classList.add('selected')
- }else if(drag.choice>=0||tool>=0){
-   const {x,y}=focusSlot===null?plots[slot]:{x:600,y:592}
-   add('toolPreview',`<ellipse cx="${x}" cy="${y}" rx="83" ry="36" stroke="#fff9c0" stroke-width="5" fill="#ffef932e"/>`)
+}
+
+function soak(p){
+ const from=drag.lastWet??p
+ const count=Math.max(1,Math.ceil(distance(from,p)/20))
+ for(let i=1;i<=count;i++){
+   const x=from.x+(p.x-from.x)*i/count,y=from.y+(p.y-from.y)*i/count
+   if(ground(x,y)<=1)moisten({x,y})
  }
+ drag.lastWet=p
+ paintWater()
+ drag.changed=true
+ impact()
+}
+function moisten(p){
+ const {x,y}=p
+ let spot=garden.wet.find(w=>distance(w,p)<16)
+ if(!spot){
+   if(garden.wet.length>=400)garden.wet.shift()
+   spot={x,y,amount:0}
+   garden.wet.push(spot)
+ }
+ spot.amount=Math.min(1,spot.amount+.36)
+ for(const e of garden.plants){
+   if(Math.hypot(e.x-x,(e.y-y)*1.32)>80)continue
+   const bed=garden.beds[e.slot]
+   const center=8+Math.round((x-e.x)/11)
+   for(let i=0;i<17;i++){
+     bed.moisture[i]=Math.min(1,bed.moisture[i]+.36*Math.max(0,1-Math.abs(i-center)/6))
+   }
+   if(e.plant.wateredAt===null&&e.plant.coveredAt!==null)e.plant.wateredAt=e.age
+ }
+}
+function sprinkle(now){
+ if(drag?.kind!==3)return
+ const p=drag.tip
+ if(p&&ground(p.x,p.y)>1)drag.lastWet=null
+ if(p&&ground(p.x,p.y)<=1 && now-drag.last>48){
+   drag.last=now
+   soak(p)
+   for(let i=0;i<4;i++){
+     const dx=(Math.random()-.5)*52,dy=(Math.random()-.5)*16
+     const start=110/camera.z
+     add('drops',`<path transform="translate(${p.x+dx} ${p.y+dy})" d="M0-6Q-5 3 0 4Q5 3 0-6" fill="#bfeaff" stroke="#548e9e" stroke-width=".8"/>`)
+     const drop=$('drops').lastElementChild
+     const move=(x,y)=>`translate(${x}px,${y}px)`
+     drop.animate([
+       {transform:move(p.x,p.y-start)},
+       {transform:move(p.x+dx,p.y+dy),offset:.76},
+       {transform:move(p.x+dx*1.25,p.y+dy-8),opacity:0}
+     ],{duration:350,easing:'ease-in'}).onfinish=()=>drop.remove()
+   }
+ }
+ drag.frame=requestAnimationFrame(sprinkle)
+}
+const ghost=$('ghost')
+function clearToolPreview(){
+ ghost.setAttribute('display','none')
+ $('plots').querySelectorAll('.selected,.target').forEach(el=>el.classList.remove('selected','target'))
+}
+function aim(point){
+ const {kind,object}=drag
+ const x=point.x,y=point.y-drag.offset
+ const p=drag.tip=toGarden({x,y})
+ if(kind>=3)clearToolPreview()
+ if(kind<3){
+   object.setAttribute('transform',`translate(${x+53} ${y-61}) rotate(-27) scale(.83)`)
+   const ok=roomFor(garden,p,speciesNames[kind])
+   // Eine einzige Vorschau in Bildschirmkoordinaten, unabhängig vom Beet-Zoom.
+   const matrix=tools.getScreenCTM()
+   const screen=new DOMPoint(x,y).matrixTransform(matrix)
+   ghost.style.transform=`translate3d(${screen.x}px,${screen.y}px,0) scale(${matrix.a})`
+   ghost.classList.toggle('blocked',!ok)
+   ghost.setAttribute('display','block')
+ }else if(kind===3){
+   const side=x>956?-1:1
+   object.setAttribute('transform',`translate(${x} ${y-110}) scale(${side*.49} .49) rotate(-60) translate(247 117)`)
+ }else if(kind===4){
+   object.setAttribute('transform',`translate(${x+72} ${y}) scale(.68)`)
+   drag.cut=findPart({x,y},false)
+   drag.cut?.part.el?.classList.add('selected')
+ }else{
+   object.setAttribute('transform',`translate(${x} ${y}) rotate(48) scale(1.36) translate(0 -62)`)
+   drag.root=nearRoot(p)
+   if(drag.root)views.get(drag.root.slot).group.classList.add('target')
+ }
+}
+function putDown(){
+ if(drag?.object){
+   cancelAnimationFrame(drag.frame)
+   drag.object.classList.remove('held')
+   drag.object.setAttribute('transform',home[drag.kind])
+   for(const {root} of views.values())root.classList.remove('pruning')
+   clearToolPreview()
+ }
+ drag=null
+}
+function abortTool(){
+ if(drag?.changed){
+   garden=drag.before
+   displayed=garden
+   $('drops').replaceChildren()
+   putDown()
+   drawGarden()
+ }else putDown()
 }
 function cancelGesture(){
- drag=null
- $('toolPreview').replaceChildren()
- $('plots').querySelector('.selected')?.classList.remove('selected')
+ pointers.clear()
+ abortTool()
+}
+tools.onpointerdown=e=>{
+ if(!ready||localState.restoring||e.button!==0||pointers.size>=2)return
+ e.preventDefault()
+ const start=position(e)
+ pointers.set(e.pointerId,start)
+ tools.setPointerCapture(e.pointerId)
+ if(pointers.size===2){
+   abortTool()
+   pinch()
+   return
+ }
+ const object=e.target.closest('.object'),kind=objects.indexOf(object)
+ drag={kind,object,start,anchor:toGarden(start),offset:e.pointerType==='touch'?48:0,last:-Infinity}
+ if(!object)return
+ enableAudio()
+ advanceGardenTime()
+ if(kind===3)drag.before=structuredClone(garden)
+ if(kind===4)for(const {root} of views.values())root.classList.add('pruning')
+ object.classList.add('held')
+ $('objects').append(object)
+}
+tools.onpointermove=e=>{
+ if(!pointers.has(e.pointerId)||!drag)return
+ const point=position(e)
+ pointers.set(e.pointerId,point)
+ if(drag.pinch){
+   const [a,b]=pointers.values()
+   if(b)moveCamera(drag.anchor,middle(a,b),drag.ratio*distance(a,b))
+   return
+ }
+ if(!drag.moved&&distance(point,drag.start)<5)return
+ if(!drag.moved&&drag.kind===3)drag.frame=requestAnimationFrame(sprinkle)
+ drag.moved=true
+ if(drag.object)aim(point)
+ else if(camera.z>1)moveCamera(drag.anchor,point,camera.z)
+}
+function finishGesture(point){
+ const {kind,changed,moved,cut,root,tip}=drag
+ const p=toGarden(point)
+ if(kind===3)return changed
+ if(kind===-1){
+   if(moved && camera.z>1)return false
+   const seed=nearRoot(p)
+   if(seed?.plant.coveredAt===null){
+     seed.plant.coveredAt=seed.age
+     return true
+   }
+   if(moved)return false
+   const hit=findPart(point,true)
+   if(!hit)return false
+   renewBerry(specimen(garden,hit.e),hit.part.f)
+   previous=null
+ }else if(!moved)return false
+ else if(kind<3){
+   if(!plantAt(garden,tip,speciesNames[kind]))return false
+   previous=null
+ }else if(kind===4){
+   if(!cut)return false
+   previous=structuredClone(cut.e)
+   cutPart(cut.e,cut.part)
+ }else if(kind===5){
+   if(!root)return false
+   previous=structuredClone(root)
+   garden.plants.splice(garden.plants.indexOf(root),1)
+   impact(true)
+ }
+ return true
 }
 tools.onpointerup=e=>{
- if(e.pointerId!==drag?.id)return
- const {choice,back,start}=drag
- cancelGesture()
- const p=position(e),slot=locate(p)
- if(back && Math.hypot(p.x-start.x,p.y-start.y)<45){
-   focusSlot=null
-   tool=-1
-   drawGarden()
- }else if(choice>=0){
-   if(slot===null && Math.hypot(p.x-start.x,p.y-start.y)>45)return
-   tool=slot===null&&choice===tool?-1:choice
-   if(tool>=0&&tool<3)focusSlot=null
-   drawGarden()
-   if(slot!==null)act(slot,new DOMPoint(e.clientX,e.clientY))
- }else if(slot!==null && (locate(start)===slot || tool===4))act(slot,new DOMPoint(e.clientX,e.clientY))
+ if(!pointers.delete(e.pointerId)||!drag)return
+ if(drag.pinch){
+   if(!pointers.size)putDown()
+   return
+ }
+ const point=position(e)
+ if(drag.object&&drag.moved)aim(point)
+ if(drag.kind===3&&drag.tip&&ground(drag.tip.x,drag.tip.y)<=1&&
+    (!drag.lastWet||distance(drag.tip,drag.lastWet)>12))soak(drag.tip)
+ const changed=finishGesture(point)
+ putDown()
+ if(changed){drawGarden();save()}
 }
 for(const name of ['pointercancel','lostpointercapture'])tools.addEventListener(name,e=>{
- if(e.pointerId===drag?.id)cancelGesture()
+ if(pointers.has(e.pointerId))cancelGesture()
 })
 window.addEventListener('blur',cancelGesture)
 let growthSpeed=1
@@ -350,8 +446,8 @@ setInterval(()=>{
 // Vor der 12-Stunden-Grenze einen veränderten Wasserstand sichern.
 // Sonst könnte ein Neustart ausgetrocknete Erde wieder feucht machen.
 function waterCheckpoint(saved){
- return garden.lastSeen-saved.lastSeen>=6*hour && garden.beds.some((pot,i)=>
-   pot.reserve!==saved.beds[i].reserve || pot.moisture.some((v,j)=>v!==saved.beds[i].moisture[j]))
+ return garden.lastSeen-saved.lastSeen>=6*hour && (garden.wet.length!==saved.wet.length || garden.beds.some((pot,i)=>
+   pot.reserve!==saved.beds[i].reserve || pot.moisture.some((v,j)=>v!==saved.beds[i].moisture[j])))
 }
 function refreshGrowth(switching=false){
  if(!ready||drag||localState.restoring)return
@@ -360,7 +456,8 @@ function refreshGrowth(switching=false){
  advanceGardenTime()
  let seen=false
  if(!document.hidden)for(const e of garden.plants){
-   if(focusSlot!==null&&focusSlot!==e.slot)continue
+   const box=views.get(e.slot)?.group.getBoundingClientRect()
+   if(!box||box.right<0||box.bottom<0||box.top>innerHeight||box.left>innerWidth)continue
    const g=specimen(garden,e)
    if(e.plant.life?observeBasil(g):e.plant.fruit?observeBerries(g):observeFlowers(e.plant,e.age))seen=true
  }

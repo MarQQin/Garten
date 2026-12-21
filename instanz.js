@@ -44,6 +44,9 @@ function readInstance(db, onLoad, onError) {
     if(!start || !syncEnabled || !legacy.result || current.result!==undefined || sync.result!==undefined)return
     const {sha,...info}=start
     initial={...createGarden(instanceId,true),...info,appVersion:'2.0.0',lastSeen:info.updated}
+    // Der bestätigte Git-Blob ist noch Schema 12. Migration erfolgt beim Laden.
+    initial.schemaVersion=12
+    delete initial.wet
     confirmation=acknowledged({},initial,{state:initial,sha})
     store.put(initial,key)
     store.put(confirmation,syncKey)

@@ -1,4 +1,4 @@
-const schemaVersion=12
+const schemaVersion=13
 const speciesNames=['basilikum','kapuzinerkresse','walderdbeere']
 const bedCount=15
 
@@ -7,21 +7,40 @@ function createGarden(instance,sound){
   return {schemaVersion,instance,gardenId:crypto.randomUUID(),revision:0,
     createdAt:now,updated:now,appVersion:version,bioTime:0,lastSeen:now,soilRemainder:0,
     beds:Array.from({length:bedCount},()=>({reserve:fullReserve,moisture:Array(17).fill(0)})),
-    plants:[],settings:{sound}}
+    wet:[],plants:[],settings:{sound}}
 }
 
-// Die botanischen Formen verwenden weiterhin ihre ursprünglichen lokalen
-// Zeichenkoordinaten. Im Beet bestimmt ausschliesslich slot den Standort.
-function plantAt(state,slot,species){
+// Nur für die Übernahme des alten Beets. Die Nummer verbindet danach
+// eine Pflanze mit ihrem Wurzelwasser, nie mit einer Bildschirmposition.
+function formerPosition(slot){
+  const row=Math.floor(slot/5)
+  return {x:600+(slot%5-2)*(191+row*12),y:288+row*157}
+}
+function ground(x,y){
+  const u=(x-588)/534,v=(y-410)/249
+  return Math.abs(u)**4+Math.abs(v)**4+.065*Math.sin(x/72+y/67)+.035*Math.cos(x/31-y/44)
+}
+function spacing(species){
+  return .7 * [78,85,70][speciesNames.indexOf(species)]
+}
+function roomFor(state,{x,y},species,ignore){
+  const radius=spacing(species)
+  return Number.isFinite(x)&&Number.isFinite(y)&&y>=209&&y<=622&&ground(x,y)<.88 &&
+    state.plants.every(e=>e===ignore||Math.hypot(x-e.x,(y-e.y)*1.29)>=radius+spacing(e.plant.species))
+}
+
+function plantAt(state,point,species){
+  const free=state.beds.findIndex((_,i)=>!state.plants.some(p=>p.slot===i))
+  const slot=free<0?state.beds.length:free
   const i=speciesNames.indexOf(species)
-  if(i<0 || !count(slot) || slot>=bedCount || state.plants.some(p=>p.slot===slot))return
+  if(i<0||slot>=64||!roomFor(state,point,species))return
+  state.beds[slot]={reserve:fullReserve,moisture:Array(17).fill(0)}
   const nursery=createTerrace(state.instance,true)
   if(i===1)sow(nursery,659,518)
   const plant=nursery.plants[i]
   delete plant.potId
-  const entry={id:crypto.randomUUID(),slot,age:0,lastShoot:0,plant}
+  const entry={id:crypto.randomUUID(),slot,x:point.x,y:point.y,age:0,lastShoot:0,plant}
   state.plants.push(entry)
-  state.beds[slot].reserve=fullReserve
   return entry
 }
 
@@ -34,7 +53,7 @@ function specimen(state,entry){
 }
 
 function validateGarden(state,target){
-  fields(state,'schemaVersion gardenId instance revision createdAt updated appVersion bioTime soilRemainder lastSeen plants beds settings')
+  fields(state,'schemaVersion gardenId instance revision createdAt updated appVersion bioTime soilRemainder lastSeen wet plants beds settings')
   valid(state.schemaVersion===schemaVersion && state.instance===target)
   valid(typeof state.gardenId==='string' && /^[a-z0-9_-]{1,128}$/i.test(state.gardenId))
   valid(typeof state.appVersion==='string' && /^\d+\.\d+\.\d+$/.test(state.appVersion))
@@ -42,24 +61,30 @@ function validateGarden(state,target){
   valid(state.soilRemainder<soilStep)
   fields(state.settings,'sound')
   valid(typeof state.settings.sound==='boolean')
-  valid(Array.isArray(state.beds) && state.beds.length===bedCount)
+  valid(Array.isArray(state.beds) && state.beds.length>=bedCount && state.beds.length<=64)
+  valid(Array.isArray(state.wet)&&state.wet.length<=400)
+  for(const w of state.wet){
+    fields(w,'x y amount')
+    valid(Number.isFinite(w.x)&&Number.isFinite(w.y)&&ground(w.x,w.y)<=1 && w.amount>0 && Number.isFinite(w.amount)&&w.amount<=1)
+  }
   for(const bed of state.beds){
     fields(bed,'reserve moisture')
     valid(count(bed.reserve) && bed.reserve<=fullReserve)
     valid(Array.isArray(bed.moisture) && bed.moisture.length===17 &&
       bed.moisture.every(n=>Number.isFinite(n)&&n>=0&&n<=1))
   }
-  valid(Array.isArray(state.plants) && state.plants.length<=bedCount)
+  valid(Array.isArray(state.plants) && state.plants.length<=state.beds.length)
   const slots=new Set(),identities=new Set()
   for(const e of state.plants){
-    fields(e,'id slot age lastShoot plant')
+    fields(e,'id slot x y age lastShoot plant')
     valid(typeof e.id==='string' && /^[a-z0-9_-]{1,128}$/i.test(e.id) && !identities.has(e.id))
-    valid(count(e.slot) && e.slot<bedCount && !slots.has(e.slot))
+    valid(count(e.slot) && e.slot<state.beds.length && !slots.has(e.slot))
     valid(count(e.age) && e.age<=state.bioTime && count(e.lastShoot))
     identities.add(e.id)
     slots.add(e.slot)
     const i=speciesNames.indexOf(e.plant?.species)
     valid(i!==-1 && !Object.hasOwn(e.plant,'potId'))
+    valid(roomFor(state,e,e.plant.species,e))
     const g=specimen(state,e),pot=g.pots[i]
     pot.id=['topf','anzucht','glasur'][i]
     const plant=g.plants[i]={...e.plant,potId:pot.id}
@@ -72,6 +97,19 @@ function validateGarden(state,target){
 
 function loadGarden(raw,target){
   if(raw?.schemaVersion>schemaVersion)throw new GardenError('Neueres Datenformat. Nur Lesen und Export möglich.')
+  if(raw?.schemaVersion===12){
+    const state=structuredClone(raw)
+    valid(Array.isArray(state.plants)&&state.beds?.length===bedCount&&!Object.hasOwn(state,'wet'))
+    state.schemaVersion=schemaVersion
+    state.wet=[]
+    for(const e of state.plants){
+      fields(e,'id slot age lastShoot plant')
+      valid(count(e.slot)&&e.slot<bedCount)
+      Object.assign(e,formerPosition(e.slot))
+      if(state.beds[e.slot]?.moisture?.some(v=>v>.05))state.wet.push({x:e.x,y:e.y,amount:.75})
+    }
+    return validateGarden(state,target)
+  }
   if(raw?.schemaVersion<schemaVersion)throw new GardenError('Dieser Spielstand gehört zur früheren Terrasse.')
   return validateGarden(structuredClone(raw),target)
 }
@@ -85,6 +123,7 @@ function advanceClock(state,now=Date.now(),speed=1){
     state.bioTime+=dt
     remaining-=dt
     state.soilRemainder=(start+dt)%soilStep
+    if(!state.soilRemainder)state.wet=state.wet.filter(w=>(w.amount=w.amount*.988-.001)>.01)
     for(const e of state.plants){
       const bed=state.beds[e.slot]
       if(recovering(bed))bed.reserve=Math.min(wiltSteps,bed.reserve+ticks(start+dt)-ticks(start))

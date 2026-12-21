@@ -53,7 +53,7 @@ function showPreview(raw,label) {
   $('previewTitle').textContent = label + ' · ' + instanceId + ' · Revision ' + state.revision
   $('previewDetails').textContent = timeLabel(state.updated) + ' · Schema ' + raw.schemaVersion +
     (raw.schemaVersion < schemaVersion ? ' → ' + schemaVersion : '') + ' · ' +
-    state.plants.length + ' von ' + bedCount + ' Plätzen bepflanzt'
+    state.plants.length + ' Pflanzen'
   $('previewEffect').textContent = (copy ? 'Andere Garten-ID. Der Inhalt wird in deinen Garten kopiert. ' : '') +
     (base ? 'Revision ' + base.revision + ' bleibt als lokale Kopie erhalten. ' : '') +
     'Nach Übernahme gilt Revision ' + revision + '.'

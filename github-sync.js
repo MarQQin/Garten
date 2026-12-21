@@ -33,7 +33,8 @@ function readSyncFile(file) {
     const bytes = Uint8Array.from(atob(file.content), c => c.charCodeAt(0))
     const state = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
     // Für SHA, Konfliktkopien und verlorene Antworten die Originalfassung vergleichen.
-    if (state.schemaVersion===schemaVersion) validateGarden(state,instanceId)
+    if (state.schemaVersion===12) loadGarden(state,instanceId)
+    else if (state.schemaVersion===schemaVersion) validateGarden(state,instanceId)
     else throw new SyncError('Andere Schemaversion auf GitHub. Sicherung gestoppt.')
     return {sha:file.sha, state}
   } catch (error) {

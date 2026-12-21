@@ -40,7 +40,7 @@ test('Nur validierte dev.json lesen, UTF-8 und SHA korrekt übertragen',async()=
   const file={content:api.encodeGarden(state),encoding:'base64',sha:remote.sha,path:'dev.json',type:'file'}
   assert.equal(JSON.stringify(api.readSyncFile(file).state),JSON.stringify(state))
   for (const change of [{path:'prod.json'},{content:'!'},{sha:''},
-    {content:api.encodeGarden({...state,instance:'test'})},{content:api.encodeGarden({...state,schemaVersion:13})}]) {
+    {content:api.encodeGarden({...state,instance:'test'})},{content:api.encodeGarden({...state,schemaVersion:14})}]) {
     assert.throws(()=>api.readSyncFile({...file,...change}))
   }
   let request
