@@ -216,8 +216,12 @@ const middle=(p,q)=>({x:(p.x+q.x)/2,y:(p.y+q.y)/2})
 function moveCamera(anchor,center,zoom){
  const z=Math.min(5,Math.max(1,zoom))
  const limit=(v,size)=>Math.max(size*(1-z),Math.min(0,v))
- Object.assign(camera,{z,x:limit(center.x-anchor.x*z,1200),y:limit(center.y-anchor.y*z,850)})
+ Object.assign(camera,{z,x:limit(center.x-anchor.x*z,1200),y:Math.max(850*(1-z),Math.min(520*z,center.y-anchor.y*z))})
  $('world').setAttribute('transform',`translate(${camera.x} ${camera.y}) scale(${z})`)
+ const skyPan=Math.max(0,camera.y/z)
+ $('objects').style.opacity=Math.max(0,1-skyPan/240)
+ $('objects').style.pointerEvents=skyPan>120?'none':''
+ window.dispatchEvent(new CustomEvent('garden-camera',{detail:skyPan}))
 }
 tools.addEventListener('wheel',e=>{
  e.preventDefault()
@@ -385,14 +389,14 @@ tools.onpointermove=e=>{
  if(!drag.moved&&drag.kind===3)drag.frame=requestAnimationFrame(sprinkle)
  drag.moved=true
  if(drag.object)aim(point)
- else if(camera.z>1)moveCamera(drag.anchor,point,camera.z)
+ else if(camera.z>1||drag.anchor.y<145||camera.y>0)moveCamera(drag.anchor,point,camera.z)
 }
 function finishGesture(point){
  const {kind,changed,moved,cut,root,tip}=drag
  const p=toGarden(point)
  if(kind===3)return changed
  if(kind===-1){
-   if(moved && camera.z>1)return false
+   if(moved && (camera.z>1||drag.anchor.y<145||camera.y>0))return false
    const seed=nearRoot(p)
    if(seed?.plant.coveredAt===null){
      seed.plant.coveredAt=seed.age

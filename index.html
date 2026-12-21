@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Mein Beet</title>
-<meta name="app-version" content="2.1.0">
+<meta name="app-version" content="2.2.0">
 <meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
@@ -24,7 +24,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 .object.held{cursor:grabbing;filter:drop-shadow(10px 16px 6px #38261b55)}
 #plots .target{filter:brightness(1.2) drop-shadow(0 0 5px #ffedaa)}
 #tools{touch-action:none;-webkit-touch-callout:none}
-#undo{left:134px;font-size:30px}
+#undo{left:244px;font-size:30px}
 .plant .selected,.seedling .selected{filter:drop-shadow(0 0 5px #ffed88);translate:0 -5px}
 .fruitTarget{display:none}
 .seedling.pruning .fruitTarget{display:inline}
@@ -41,7 +41,11 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 </style>
 <svg id="scene" viewBox="0 0 1200 850" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" stroke-linecap="round">
 <defs>
-<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8ec5c8"/><stop offset=".78" stop-color="#ffedc2"/></linearGradient>
+<linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="-500" x2="0" y2="140">
+ <stop id="zenith" stop-color="#549dbf"/><stop id="skyMid" offset=".67" stop-color="#8ec5c8"/><stop id="skyLow" offset=".93" stop-color="#ffedc2"/>
+</linearGradient>
+<radialGradient id="sunAura"><stop stop-color="#fff5ac" stop-opacity=".85"/><stop offset="1" stop-color="#ffd07c" stop-opacity="0"/></radialGradient>
+<radialGradient id="moonAura"><stop stop-color="#d0edff" stop-opacity=".42"/><stop offset="1" stop-color="#d0edff" stop-opacity="0"/></radialGradient>
 <linearGradient id="tin"><stop stop-color="#40726a"/><stop offset=".2" stop-color="#99c6a6"/><stop offset=".55" stop-color="#609987"/><stop offset=".94" stop-color="#31675f"/><stop offset="1" stop-color="#578f78"/></linearGradient>
 <filter id="soft"><feGaussianBlur stdDeviation="8"/></filter>
 <g id="grainSeed" stroke="#663c22" stroke-width="2.6">
@@ -64,21 +68,28 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#fdd993"/><stop offset="1" stop-color="#bb713c"/></linearGradient>
 
 <linearGradient id="bag" x2=".7" y2="1"><stop stop-color="#ffedbc"/><stop offset="1" stop-color="#e5af63"/></linearGradient>
+<path id="ridge" d="M-500 327Q120 152 480 285Q700 152 870 246Q970 172 1110 248L1500 166V530H-500"/>
+<path id="hill0" d="M-500 300Q20 388 365 273T950 330T1500 280V530H-500"/>
+<path id="hill1" d="M-500 431Q50 255 398 337T1220 277V530H-500"/>
+<path id="hill2" d="M-500 328Q70 449 338 362T900 363T1500 351V530H-500"/>
 <path id="border"/>
 <clipPath id="soilClip"><use href="#border"/></clipPath>
 <filter id="damp"><feGaussianBlur stdDeviation="4"/></filter>
 </defs>
 <g id="world">
-<g transform="translate(0 -50) scale(1 .6)">
-<path fill="url(#sky)" d="M-800-60H2000V540H-800Z"/>
-<circle cx="888" cy="150" r="53" fill="#fff6cf"/>
+<path fill="url(#sky)" d="M-2000-2100H3200V2400H-2000Z"/>
+<g id="heavens" pointer-events="none"/>
+<g id="clouds" transform="translate(0 -50) scale(1 .6)">
 <path fill="#fff6da" opacity=".7" d="M112 132q24-19 57-14q37-50 93-9q38-13 87 19Z M449 182q39-26 79-15q45-46 108 4l54 11Z"/>
 <path fill="#fff5df" opacity=".72" d="M962 197q25-20 55-16 31-46 73-12 39-14 78 24Z M716 245q51-29 84-13l59 12Z"/>
-<path fill="#9bb4aa" d="M-500 327Q120 152 480 285T870 268T1050 267L1500 166V530H-500"/>
-<path fill="#91a681" d="M-500 300Q20 388 365 273T950 330T1500 280V530H-500"/>
-<path fill="#c8c679" d="M-500 431Q50 255 398 337T1220 277V530H-500"/>
-<path fill="#96a664" d="M-500 328Q70 449 338 362T900 363T1500 351V530H-500"/>
-<g fill="#405f47" id="trees"></g>
+</g>
+<g id="terrain">
+<g transform="translate(0 23) scale(1 .36)">
+<use href="#ridge" fill="#9bb4aa"/>
+<use href="#hill0" fill="#91a681"/>
+<use href="#hill1" fill="#c8c679"/>
+<use href="#hill2" fill="#96a664"/>
+<g fill="#405f47"><g id="trees"></g></g>
 
 </g>
 <path d="M-1200 190Q480 138 2250 186V1650H-1200Z" fill="url(#grass)"/>
@@ -92,6 +103,11 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 </g>
 <g id="fringe"/>
 <g id="plots"/>
+</g>
+<g id="shade" opacity="0" pointer-events="none">
+ <g transform="translate(0 23) scale(1 .36)"><use href="#ridge"/><use href="#hill0"/><use href="#hill1"/><use href="#hill2"/><use href="#trees"/></g>
+ <path d="M-2000 153H3000V2500H-2000Z"/>
+</g>
 <g id="drops"/>
 </g>
 </svg>
@@ -178,6 +194,12 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
   <circle cx="12" cy="12" r="3.5"/>
  </svg>
 </button>
+<button id="skyClock" aria-expanded="false" aria-controls="skyPanel" aria-label="Himmelszeit einstellen"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span id="skyTime"></span></button>
+<div id="skyPanel" hidden>
+ <div class="skyRow"><strong id="skyDate"></strong><button id="skyNow">Jetzt</button><button id="skyView">Mehr Himmel</button><button id="skyClose" aria-label="Schliessen">×</button></div>
+ <div class="skyRow"><span>−24 h</span><input id="skyShift" aria-label="Himmelszeit in Minuten verschieben" type="range" min="-1440" max="1440" step="1" value="0"><span>+24 h</span></div>
+ <div class="skyRow"><label><input type="checkbox" id="figures"> Sternbilder</label><span id="skyOffset"></span></div>
+</div>
 <button hidden id="undo" aria-label="Letzte Entfernung zur&uuml;cknehmen">&#8630;</button>
 <div id="growthControls" role="group" aria-label="Wachstumstempo" hidden>
  <button value="1" aria-pressed="true" title="Normaltempo">1×</button>
@@ -195,6 +217,16 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
    <label>Ton <input id="soundOption" type="checkbox"></label>
    <label>Debug-Informationen <input id="debugOption" type="checkbox" aria-controls="detailsPanel githubSync transfer growthControls"></label>
   </div>
+  <details id="observatory">
+   <summary>Himmel und Gartenort</summary>
+   <p>Blick nach Süden · Osten links, Westen rechts. Die Himmelsuhr zeigt die Gerätezeit mit gewähltem Versatz. Pflanzen wachsen unabhängig davon.</p>
+   <div class="skyRow"><label>Breite (° N) <input id="latitude" type="number" min="-90" max="90" step="any" required></label>
+   <label>Länge (° O) <input id="longitude" type="number" min="-180" max="180" step="any" required></label></div>
+   <p>Südliche und westliche Werte negativ eingeben. Der Ort bleibt auf diesem Gerät.</p>
+   <button id="cham">Standardort Cham ZG</button>
+   <button id="openSky">Himmelszeit einstellen</button>
+   <p class="credits">Astronomy Engine 2.1.19 · Don Cross<br>Sterne und Linien aus d3-celestial · Olaf Frohn, XHIP und IAU</p>
+  </details>
   <p id="prefsError" role="status" hidden>Einstellungen gelten nur bis zum Neuladen.</p>
   <div class="updateRow" id="updateRow" hidden>
    <div><strong id="updateTitle"></strong><p id="updateNote" aria-live="polite"></p></div>
@@ -292,6 +324,10 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <script src="einstellungen.js"></script>
 <script src="sicherung.js"></script>
 <script src="sync-ui.js"></script>
+<script src="astronomy.js"></script>
+<script src="sterne.js"></script>
+<script src="firmament.js"></script>
+<script src="himmel.js"></script>
 <script src="pwa.js"></script>
 </html>
 

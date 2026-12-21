@@ -147,6 +147,37 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await chrome.touch('Move',tx,ty+48)
       await chrome.touch('End')
     }
+    await scenario('Himmelszeit und Schwenk ändern weder Garten noch Wachstumsuhr',
+      async ({js,idle,saved})=>{
+        await pull(158,735,650,415)
+        await idle()
+        const before=await saved()
+        assert.deepEqual(await js("[$('latitude').valueAsNumber,$('longitude').valueAsNumber]"),[47.2026,8.44803])
+        const result=await js(`(()=>{
+          const original=Date.now
+          Date.now=()=>Date.parse('2026-12-21T11:30Z')
+          const state=JSON.stringify(garden)
+          try{
+            $('skyClock').click()
+            const shift=$('skyShift')
+            const set=m=>{shift.value=m;shift.oninput();return Number($('shade').getAttribute('opacity'))}
+            const day=set(0),night=set(720)
+            set(-1440);set(1440)
+            $('skyNow').click()
+            return [day,night,shift.value,JSON.stringify(garden)===state,growthSpeed]
+          }finally{Date.now=original}
+        })()`)
+        assert.equal(result[0],0)
+        assert.ok(result[1]>.5)
+        assert.deepEqual(result.slice(2),['0',true,1])
+        await chrome.touch('Start',480,96)
+        await chrome.touch('Move',480,578)
+        await chrome.touch('End')
+        assert.ok(await js('camera.y>450'))
+        await js("$('skyView').click()")
+        assert.equal(await js('camera.y'),0)
+        assert.deepEqual(await saved(),before)
+      })
     await scenario('Genau eine Pflanzvorschau beim Ziehen, keine nach Loslassen oder Abbruch',
       async ({js,idle,saved})=>{
         for(const end of ['Cancel','End']){

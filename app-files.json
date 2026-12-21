@@ -11,5 +11,9 @@
   "einstellungen.js",
   "sicherung.js",
   "sync-ui.js",
+  "astronomy.js",
+  "sterne.js",
+  "firmament.js",
+  "himmel.js",
   "pwa.js"
 ]
