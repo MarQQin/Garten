@@ -1,0 +1,46 @@
+# Garten · Übergabe für Codex
+
+Lies zuerst [KONZEPT.md](KONZEPT.md). Antworte Martin knapp und technisch präzise auf Deutsch. Bei einem Planungsauftrag bleibe bei der Planung. Prüfe vor Änderungen den aktuellen Code, `git status -sb`, `git remote -v` und `git log -1 --oneline`. Lokale Änderungen und unversionierte Dateien erhalten.
+
+## Einstieg im nächsten Chat
+
+- **Arbeitsstand am 21.12.2026** ist Version 2.5.1, App-Commit `d278acb`, Branch `main`, Spielstandschema 15. Das freie Beet mit zehn Pflanzenarten, Himmel, PWA und GitHub-Sicherung ist implementiert. Der letzte App-Commit halbiert den Mindestabstand aller Arten.
+- **Nächster Themenblock sind Tiere.** Lies vor der Umsetzung [Tiere.md](Tiere.md), besonders Abschnitte 4, 7–9. Der Entwurf sieht zuerst eine Rötelmaus vor. Noch keine Tiere im Code. Mit dem Unterschlupf und drei lokal prüfbaren Posen beginnen, sofern Martin keinen anderen Einstieg nennt. Schrittweise vorgehen, keine allgemeine Tier-Engine vorab.
+- **Betrieb und Wiederherstellung** stehen in [DEPLOYMENT.md](DEPLOYMENT.md). Testversion auf Martins iPad, Hauptentwicklung unter Windows 11 mit Chrome auf Sirius in `D:\PROGR\HTML\Garten`. Das zweite iPad gehört zum späteren Geschenk und steht Martin nicht zur Verfügung.
+- Bei dieser Übergabe waren `AGENTS.md`, `KONZEPT.md` und `Tiere.md` lokale Dateien ausserhalb der Git-Historie. Vor einem Rechnerwechsel ihren Versionsstand prüfen. Keine Screenshots, Zugangsdaten oder fremden Änderungen mit einem App-Push veröffentlichen.
+
+## Lokaler Ablauf
+
+```powershell
+node dev.mjs
+```
+
+[Entwicklung öffnen](http://localhost:5173/). Node 24, Git, Chrome. Keine npm-Installation nötig. In einem zweiten Terminal aus dem Projektordner testen.
+
+```powershell
+node --test tests/*.test.mjs
+```
+
+Die Browserfälle verwenden isolierte Profile und simulierte GitHub-Antworten. Niemals echte Gartendaten als Testfixtures bearbeiten. Im Abschlussbericht automatisierte Tests, WebKit-Simulation und tatsächlich am iPad geprüfte Funktionen unterscheiden.
+
+- JavaScript ohne Framework, klassische Skripte in Ladereihenfolge, SVG für die Szene, Canvas für die Papierstruktur. Neue App-Dateien in `app-files.json` aufnehmen und in `index.html` einbinden. Ein neuer globaler Name kann mit anderen Skripten kollidieren.
+- `garten.js` koordiniert Eingaben, Kamera, Darstellung und Zeit. `beet.js` verwaltet das Beet und prüft den Spielstand. Pflanzenlogik, Darstellung, Speicherung und flüchtige Animation getrennt halten. Pointer-Abbruch, zweiten Finger und Sichtbarkeitswechsel berücksichtigen. Ton nur nach Interaktion und mit aktivierter Tonoption.
+- Bei einer App-Änderung Version in `index.html` pflegen. Auf Martins Push-Auftrag gezielt die zugehörigen Dateien auf `main` pushen, Actions und `/Garten/test/version.json` prüfen. Kein Geschenk-Tag ohne Freigabe. Tycho-Projekte und Datenrepo bleiben bei App-Arbeiten unverändert.
+
+## Spielstände schützen
+
+1. [MarQQin/Garten](https://github.com/MarQQin/Garten) enthält den Code. [MarQQin/Garten-data](https://github.com/MarQQin/Garten-data) ist bewusst öffentlich. Nur Spielstände ohne vertrauliche Inhalte hochladen. Instanzen und Dateien strikt trennen. Lokal `dev.json`, Test-iPad `test.json`, später Geschenk `prod.json`.
+2. Das Geschenk ist noch nicht produktiv im Einsatz. Der öffentliche Hauptpfad liefert trotzdem einen alten Build. Für das aktuelle Beet ausschliesslich den Testpfad verwenden.
+3. In der Testphase nur Schema 15 unterstützen. Alte Migrationen wurden bewusst entfernt. Bei Inkompatibilität das Original erhalten. Neustart oder Löschen nur nach ausdrücklicher Zustimmung für den genannten Garten. Ab Produktivstart sind verlustfreie Übernahme, unveränderte Sicherung vor Migration und geprüfte Wiederherstellung Pflicht.
+4. Nach abgeschlossener Handlung Spielstand und offene Synchronisation gemeinsam in IndexedDB schreiben. Animationsbilder, Tropfen und die ersten Tierbesuche sind flüchtig. Keine Revision allein durch Beobachten einer Maus.
+5. Schema, Garten-ID, lokale Revision, bestätigte Datei-SHA und Code-Commit unterscheiden. Bei fehlenden lokalen Daten vorhandene Sicherung zuerst prüfen. Niemals automatisch eine leere Datei anlegen. Bei Konflikten beide Fassungen bewahren. Kein erzwungenes Überschreiben, keine blinde Wiederholung nach verlorener Antwort. Spätere lokale Änderungen bleiben offen.
+6. Token ausschliesslich über die lokale App einrichten. Keine Tokens in Code, Build, URL, Logs, Screenshots, Spielstand, Dokumentation oder Chat. Kein Tycho-Token. Keine fremden Skripte. Vor Ursprungswechsel die letzte bestätigte Revision prüfen. Änderungen seit der letzten Sicherung können bei Geräteverlust verloren gehen.
+
+## Abnahmetests vor dem Verschenken
+
+- Auf dem iPad giessen, schneiden, neu starten und offline wieder öffnen. Schnitt und individuelle Form bleiben erhalten.
+- Offline ändern, App beenden, wieder öffnen und später verbinden. Alle Änderungen kommen genau einmal im resultierenden Zustand an.
+- Veraltete SHA, ungültiger Token, beschädigtes JSON und Netzabbruch während des Speicherns simulieren. Die letzte gute Fassung bleibt abrufbar.
+- Mit Testdaten leeren Browser, Wechsel des App-Repos, älteres Schema und unabhängig gesicherte Revision durchspielen. Niemals den echten Garten als Löschtest verwenden.
+- Uhr zurückdrehen und lange Abwesenheit simulieren. Keine doppelte Alterung, rückgängig gemachten Schnitte oder verpasste erste Blüte.
+- Ausweisen, welche Tests tatsächlich auf dem Ziel-iPad liefen und welche nur im Desktop-Browser.

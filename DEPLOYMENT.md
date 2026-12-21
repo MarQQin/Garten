@@ -1,5 +1,19 @@
 # Garten lokal und auf Pages
 
+## Verifizierter Stand am 21.12.2026
+
+| Umgebung | Ausgelieferter Stand | Verwendung |
+| --- | --- | --- |
+| [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Basis `main` bei `d278acb` | Entwicklung in Chrome, Instanz dev |
+| [Garten Test](https://marqqin.github.io/Garten/test/) | [2.5.1 · d278acb](https://marqqin.github.io/Garten/test/version.json) · Schema 15 | Martins iPad. PWA und Zugang wurden eingerichtet. |
+| [Garten](https://marqqin.github.io/Garten/) | [1.0.0 · 4eb4eab](https://marqqin.github.io/Garten/version.json) · Tag `v1.0.0` · Schema 3 | Alter Geschenk-Build, öffentlich erreichbar. Das Geschenk ist noch nicht übergeben und es gibt keinen produktiven Spielbetrieb. |
+
+Beide Pages-Versionsdateien wurden ausgelesen. Der [Workflow für 2.5.1](https://github.com/MarQQin/Garten/actions/runs/50840669643) war erfolgreich. Diese Angaben belegen die Veröffentlichung. Welche Fassung auf dem jeweiligen Gerät läuft, zeigt **Läuft hier** in der gestarteten PWA. Die Links zu den Versionsdateien zeigen künftig den jeweils aktuellen Stand.
+
+**Vor dem Verschenken** eine aktuelle Version mit Testdaten abnehmen, gezielt freigeben und den Hauptpfad kontrollieren. Der alte Geschenk-Build kann das heutige Beetformat nicht laden. Seit 2.3.0 gibt es keine automatische Übernahme alter Testformate. Vor echtem Produktivbetrieb die Strategie zur verlustfreien Weiterentwicklung festlegen und testen. Keine Freigabe durch blosses Erhöhen der App-Version.
+
+[Spielkonzept](KONZEPT.md), [Arbeitsübergabe](AGENTS.md) und [Tierentwurf](Tiere.md) liegen im Projektordner. Sie gehören nicht zum PWA-Paket.
+
 ## Entwicklung
 
 Mit Node.js 24 und Git im Projektordner `node dev.mjs` starten.
@@ -11,6 +25,32 @@ Der Browser trennt Spielstände nach Ursprung. Eine direkt geöffnete HTML-Datei
 localhost und GitHub Pages greifen auf unterschiedliche lokale Speicher zu.
 Auch `127.0.0.1` und `localhost` sind unterschiedliche Ursprünge.
 Der Instanzwechsel im lokalen Zahnrad ändert nur den lokalen Speicherplatz.
+
+## Code und Datenfluss der Version 2.5.1
+
+| Dateien | Zuständigkeit |
+| --- | --- |
+| `index.html`, `einstellungen.css` | Szene, SVG-Definitionen, Werkzeuge, Dialoge, Reihenfolge der klassischen Skripte |
+| `garten.js` | Start, Landschaft, Kamera, Pointer Events, Ton, Werkzeugmodi, Ansichtsaufbau, Zeitgeber und Speicherauslöser |
+| `beet.js` | Artenliste, freie Platzierung, Validierung des Gartens, Pflanzenzeit und Wachstumsereignisse |
+| `austrieb.js`, `datenformat.js`, `pflanzen.js` | Wasserhaushalt, Wachstum, Prüfung und Darstellung der ersten drei Arten. `specimen()` in `beet.js` vermittelt zwischen Beeteintrag und diesen Funktionen. |
+| `winde.js` | Prunkwinde mit eigenem Blütenkalender, Schnitt, Prüfung und SVG |
+| `wiese.js`, `wiesenbild.js` | Modell, Prüfung, Saatgutsymbole, SVG und Trefferflächen der sechs weiteren Arten |
+| `astronomy.js`, `sterne.js`, `firmament.js`, `himmel.js` | Astronomische Berechnung, Sternkatalog, Darstellung, Ort, Zeitverschiebung und Beleuchtung |
+| `instanz.js`, `sicherung.js` | Instanzbindung, IndexedDB-Transaktionen, Export, Import, Kopien und bestätigter Test-Neustart |
+| `github-sync.js`, `sync-ui.js`, `einstellungen.js` | Zulässige Schreibziele, Dateiprüfung und Vergleich, Synchronisationsablauf, Einstellungen und Versionsanzeige |
+| `dev.mjs`, `app-files.json`, `build.mjs`, `pwa.js`, `sw.js`, `.github/workflows/pages.yml` | Lokaler Server, Dateiliste, Build, Updates, Offline-Cache und Veröffentlichung |
+
+Neue Skripte mit einfachem Dateinamen in `app-files.json` und in `index.html` ergänzen. Der lokale Server liefert nur die gelisteten Dateien und `version.json`. Der Build liest die Dateien aus dem gewählten Commit und schreibt Assets unter `assets/<commit>/`. Nur lokal vorhandene Dateien fehlen im Pages-Build. Die lokale Anzeige `dirty` bezieht sich auf die App-Dateiliste und deren Inhalte. Reine Test- oder Dokumentationsänderungen können trotz sauberer Versionsanzeige vorliegen.
+
+### Aktives Datenformat
+
+- `createGarden()`, `validateGarden()` und `loadGarden()` in `beet.js` sind massgebend. Der Spielstand enthält genau `schemaVersion, instance, gardenId, revision, createdAt, updated, appVersion, bioTime, calendar, lastSeen, soilRemainder, beds, wet, plants, settings`. Das einzige Feld in `settings` ist `sound`. Zeitwerte sind Millisekunden. Keine beliebigen Zusatzfelder anhängen.
+- `plants[]` enthält je Individuum `id, slot, x, y, age, lastShoot, plant`. Die UUID `id` bezeichnet das Individuum. `slot` ist ein wiederverwendbarer Index in `beds`. Er legt keine Position fest. `plant.species` und die artspezifischen Daten enthalten Form, Entwicklung und Schnittzustand. `beds` beginnt mit 15 Einträgen und kann bis 64 wachsen, sofern Platz ist.
+- Jeder Wurzelbereich hat `reserve` und 17 Feuchtewerte. `wet` enthält bis zu 400 sichtbare Flecken im Beet. Die simulierte Erde wird in Fünf-Minuten-Schritten berechnet. Bildanimationen und Werkzeugzustände sind flüchtig.
+- Die App akzeptiert lokal, beim Import und bei der GitHub-Synchronisation nur das aktuelle Schema und die passende Instanz. Für unbekannte Formate stoppen Laden und Schreiben. Einen lokal erkannten Altstand bei Bedarf zuerst exportieren. Nur in dev oder test bietet die App bei älterem Schema nach Bestätigung Archivierung und leeren Neustart an. Dabei wird die lokale Synchronisationszuordnung entfernt. Es erfolgt kein automatisches Zurücksetzen der GitHub-Datei.
+- Die aktive Datenbank heisst `garten-demo`, der Store `states`. Der Schlüssel `garten-beet-<instanz>` bezeichnet den Stand, der Zusatz `:sync` die Metadaten und `:kopie:` den Beginn der Kopienschlüssel. Der separate Zugang liegt unter `garten-<instanz>:zugang`. Der Export enthält keine Sync-Metadaten, Zugangsdaten oder Debug-Einstellungen.
+- Eine Änderung schreibt Snapshot und offenen Sicherungsstand gemeinsam. Bei abweichendem lokalem Basisstand wird die Transaktion abgebrochen. Für GitHub serialisiert ein Web Lock die Zugriffe pro Instanz. Der PUT verwendet die bekannte SHA. Eine Antwort bestätigt nur den übertragenen Inhalt. Eine spätere lokale Revision bleibt offen.
 
 ## Veröffentlichung
 
@@ -47,15 +87,15 @@ in IndexedDB. Die App bestimmt das Schreibziel aus Build, Instanz und Adresse.
 | `https://marqqin.github.io/Garten/` mit Geschenk-Build | `prod.json` |
 | Alle anderen Kombinationen | Kein Schreibzugriff |
 
-## Geschenk-iPad einrichten
+## Geschenk-iPad nach Freigabe einrichten
 
 1. [Garten](https://marqqin.github.io/Garten/) in Safari über **Teilen → Zum
    Home-Bildschirm** als Web-App hinzufügen. Über das Symbol **Garten** online
    starten. Die Einrichtung direkt in dieser App durchführen.
 2. Im Zahnrad **Debug-Informationen** einschalten. **Geschenk · prod**,
    die freigegebene Version und **Offline bereit** prüfen.
-3. Einen eigenen [Fine-grained Token](https://github.com/settings/personal-access-tokens/new)
-   für das Geschenk-iPad erstellen. Nur **Garten-data** auswählen, **Contents**
+3. Einen [Fine-grained Token](https://github.com/settings/personal-access-tokens/new)
+   für den Zugriff einrichten oder den dafür vorgesehenen gemeinsamen Token verwenden. Nur **Garten-data** auswählen, **Contents**
    auf **Read and write** setzen. Ablaufdatum vormerken. Unter
    **GitHub-Sicherung · prod.json → GitHub-Zugang einrichten** lokal speichern.
 4. Bei vorhandenem Garten **GitHub-Stand laden**. Bei der ersten Einrichtung
@@ -83,12 +123,10 @@ letzten bestätigten Sicherung lassen sich dann nur aus separaten Kopien retten.
    Zahnrad **GitHub prüfen** und gegebenenfalls **Aktualisieren** wählen.
    Die App bei ungesicherten Daten nicht entfernen.
 2. Vom Home-Bildschirm aus online starten. Unter Einstellungen die Instanz
-   **Test**, mindestens Version 0.7.0 und **Offline bereit** prüfen.
+   **Test**, die aktuelle Testversion und **Offline bereit** prüfen.
    Einstellungen und Garten direkt in der Web-App vornehmen, da Safari
    einen anderen lokalen Speicher verwenden kann.
-3. Einen eigenen Fine-grained Token für das iPad anlegen, beispielsweise
-   `Garten-Test-iPad`, mit den unten genannten Rechten. Den Windows-Token
-   nicht wiederverwenden. Nur im Zahnrad der Test-App unter
+3. Den für Garten-data eingerichteten Fine-grained Token mit den unten genannten Rechten verwenden. Nur im Zahnrad der Test-App unter
    **GitHub-Sicherung · test.json → GitHub-Zugang einrichten** einfügen.
    Nicht in Chat, Screenshots oder Sicherungsdateien übernehmen.
 4. Falls `test.json` existiert und der lokale Garten leer ist, **GitHub-Stand laden**.
@@ -101,8 +139,7 @@ letzten bestätigten Sicherung lassen sich dann nur aus separaten Kopien retten.
    Nach dem Wechsel in den Hintergrund kann iPadOS Uploads unterbrechen.
    Im Zweifel vor dem Schliessen **Jetzt sichern** und die Bestätigung abwarten.
 
-Der Token liegt separat in IndexedDB. Die App verwendet pro Instanz eigene
-Zugangsdaten und Schreibsperren. GitHub beschränkt die Schreibrechte auf das
+Der Token liegt separat in IndexedDB. Martin hat einen gemeinsamen Fine-grained Token für die drei Familieninstanzen vorgesehen. Die App speichert den Zugang je Instanz separat und verwendet getrennte Schreibsperren. Bei Widerruf eines gemeinsamen Tokens muss er auf allen betroffenen Geräten ersetzt werden. GitHub beschränkt die Schreibrechte auf das
 gesamte gewählte Repository. Die Dateitrennung erfolgt in der App. Andere
 Projekte unter marqqin.github.io teilen sich einen Ursprung und können bei
 gemeinsamem Browserspeicher denselben Zugriff haben. Für die Geschenkversion
@@ -111,7 +148,7 @@ ist deshalb ein eigener Ursprung vorzuziehen.
 ## GitHub-Sicherung für dev
 
 1. Auf [GitHub](https://github.com/settings/personal-access-tokens/new) einen
-   eigenen Fine-grained Personal Access Token für MarQQin anlegen.
+   Fine-grained Personal Access Token für MarQQin anlegen, sofern noch keiner eingerichtet ist.
    Unter **Only select repositories** ausschliesslich **Garten-data** auswählen.
    Als Repository-Berechtigung **Contents** auf **Read and write** setzen.
    Die automatisch gesetzte Berechtigung **Metadata** bleibt lesend.
@@ -176,16 +213,75 @@ aktive Garten und gehen beim Löschen der Websitedaten ebenfalls verloren.
 **JSON importieren** prüft die Datei und zeigt zuerst eine Vorschau. Öffnen
 allein ändert nichts. **Übernehmen** erzeugt eine Revision oberhalb von Quelle
 und Ziel. Ein vorhandener Garten behält seine ID. Bei leerem Ziel wird die
-ID aus der Datei übernommen. Die Instanz muss übereinstimmen. Dateien ohne
-Instanz aus der frühen Entwicklung sind nur in dev zulässig. Für die Zeit
-seit der Sicherung gelten dieselben Wachstumsregeln wie beim Neustart.
+ID aus der Datei übernommen. Die Instanz muss übereinstimmen. Die Zeit seit der Sicherung wird wie beim Neustart behandelt.
 
-Unter **Sicherungskopien** lässt sich der Stand vor einem Import oder einer
-Migration exportieren oder über **Vorschau** als neue Revision wiederherstellen.
-Der schrittweise Wechsel von Schema 1 bis 5 erhält Schnitte und vorhandene Triebe.
-Für Schnitte aus Schema 1 fehlen die Triebformen. Diese werden einmal erzeugt.
-Als Erstellzeit dient bei alten Formaten der letzte bekannte Änderungszeitpunkt.
-Neuere, unbekannte Formate bleiben unverändert und können exportiert werden.
+Unter **Sicherungskopien** lassen sich Stände vor Import oder GitHub-Übernahme, Konfliktkopien und archivierte Teststände exportieren. Eine Wiederherstellung über **Vorschau** setzt eine passende Instanz und ein gültiges aktuelles Schema voraus. Alte Kopien bleiben exportierbar.
+
+## Konflikt- und Wiederherstellungstests
+
+Mit Node 24, Git und Chrome im Projektordner ausführen.
+
+```sh
+node --test tests/*.test.mjs
+```
+
+Nur für die Browserfälle genügt `node --test tests/resilience.test.mjs`.
+Bei abweichendem Installationspfad kann `CHROME_BIN` auf die Chrome-Programmdatei
+gesetzt werden. Der bestehende Pages-Workflow erfasst die Tests über das
+Dateimuster. Die Testdateien gelangen nicht in den App-Build.
+
+Die Browserfälle starten Chrome mit einem temporären Profil. Jeder Fall
+erhält einen eigenen Loopback-Port, echte IndexedDB und einen lokalen
+HTTP-Server mit synthetischer Dateihistorie. Die Testkopie im Arbeitsspeicher
+verwendet nur diesen Server. Externe Anfragen der App sind gesperrt.
+Der laufende Entwicklungsserver, das Datenrepo und ein PAT werden nicht benötigt.
+
+Die Tests unterbrechen die Antwort vor und nach der simulierten Speicherung,
+starten Chrome mit ausstehenden Änderungen neu und prüfen den Inhalt nach
+Netzrückkehr. Ein zusätzlicher HTTP-Versuch darf keinen zweiten Commit erzeugen.
+Weitere Fälle prüfen abweichende SHA, gleiche Revision mit anderem Inhalt,
+Zugriffsfehler, beschädigte Daten, Abbruch einer IndexedDB-Transaktion und
+Wiederherstellung auf einem neuen Ursprung.
+
+Für den Git-Test entstehen zwei temporäre Repos und ein Git-Bundle.
+Aus dem Bundle wird ein älterer Stand mit Schnitt und neuem Trieb geladen.
+Die Wiederherstellung muss den vorherigen Stand als Eltern-Commit behalten.
+Das prüft den Rückweg mit Testdaten. Es richtet keine regelmässige Sicherung ein.
+
+### Teststand der Übergabe
+
+Am App-Commit `d278acb` wurden alle 81 Tests lokal erfolgreich ausgeführt. `tests/beet.test.mjs` prüft unter anderem die Abstandsgrenze aller zehn Arten. `tests/datenformat.test.mjs` prüft Wachstumsverläufe, `tests/himmel.test.mjs` den Himmel und `tests/sync.test.mjs` die Synchronisationsregeln. `tests/resilience.test.mjs` enthält auch Touch- und Neustartfälle. Der gemeinsame Browserhelfer ist `tests/browser.mjs`.
+
+Für frühere Schritte wurden Giessmodus, Schnittmarkierung und neue Arten zusätzlich mit temporärem Playwright-WebKit unter Windows geprüft. Diese Zusatzprüfung ist kein Bestandteil der 81 Tests. Martins Test-iPad hat frühere Bedienprobleme sichtbar gemacht. Eine vollständige Abnahme von 2.5.1 auf einem physischen iPad ist nicht dokumentiert. Das Geschenkgerät stand nicht zur Verfügung.
+
+## Offline und Updates
+
+Die Pages-Builds enthalten ein Manifest, App-Symbole und je einen Service Worker
+für den jeweiligen Pfad. Die Testversion gehört unter `/Garten/test/`, die
+freigegebene Version unter `/Garten/`. Der Cache der Geschenkversion übernimmt
+keine Anfragen für die Testversion.
+
+Auf dem iPad die Testadresse in Safari öffnen, über Teilen zum Home-Bildschirm
+hinzufügen und die Web-App vom Home-Bildschirm aus online starten.
+Erst im Zahnrad dieser App **Offline bereit** prüfen, dann im Flugmodus
+schliessen und wieder öffnen. Browser und installierte App können getrennte
+Spielstände haben. Ein Offline-Cache ersetzt keine externe Datensicherung.
+
+Die laufende App prüft den veröffentlichten Kanal beim Start, bei Rückkehr,
+nach Netzrückkehr und alle 15 Minuten im Vordergrund. **GitHub prüfen** fragt
+zusätzlich main und die Gartendatei ab. Eine neue Version wird erst nach
+vollständigem Download und Prüfung aller Dateien angeboten. Mit **Aktualisieren**
+wechselt die App nach Bestätigung der lokalen Speicherung zur neuen Version.
+Sind alle Fenster geschlossen, kann der Browser das Update selbst aktivieren.
+Die Versionsnummer und der Commit unter **Läuft hier** identifizieren den
+ausgeführten Code. Den Browser-Speicher zur Aktualisierung nicht löschen.
+
+## Historischer Anhang
+
+<details>
+<summary>Archiv der Topfversionen 1.1 bis 1.8 und ihrer damaligen Migrationen</summary>
+
+Die folgenden Notizen beschreiben frühere Releases. Für das freie Beet gelten die Abschnitte oben. Die alten Migrationen, Topfgesten und damaligen Übernahmeregeln sind aus dem aktuellen Code entfernt.
 
 Version 1.1.0 führt mit Schema 4 zwei Töpfe mit eigener Position und
 Bodenfeuchtigkeit ein. Aus Schema 3 kommt die gesamte bisherige Feuchtigkeit
@@ -295,61 +391,4 @@ einer Spielstunde. Danach bleiben die Blätter auch bei trockener Erde
 noch 24 Stunden aufrecht. Die Oberfläche kann schon früher aufhellen.
 Bei längerer Abwesenheit gilt weiterhin die Grenze von zwölf Stunden.
 
-Die Schlüssel im IndexedDB-Store `garten-demo/states` sind nach Instanz getrennt.
-Spielstand, Synchronisationsvermerk und gegebenenfalls Originalkopie werden in
-derselben Transaktion geschrieben. Der Export enthält weder die lokale
-Synchronisationsverwaltung noch die Debug-Einstellungen. Formattests laufen
-mit `node --test tests/datenformat.test.mjs` und vor jedem Pages-Build.
-
-## Konflikt- und Wiederherstellungstests
-
-Mit Node 24, Git und Chrome im Projektordner ausführen.
-
-```sh
-node --test tests/*.test.mjs
-```
-
-Nur für die Browserfälle genügt `node --test tests/resilience.test.mjs`.
-Bei abweichendem Installationspfad kann `CHROME_BIN` auf die Chrome-Programmdatei
-gesetzt werden. Der bestehende Pages-Workflow erfasst die Tests über das
-Dateimuster. Die Testdateien gelangen nicht in den App-Build.
-
-Die Browserfälle starten Chrome mit einem temporären Profil. Jeder Fall
-erhält einen eigenen Loopback-Port, echte IndexedDB und einen lokalen
-HTTP-Server mit synthetischer Dateihistorie. Die Testkopie im Arbeitsspeicher
-verwendet nur diesen Server. Externe Anfragen der App sind gesperrt.
-Der laufende Entwicklungsserver, das Datenrepo und ein PAT werden nicht benötigt.
-
-Die Tests unterbrechen die Antwort vor und nach der simulierten Speicherung,
-starten Chrome mit ausstehenden Änderungen neu und prüfen den Inhalt nach
-Netzrückkehr. Ein zusätzlicher HTTP-Versuch darf keinen zweiten Commit erzeugen.
-Weitere Fälle prüfen abweichende SHA, gleiche Revision mit anderem Inhalt,
-Zugriffsfehler, beschädigte Daten, Abbruch einer IndexedDB-Transaktion und
-Wiederherstellung auf einem neuen Ursprung.
-
-Für den Git-Test entstehen zwei temporäre Repos und ein Git-Bundle.
-Aus dem Bundle wird ein älterer Stand mit Schnitt und neuem Trieb geladen.
-Die Wiederherstellung muss den vorherigen Stand als Eltern-Commit behalten.
-Das prüft den Rückweg mit Testdaten. Es richtet keine regelmässige Sicherung ein.
-
-## Offline und Updates
-
-Die Pages-Builds enthalten ein Manifest, App-Symbole und je einen Service Worker
-für den jeweiligen Pfad. Die Testversion gehört unter `/Garten/test/`, die
-freigegebene Version unter `/Garten/`. Der Cache der Geschenkversion übernimmt
-keine Anfragen für die Testversion.
-
-Auf dem iPad die Testadresse in Safari öffnen, über Teilen zum Home-Bildschirm
-hinzufügen und die Web-App vom Home-Bildschirm aus online starten.
-Erst im Zahnrad dieser App **Offline bereit** prüfen, dann im Flugmodus
-schliessen und wieder öffnen. Browser und installierte App können getrennte
-Spielstände haben. Ein Offline-Cache ersetzt keine externe Datensicherung.
-
-Die laufende App prüft den veröffentlichten Kanal beim Start, bei Rückkehr,
-nach Netzrückkehr und alle 15 Minuten im Vordergrund. **GitHub prüfen** fragt
-zusätzlich main und die Gartendatei ab. Eine neue Version wird erst nach
-vollständigem Download und Prüfung aller Dateien angeboten. Mit **Aktualisieren**
-wechselt die App nach Bestätigung der lokalen Speicherung zur neuen Version.
-Sind alle Fenster geschlossen, kann der Browser das Update selbst aktivieren.
-Die Versionsnummer und der Commit unter **Läuft hier** identifizieren den
-ausgeführten Code. Den Browser-Speicher zur Aktualisierung nicht löschen.
+</details>
