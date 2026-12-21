@@ -3,18 +3,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Mein Beet</title>
-<meta name="app-version" content="2.3.0">
+<meta name="app-version" content="2.4.0">
 <meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
 body{margin:0;background:#a1b66b;overflow:hidden;user-select:none;-webkit-user-select:none}
-#tools{touch-action:none}
+#tools{touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 svg,canvas{position:absolute;width:100%;height:100%;inset:0}
 canvas,#ghost{pointer-events:none}
 #ghost{width:60px;height:60px;inset:-30px auto auto -30px;will-change:transform;stroke:#e6ee8a}
 #ghost.blocked{stroke:#ffab80}
 #ghost.blocked .sprout,#ghost:not(.blocked) .cross{display:none}
-#can{cursor:grab;touch-action:none}#can:active{cursor:grabbing}
+#can,#seeds,#seedChoices{cursor:pointer}
+#objects .active{filter:drop-shadow(0 0 6px #ffffde) drop-shadow(0 0 10px #ffef65) drop-shadow(0 0 22px #fff493)}
+#seedMenu{filter:drop-shadow(4px 8px 6px #43241066)}
+#seedMenu text{font:italic 20px Georgia,serif;fill:#56371e;text-anchor:middle}
+#seedChoices use,#carriedSeed{filter:drop-shadow(3px 5px 3px #482c1944)}
+#seedChoices g:hover use{filter:drop-shadow(0 0 7px #fff)}
 body>button{position:fixed;top:18px;left:18px;border:1px solid #74563155;background:#fff5deaa;color:#604c35;border-radius:50%;width:48px;height:48px;cursor:pointer}
 button svg{width:25px;height:25px;margin:auto}
 output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
@@ -23,7 +28,6 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 .object{cursor:grab;filter:drop-shadow(5px 8px 3px #482c1955)}
 .object.held{cursor:grabbing;filter:drop-shadow(10px 16px 6px #38261b55)}
 #plots .target{filter:brightness(1.2) drop-shadow(0 0 5px #ffedaa)}
-#tools{touch-action:none;-webkit-touch-callout:none}
 #undo{left:244px;font-size:30px}
 .plant .selected,.seedling .selected{filter:drop-shadow(0 0 5px #ffed88);translate:0 -5px}
 .fruitTarget{display:none}
@@ -125,8 +129,8 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 </svg>
 <svg id="tools" viewBox="0 0 1200 850" stroke-linejoin="round" stroke-linecap="round">
 
-<g id="objects">
-<g class="object" transform="translate(158 735) rotate(-17)">
+<defs>
+<g id="packet-0">
 <path d="M-54-65L54-67L54 70L-54 69Z" fill="url(#bag)" stroke="#805333" stroke-width="3"/>
 <path d="M-53-65L52-66L44-50L-45-49Z" fill="#fff2c5" stroke="#cda26a" stroke-width="2"/>
 <path d="M-48 58L49 57" stroke="#ba884c" stroke-width="2" stroke-dasharray="4 3"/>
@@ -138,7 +142,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <path fill="none" stroke="#d8e782" d="M-3-26L-34-46M4-22L36-41M-2-9L-38-20"/>
 </g></g>
 </g>
-<g class="object" transform="translate(286 764) rotate(8)">
+<g id="packet-1">
 <path d="M-54-65L54-67L54 70L-54 69Z" fill="url(#bag)" stroke="#805333" stroke-width="3"/>
 <path d="M-53-65L52-66L44-50L-45-49Z" fill="#fff2c5" stroke="#cda26a" stroke-width="2"/>
 <path d="M-48 58L49 57" stroke="#ba884c" stroke-width="2" stroke-dasharray="4 3"/>
@@ -148,18 +152,34 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <ellipse cy="-16" rx="15" ry="20" transform="rotate(0)"/><ellipse cy="-16" rx="15" ry="20" transform="rotate(72)"/><ellipse cy="-16" rx="15" ry="20" transform="rotate(144)"/><ellipse cy="-16" rx="15" ry="20" transform="rotate(216)"/><ellipse cy="-16" rx="15" ry="20" transform="rotate(288)"/>
 <circle r="10" fill="#ffc742"/></g></g>
 </g>
-<g class="object" transform="translate(406 728) rotate(19)">
+<g id="packet-2">
 <path d="M-54-65L54-67L54 70L-54 69Z" fill="url(#bag)" stroke="#805333" stroke-width="3"/>
 <path d="M-53-65L52-66L44-50L-45-49Z" fill="#fff2c5" stroke="#cda26a" stroke-width="2"/>
 <path d="M-48 58L49 57" stroke="#ba884c" stroke-width="2" stroke-dasharray="4 3"/>
 <path d="M-53-39Q0-30 53-40V42Q0 53-53 42Z" fill="#d4d993"/>
 <g transform="translate(0 -32) scale(.8)"><g id="berryIcon"></g></g></g>
-<g class="object" transform="translate(69 761) rotate(-6) scale(.91)">
+<g id="packet-3">
 <path d="M-54-65L54-67L54 70L-54 69Z" fill="url(#bag)" stroke="#805333" stroke-width="3"/>
 <path d="M-53-65L52-66L44-50L-45-49Z" fill="#fff2c5" stroke="#cda26a" stroke-width="2"/>
 <path d="M-48 58L49 57" stroke="#ba884c" stroke-width="2" stroke-dasharray="4 3"/>
 <path d="M-53-39Q0-30 53-40V42Q0 53-53 42Z" fill="#c4d5ec"/>
 <g transform="translate(0 -32) scale(.8)"><g id="vineIcon"></g></g></g>
+</defs>
+<g id="objects">
+<g id="seeds" class="object" transform="translate(260 744) rotate(-12) scale(1.12)">
+ <title>Saatgut auswählen</title>
+ <g id="seedCover">
+  <path d="M-54-65L54-67L54 70L-54 69Z" fill="url(#bag)" stroke="#805333" stroke-width="3"/>
+  <path d="M-53-65L52-66L44-50L-45-49Z" fill="#fff2c5" stroke="#cda26a" stroke-width="2"/>
+  <path d="M-48 58L49 57" stroke="#ba884c" stroke-width="2" stroke-dasharray="4 3"/>
+  <circle r="40" cy="3" fill="#fff2c5" stroke="#ca914e" stroke-width="2"/>
+  <g stroke="#466528" stroke-width="3" fill="#92b844">
+   <path d="M0 20Q-6-4 8-18M-2 5Q-26 7-30-14Q-5-17-2 5M2-8Q3-30 27-24Q21-3 2-8"/>
+   <path d="M-22 25Q0 12 22 25" stroke="#926139" fill="none"/>
+  </g>
+ </g>
+ <use id="selectedPacket"/>
+</g>
 <g class="object" id="can" transform="translate(1040 740) scale(.54)" stroke="#264e45" stroke-width="4">
 <rect x="-145" y="-218" width="340" height="327" fill="transparent" stroke="none"/>
 <path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke-width="27"/>
@@ -197,7 +217,16 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <path fill="none" stroke="#fff8df" d="M-14 19Q-17 29-6 43"/>
 <rect x="-10" y="-56" width="20" height="52" rx="9" fill="url(#wood)"/>
 <path fill="#dba447" d="M-10-12H10V-2H-10Z"/>
-</g></g>
+</g>
+<g id="seedMenu" display="none">
+ <rect x="30" y="580" width="790" height="250" rx="24" fill="#f9e7bc" stroke="#875737" stroke-width="4"/>
+ <rect x="39" y="589" width="772" height="232" rx="16" fill="none" stroke="#d8ac70" stroke-width="2"/>
+ <text x="425" y="622">Saatgut · ins Beet ziehen oder antippen</text>
+ <path d="M768 605l18 18m0-18l-18 18" stroke="#825332" stroke-width="4" cursor="pointer"/>
+ <g id="seedChoices"></g>
+</g>
+<use id="carriedSeed" pointer-events="none" display="none"/>
+</g>
 </svg>
 <svg id="ghost" display="none" aria-hidden="true" viewBox="-30 -30 60 60" fill="none" stroke-width="3" stroke-linecap="round">
  <path d="M-23 5Q0 14 23 5"/>

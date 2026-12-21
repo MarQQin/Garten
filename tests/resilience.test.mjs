@@ -137,6 +137,10 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await chrome.touch('Start',x,y)
       await chrome.touch('End')
     }
+    async function plant(i,x,y){
+      await tap(260,744)
+      await pull(140+i*190,712,x,y)
+    }
     async function pull(x,y,tx,ty){
       await chrome.touch('Start',x,y)
       await chrome.touch('Move',tx,ty+48)
@@ -144,7 +148,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
     }
     await scenario('Himmelszeit und Schwenk ändern weder Garten noch Wachstumsuhr',
       async ({js,idle,saved})=>{
-        await pull(158,735,650,415)
+        await plant(0,650,415)
         await idle()
         const before=await saved()
         assert.deepEqual(await js("[$('latitude').valueAsNumber,$('longitude').valueAsNumber]"),[47.2026,8.44803])
@@ -176,7 +180,9 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
     await scenario('Genau eine Pflanzvorschau beim Ziehen, keine nach Loslassen oder Abbruch',
       async ({js,idle,saved})=>{
         for(const end of ['Cancel','End']){
-          await chrome.touch('Start',406,728)
+          await tap(260,744)
+          await chrome.touch('Start',520,712)
+          assert.equal(await js("getComputedStyle($('seedMenu')).display"),'none')
           for(let i=0;i<16;i++)await chrome.touch('Move',400+18*i,720-i*22)
           assert.equal(await js("document.querySelectorAll('#ghost').length"),1)
           assert.equal(await js("ghost.children.length===3 && getComputedStyle(ghost).display!=='none'"),true)
@@ -192,8 +198,8 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         assert.equal(plots.length,15)
         assert.deepEqual(await js('garden.plants'),[])
         for(const {x,y,slot} of plots){
-          await pull([158,286,406][slot%3],744,x,y)
-          if(!slot)await pull(406,744,x+35,y+10)
+          await plant(slot%3,x,y)
+          if(!slot)await plant(2,x+35,y+10)
         }
         await idle()
         const full=await saved()
@@ -214,17 +220,18 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         await idle()
         await restart()
         assert.deepEqual((await saved()).plants.map(p=>p.id),others)
-        await pull(158,735,600,445)
+        await plant(0,600,445)
         await idle()
         assert.equal((await saved()).plants.length,15)
         assert.notEqual(await js('entryAt(7).id'),full.plants[7].id)
       })
     await scenario('Beide Samentüten direkt giessen ohne vorheriges Antippen',
       async ({js,idle,restart,saved})=>{
-        await pull(286,764,420,430)
-        await pull(69,761,780,430)
-        await pull(1040,740,420,430)
-        await pull(1040,740,780,430)
+        await plant(1,420,430)
+        await plant(3,780,430)
+        await tap(1040,740)
+        await tap(420,430)
+        await tap(780,430)
         await idle()
         const g=await saved()
         assert.equal(g.plants.length,2)
@@ -240,9 +247,10 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       })
     await scenario('Samen bedecken, einzeln giessen, Zeitraffer und Neustart',
       async ({js,idle,restart,saved})=>{
-        await pull(286,764,600,445)
+        await plant(1,600,445)
         await tap(600,445)
-        await pull(1040,740,600,445)
+        await tap(1040,740)
+        await tap(600,445)
         await idle()
         const g=await saved()
         assert.equal(typeof g.plants[0].plant.wateredAt,'number')
@@ -257,9 +265,10 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       })
     await scenario('Prunkwinde mit der Hand säen, verblühte Blüte und Trieb einzeln schneiden',
       async ({js,idle,restart,saved})=>{
-        await pull(69,761,600,520)
+        await plant(3,600,520)
         await tap(600,520)
-        await pull(1040,740,600,520)
+        await tap(1040,740)
+        await tap(600,520)
         await idle()
         const vine=(await saved()).plants[0].plant
         assert.equal(vine.species,'winde')
@@ -299,7 +308,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       })
     await scenario('Walderdbeere schneiden, rückgängig machen und reife Beeren pflücken',
       async ({js,idle,restart,saved})=>{
-        await pull(406,728,600,480)
+        await plant(2,600,480)
         await idle()
         await js(`{
           const e=garden.plants[0]
@@ -341,29 +350,65 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         assert.ok(p.fruit.every(f=>f.round===1))
         assert.equal(await js("document.querySelectorAll('.berry [data-part]').length"),5)
       })
-    await scenario('Giessspur auf freier Erde, Abbruch und Neustart',
+    await scenario('Tippauswahl der Sorte und einmaliges Pflanzen, Menü schliessen ohne Aussaat',
+      async ({js,idle,saved})=>{
+        await tap(260,744)
+        await tap(600,430)
+        assert.equal(await saved(),null)
+        await tap(260,744)
+        await tap(330,712)
+        assert.ok(await js("$('seeds').classList.contains('active')"))
+        await tap(600,430)
+        await tap(320,410)
+        await idle()
+        const g=await saved()
+        assert.equal(g.plants.length,1)
+        assert.equal(g.plants[0].plant.species,'kapuzinerkresse')
+        assert.ok(!await js("$('seeds').classList.contains('active')"))
+      })
+    await scenario('Giesskanne mit Halo, nur ein Fleck je Tipp, kein Wasser beim Ziehen oder Abbruch',
       async ({js,idle,restart,saved})=>{
-        await chrome.touch('Start',1040,740)
-        await chrome.touch('Move',379,486)
-        await until(()=>js('garden.wet.length>0'),'Wasser')
+        await pull(1040,740,379,486)
+        await tap(1040,740)
+        assert.ok(await js("$('can').classList.contains('active')"))
+        await chrome.touch('Start',379,486)
         await chrome.touch('Cancel')
+        await pull(379,486,690,460)
+        await tap(500,80)
         assert.equal(await js('garden.wet.length'),0)
         assert.equal(await saved(),null)
-        await chrome.touch('Start',1040,740)
-        await chrome.touch('Move',379,486)
-        await until(()=>js('garden.wet.length>0'),'Wasser')
-        await chrome.touch('Move',690,460)
-        await chrome.touch('End')
+        await tap(379,486)
+        await tap(690,460)
+        await tap(1040,740)
+        await tap(540,480)
         await idle()
         const after=await saved()
-        assert.equal(after.revision,1)
-        assert.ok(after.wet.length>=15)
+        assert.equal(after.revision,2)
+        assert.deepEqual(after.wet.map(w=>[Math.round(w.x),Math.round(w.y)]),[[379,486],[690,460]])
+        await tap(1040,740)
+        await chrome.touch('Start',738,764)
+        assert.ok(!await js("$('can').classList.contains('active')"))
+        await chrome.touch('Cancel')
+        await tap(260,744)
+        await tap(710,712)
+        assert.equal(await js("mode"),3)
+        await tap(1040,740)
+        await chrome.touch('Start',[[500,400],[700,400]])
+        await chrome.touch('Move',[[400,400],[800,400]])
+        await chrome.touch('End')
+        assert.equal(await js('garden.wet.length'),2)
+        await tap(700,400)
+        await idle()
+        const zoomed=await saved()
+        assert.equal(zoomed.wet.length,3)
+        assert.equal(Math.round(zoomed.wet[2].x),650)
+        assert.equal(Math.round(zoomed.wet[2].y),400)
         await restart()
-        assert.deepEqual((await saved()).wet,after.wet)
+        assert.deepEqual((await saved()).wet,zoomed.wet)
       })
     await scenario('Stiel in der Nahansicht entfernen und zurücknehmen',
       async ({js,idle,saved})=>{
-        await pull(158,735,600,445)
+        await plant(0,600,445)
         await chrome.touch('Start',[[500,400],[700,400]])
         await chrome.touch('Move',[[285,370],[885,370]])
         await chrome.touch('End')
