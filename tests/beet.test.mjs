@@ -103,9 +103,9 @@ function hoursLater(g,h){
 
 test('Winde keimt, schliesst ihre Blüten abends und blüht am Folgetag erneut',()=>{
   const g=plantedVine(),e=g.plants[0],p=e.plant
-  hoursLater(g,.125)
+  hoursLater(g,.05)
   assert.equal(api.seedStage(p,e.age),'watered')
-  hoursLater(g,.125)
+  hoursLater(g,.2)
   assert.equal(api.seedStage(p,e.age),'sprout')
   hoursLater(g,30.75)
   assert.equal(p.blooms.length,2)
@@ -176,9 +176,9 @@ test('Bereits feuchte, unbedeckte Samen keimen nach dem Laden ohne zweiten Guss'
   api.advanceClock(g,g.lastSeen)
   assert.notEqual(api.growthMilestone(g),before)
   assert.deepEqual(stage(),['watered','watered','seed'])
-  api.advanceClock(g,g.lastSeen+8*60000)
+  api.advanceClock(g,g.lastSeen+160000)
   assert.deepEqual(stage(),['sprout','watered','seed'])
-  api.advanceClock(g,g.lastSeen+2*60000)
+  api.advanceClock(g,g.lastSeen+40000)
   assert.deepEqual(stage(),['sprout','sprout','seed'])
   assert.equal(raw.plants[0].plant.coveredAt,null)
   assert.equal(g.plants[1].plant.wateredAt,0)
@@ -203,6 +203,39 @@ test('Erdbeerschnitt übersteht Neustart, Blatt und Ausläufer wachsen einzeln n
 })
 
 const additions=['sonnenblume','klatschmohn','mimose','farn','schafgarbe','feldthymian']
+test('Neue Saat reift schneller, gespeicherte Pflanzen behalten ihren Zeitplan',()=>{
+  const timing=[
+    ['kapuzinerkresse',8],['winde',10],['sonnenblume',14,30,96],['klatschmohn',9,17,52],
+    ['mimose',12,19,61],['farn',20,9,40],['schafgarbe',10,21,65],['feldthymian',12,15,48]
+  ]
+  for(const [species,minutes,grow,previousGrow] of timing){
+    const g=api.createGarden('test',true)
+    const e=api.plantAt(g,{x:550,y:400},species)
+    const p=e.plant
+    p.coveredAt=p.wateredAt=0
+    assert.equal(p.germination,minutes*20000,species)
+    assert.equal(api.seedStage(p,p.germination-1),'watered',species)
+    assert.equal(api.seedStage(p,p.germination),'sprout',species)
+    if(grow){
+      const stem=p.stems[0],matureAt=p.germination+grow*hour
+      const fern=species==='farn'
+      assert.equal(api.meadowStage(p,stem,matureAt-1).phase,fern?'green':'bud',species)
+      assert.equal(api.meadowStage(p,stem,matureAt).size,1,species)
+      assert.equal(api.meadowStage(p,stem,matureAt).phase,fern?'green':'open',species)
+      if(species==='klatschmohn')assert.equal(api.meadowStage(p,stem,12*hour).phase,'bud')
+      p.stems.forEach((s,i)=>{s.delay=Math.round(i*previousGrow*hour*.13)})
+      g.bioTime=e.age=minutes*60000+previousGrow*hour
+      if(!fern)stem.seenAt=e.age
+    }
+    p.germination=minutes*60000
+    const loaded=api.loadGarden(g,'test').plants[0].plant
+    assert.equal(loaded.germination,minutes*60000,species)
+    if(grow){
+      assert.ok(api.meadowStage(loaded,loaded.stems[0],e.age-1).size<1,species)
+      assert.equal(api.meadowStage(loaded,loaded.stems[0],e.age).size,1,species)
+    }
+  }
+})
 for(const species of additions)test(species+' keimt, wächst, übersteht Schnitt und Neustart',()=>{
   const g=api.createGarden('test',true)
   const e=api.plantAt(g,{x:550,y:400},species)

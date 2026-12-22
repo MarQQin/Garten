@@ -48,14 +48,19 @@ test('Blattpaare und Blüten starten versetzt, ungesehene Blüten bleiben erhalt
   assert.equal(p.life.since,g.bioTime)
   grow(g,24)
   assert.deepEqual(Array.from(p.life.tips,t=>t.count),[1,0,0])
-  grow(g,96)
-  assert.deepEqual(Array.from(p.life.tips,t=>t.seenAt),[g.bioTime,null,null])
-  grow(g,132,false)
+  grow(g,47)
+  assert.deepEqual(Array.from(p.life.tips,t=>t.seenAt),[null,null,null])
+  grow(g,1)
+  assert.deepEqual(Array.from(p.life.tips,t=>t.seenAt),[72*hour,null,null])
+  grow(g,6)
+  assert.deepEqual(Array.from(p.life.tips,t=>t.seenAt),[72*hour,78*hour,null])
+  grow(g,126,false)
   assert.equal(p.life.tips[0].round,1)
-  assert.equal(p.life.tips[1].round,0)
-  assert.equal(p.life.tips[1].seenAt,null)
+  assert.equal(p.life.tips[0].bud,p.life.tips[0].start+4*p.life.tips[0].period)
+  assert.equal(p.life.tips[2].round,0)
+  assert.equal(p.life.tips[2].seenAt,null)
   api.observeBasil(basil(g))
-  assert.equal(p.life.tips[1].seenAt,g.bioTime)
+  assert.equal(p.life.tips[2].seenAt,g.bioTime)
   const restored=api.loadGarden(JSON.parse(JSON.stringify(g)),'test')
   grow(restored,24*40)
   const tips=restored.plants[0].plant.life.tips
@@ -64,6 +69,25 @@ test('Blattpaare und Blüten starten versetzt, ungesehene Blüten bleiben erhalt
   api.validateGarden(restored,'test')
   tips[0].seenAt=restored.bioTime+1
   assert.throws(()=>api.validateGarden(restored,'test'))
+})
+
+test('Bestehender Basilikum behält gesehene Blüten und öffnet ungesehene früher',()=>{
+  const g=planted()
+  grow(g,120,false)
+  const tips=g.plants[0].plant.life.tips
+  for(const tip of tips)tip.bud=tip.start+4*tip.period
+  tips[0].seenAt=g.bioTime
+  const restored=api.loadGarden(g,'test')
+  const updated=restored.plants[0].plant.life.tips
+  const milestone=api.growthMilestone(restored)
+  grow(restored,1,false)
+  assert.notEqual(api.growthMilestone(restored),milestone)
+  assert.equal(updated[0].bud,96*hour)
+  assert.equal(updated[0].seenAt,120*hour)
+  assert.deepEqual(Array.from(updated.slice(1),t=>[t.bud,t.seenAt]),[[54*hour,null],[60*hour,null]])
+  api.observeBasil(basil(restored))
+  assert.deepEqual(Array.from(updated,t=>t.seenAt),[120*hour,121*hour,121*hour])
+  api.validateGarden(restored,'test')
 })
 
 test('Schnitt bis zur letzten Verzweigung, erneute Blüte und Rückgängig nach Neustart',()=>{

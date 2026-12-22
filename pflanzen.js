@@ -76,7 +76,7 @@ function renderBasilSeason(view,shoot,form,season){
  const time=garden.bioTime
  const active=shoot.pinchedAt==null
  // Ein neuer Knoten lässt das vorherige Blattpaar eine Etage tiefer rücken.
- const stamp=[season.round,season.start,season.count,season.seenAt,Math.floor(time/soilStep)].join('/')
+ const stamp=[season.round,season.start,season.count,season.bud,season.seenAt,Math.floor(time/soilStep)].join('/')
  if(view.stamp===stamp)return
  view.stamp=stamp
  for(const leaf of view.fresh??[]){

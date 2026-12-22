@@ -1,8 +1,8 @@
 # Tiere im Garten
 
-Entwurf vom 21.12.2026 · Erster Besucher: die Rötelmaus
+Ursprünglicher Entwurf vom 21.12.2026 auf Basis von 2.5.1 · aktualisiert am 22.12.2026
 
-Planungsgrundlage: [MarQQin/Garten](https://github.com/MarQQin/Garten), App-Version 2.5.1, Spielstandschema 15. Vor der Umsetzung mit dem lokalen Stand abgleichen. Alle Zeit-, Abstands- und Grössenwerte für die Inszenierung sind Startwerte für Versuche am iPad.
+**Stand 2.9.0** · Die Rötelmaus ist auf [Garten Test](https://marqqin.github.io/Garten/test/) verfügbar. Die Abschnitte unten enthalten auch frühere Vorschläge. Das umgesetzte Verhalten steht in [KONZEPT.md](KONZEPT.md#rötelmaus). Die Erprobung auf dem Test-iPad steht aus.
 
 ## 1. Die erste Begegnung
 
@@ -161,15 +161,13 @@ Für Lauf und Wende gezeichnete Schlüsselposen verwenden. Für Ohr, Kopf und Vo
 
 ## 8. Einbau in den vorhandenen Garten
 
-### Übergabe für den ersten Tier-Chat
+### Umsetzung in Version 2.9.0
 
-**Geprüfter Ausgangspunkt** ist [App-Commit d278acb](https://github.com/MarQQin/Garten/commit/d278acb22538042529c876877096620b617b82e9). [KONZEPT.md](KONZEPT.md) fasst die spielbaren Funktionen zusammen. [DEPLOYMENT.md](DEPLOYMENT.md) enthält Start, Tests und Sicherung. Dieser Tierentwurf ist Planung. Im geprüften Commit gibt es weder eine Maus noch einen Unterschlupf, eine Besuchsuhr oder Tierereignisse.
+`mauswege.js` plant Besuche und freie Wege. `roetelmaus.js` steuert die acht Laufrichtungen, Reaktionen, Lautfolgen und den Wechsel des Kerns zwischen Boden, Maul und Pfoten. `garten.js` verarbeitet die Gesten und spielt Audio ab. Die [lokale Vorschau](http://localhost:5173/?maus=1) bleibt dem Entwicklungsserver vorbehalten.
 
-**Erster Auftrag für den neuen Chat, falls Martin mit Schritt 1 startet**
+Die folgenden technischen Notizen beschreiben den [Ausgangspunkt 2.5.1](https://github.com/MarQQin/Garten/commit/d278acb22538042529c876877096620b617b82e9) und die damalige Planung. Die nächsten Arbeiten gelten der [Auslieferung](DEPLOYMENT.md#deployment-stabilisieren) und der Bedienung auf dem iPad. Die weitere Arbeit an der Mauszeichnung ist zurückgestellt.
 
-> Lies AGENTS.md, KONZEPT.md und Tiere.md. Setze für die Rötelmaus zunächst Schritt 1 aus Abschnitt 9 um. Zeige den Unterschlupf und drei lokal umschaltbare Standbilder im bestehenden Garten. Prüfe Übersicht, Nahansicht, Verdeckung und Bedienbarkeit. Lass Spielstände und Synchronisation unverändert.
-
-### Besonderheiten des aktuellen Codes
+### Besonderheiten des ursprünglichen Codes
 
 1. **Boden und Deckung.** `landscape()` erstellt die Beetkontur einmal über `ground(x,y)` in `beet.js`. Die sichtbare Kante liegt bei 1. Pflanzbar ist `ground < 0.88` bei `209 ≤ y ≤ 622`. Von links bei y ≈ 410 die erste Kante suchen und die Plätze A bis E aus Abschnitt 4 daran ausrichten. Eine eigene Zufallsfolge für die Maus verwenden. Der globale `rand()` beeinflusst die vorhandene Landschaft.
 2. **Dichte.** Seit 2.5.1 multipliziert `spacing()` den artspezifischen Radius mit 0.35. `roomFor()` vergleicht die Summe beider Radien mit `hypot(dx, 1.29 * dy)`. Diese Prüfung gilt für Wurzeln. Die Blattkrone kann breiter sein. Die 15 anfänglichen Bodenplätze sind keine Rasterkoordinaten. Auch dichtere Beete sind möglich. Für Deckung die tatsächlichen Positionen und den aktuellen Wuchs betrachten. `entry.id` bleibt stabil, ein freier `slot` kann wiederverwendet werden.
@@ -208,7 +206,7 @@ Für Lauf und Wende gezeichnete Schlüsselposen verwenden. Für Ohr, Kopf und Vo
 | 2. Erste zehn Sekunden | Halm bewegt sich, Maus schaut heraus, läuft zwei Körperlängen, hält inne und kehrt zurück. | Kein Gleiten, Spiegeln im Stand oder plötzliches Verschwinden. Der Ablauf wirkt auch lautlos. |
 | 3. Fund und Rückzug | Route über den Samen, Knabberpose und zweiter Ausgang | Kern wechselt sauber von Boden zu Maul und Pfoten. Wasser in der Nähe unterbricht die Handlung plausibel. |
 | 4. Freie Besuche | Variierende Pausen und Wege, Einbindung vorhandener Pflanzen und Lichtstimmungen | Leeres und voll besetztes Beet funktionieren. Kein Besuch ist zum Spielen nötig. |
-| 5. Feinschliff | Rascheln, Nahansicht, optional verschiebbarer Kern | Bedienung mit einem und zwei Fingern am iPad geprüft. Erst danach über weitere Tiere entscheiden. |
+| 5. Feinschliff | 5a Geräusche und 5c verschiebbarer Sonnenblumenkern umgesetzt. 5b automatisches Zentrieren entfällt. | Bedienung mit einem und zwei Fingern auf dem iPad noch prüfen. |
 
 Für die Entwicklung einen nur lokal erreichbaren Testmodus mit wiederholbarem Besuch, Einzelposen, Zeitlupe und sichtbaren Wegpunkten vorsehen. Die veröffentlichte Ansicht bleibt frei von Hilfslinien und Tiermenüs.
 

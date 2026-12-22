@@ -4,10 +4,11 @@ Lies zuerst [KONZEPT.md](KONZEPT.md). Antworte Martin knapp und technisch präzi
 
 ## Einstieg im nächsten Chat
 
-- **Arbeitsstand am 21.12.2026** ist Version 2.5.1, App-Commit `d278acb`, Branch `main`, Spielstandschema 15. Das freie Beet mit zehn Pflanzenarten, Himmel, PWA und GitHub-Sicherung ist implementiert. Der letzte App-Commit halbiert den Mindestabstand aller Arten.
-- **Nächster Themenblock sind Tiere.** Lies vor der Umsetzung [Tiere.md](Tiere.md), besonders Abschnitte 4, 7–9. Der Entwurf sieht zuerst eine Rötelmaus vor. Noch keine Tiere im Code. Mit dem Unterschlupf und drei lokal prüfbaren Posen beginnen, sofern Martin keinen anderen Einstieg nennt. Schrittweise vorgehen, keine allgemeine Tier-Engine vorab.
+- **Stand 22.12.2026** · Version 2.10.0 auf `main`, Schema 15. Den ausgelieferten Test-Build über [version.json](https://marqqin.github.io/Garten/test/version.json) prüfen. Die Abnahme auf Martins iPad steht aus.
+- **Versionswechsel prüfen.** Lies [DEPLOYMENT.md](DEPLOYMENT.md#deployment-stabilisieren). Vergleiche GitHub Actions, Pages und die tatsächlich laufende PWA. Prüfe den Wechsel von 2.9.0 auf 2.10.0 mit isolierten Daten, inklusive Netzabbruch, Wiederanlauf und Offline-Start.
+- **Bedienung und Spieltempo testen.** Nutze den [iPad-Testablauf](KONZEPT.md#beurteilung-am-ipad). Neue Aussaat keimt dreimal so schnell. Sechs Arten zeigen frühere Triebe, und Basilikum blüht bei täglicher Pflege etwa an Tag 6–7. [Tiere.md](Tiere.md) dokumentiert die Entscheidungen zur Rötelmaus.
 - **Betrieb und Wiederherstellung** stehen in [DEPLOYMENT.md](DEPLOYMENT.md). Testversion auf Martins iPad, Hauptentwicklung unter Windows 11 mit Chrome auf Sirius in `D:\PROGR\HTML\Garten`. Das zweite iPad gehört zum späteren Geschenk und steht Martin nicht zur Verfügung.
-- Bei dieser Übergabe waren `AGENTS.md`, `KONZEPT.md` und `Tiere.md` lokale Dateien ausserhalb der Git-Historie. Vor einem Rechnerwechsel ihren Versionsstand prüfen. Keine Screenshots, Zugangsdaten oder fremden Änderungen mit einem App-Push veröffentlichen.
+- Alle vier Markdown-Dateien werden in Git geführt. Keine Screenshots, Zugangsdaten oder fremden Änderungen mit einem App-Push veröffentlichen.
 
 ## Lokaler Ablauf
 

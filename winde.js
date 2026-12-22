@@ -4,7 +4,7 @@ const vineColors=['#5843c5','#3279db','#913abd','#d33986','#b82c64','#7353e2','#
 const vineRhythm=6*hour
 const vineNodes=9
 function makeVine(){
-  return {species:'winde',coveredAt:null,wateredAt:null,germination:10*60000,
+  return {species:'winde',coveredAt:null,wateredAt:null,germination:10*20000,
     color:vineColors[Math.floor(Math.random()*vineColors.length)],
     lean:Math.random()*14-7,side:Math.random()<.5?-1:1,
     nodes:Array.from({length:vineNodes},()=>({size:.83+Math.random()*.28,angle:Math.random()*24-12})),
@@ -66,7 +66,7 @@ function trimVine(e,hit){
 function validateVine(e,clock){
   const p=e.plant
   fields(p,'species coveredAt wateredAt germination color lean side nodes base cutAt day blooms firstSeen')
-  valid(p.germination===600000&&vineColors.includes(p.color)&&[1,-1].includes(p.side))
+  valid([200000,600000].includes(p.germination)&&vineColors.includes(p.color)&&[1,-1].includes(p.side))
   const range=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b
   valid(range(p.lean,-7,7)&&typeof p.firstSeen==='boolean')
   valid(Array.isArray(p.nodes)&&p.nodes.length===vineNodes)

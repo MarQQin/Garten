@@ -168,7 +168,7 @@ function growthMilestone(state){
       ...p.blooms.map(f=>vinePhase(f,state.calendar))]
     if(p.fruit)return p.fruit.map(f=>[f.round,f.seenAt===null?0:age-f.seenAt<36*hour?1:age-f.seenAt<84*hour?2:3])
     if(p.life)return [visibleBasil(p).shoots.filter(s=>age>=s.born+s.duration).length,
-      ...p.life.tips.map(t=>[t.round,t.count,age>=t.bud,t.seenAt])]
+      ...p.life.tips.map(t=>[t.round,t.count,t.bud,age>=t.bud,t.seenAt])]
     return [seedStage(p,age),p.cycle.serial,growingLeaves(p,age).map(l=>l.progress===1),growingFlowers(p,age).map(f=>f.phase)]
   }).join('|')
 }

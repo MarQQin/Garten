@@ -176,7 +176,7 @@ function createNasturtium(){
   ]
   const plant={
     id:crypto.randomUUID(),species:'kapuzinerkresse',x:659,y:518,
-    plantedAt:0,coveredAt:null,wateredAt:null,germination:8*60000,
+    plantedAt:0,coveredAt:null,wateredAt:null,germination:8*20000,
     flowers:nasturtiumFlowers(),
     leaves:shapes.map(([dx,dy,r,color,start,minutes],i)=>({
       id:'schild-'+i,dx:dx+Math.random()*12-6,dy:dy+Math.random()*12-6,
@@ -264,12 +264,15 @@ function visibleBasil(plant){
 
 // Gegenständige Blattpaare und endständige Blüten. Die beiden obersten
 // Knoten bleiben in der Krone, ältere werden beim Austrieb abgelöst.
+function basilBudTime(start,period,round){
+  return start+(round ? 4*period : period+24*hour)
+}
 function basilSeason(shoot,start,round=0){
   const id=shoot.id
   const offset=Array.from(id).reduce((n,c)=>n+c.charCodeAt(0),0)-97
   const period=(24+6*((offset+round)%3))*hour
   const lean=(id.startsWith('b')?-1:id.startsWith('c')?1:round%2?1:-1)*(13+offset%13)
-  return {id,start,round,period,lean,bud:start+4*period,seenAt:null,count:0,nodes:[]}
+  return {id,start,round,period,lean,bud:basilBudTime(start,period,round),seenAt:null,count:0,nodes:[]}
 }
 function advanceBasil(state,shoots){
   const life=state.plants[0].life,time=state.bioTime
@@ -282,6 +285,9 @@ function advanceBasil(state,shoots){
       tip=basilSeason(shoot,start)
       life.tips.push(tip)
     }
+    // Auch vorhandene Triebe früher blühen lassen, solange ihre erste
+    // Blüte noch nicht gesehen wurde.
+    if(tip.round===0&&tip.seenAt===null)tip.bud=basilBudTime(tip.start,tip.period,tip.round)
     if(tip.seenAt!==null && time>=tip.seenAt+120*hour){
       Object.assign(tip,basilSeason(shoot,tip.seenAt+120*hour,tip.round+1))
     }

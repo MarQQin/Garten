@@ -1,6 +1,6 @@
 # Garten · Spielkonzept und aktueller Stand
 
-Lokale Entwicklung · Version **2.9.0** · Schema **15**
+[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.10.0** · Schema **15**
 
 Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzigen iPad entsteht mit der Zeit ein eigener kleiner Garten. Der schönste Test für das Spiel ist, ob man eine frisch gegossene Pflanze gleich noch einmal giessen möchte.
 
@@ -14,9 +14,9 @@ Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzi
 
 ## Was heute spielbar ist
 
-Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund liegen eine Samentüte, eine kleine Schaufel, eine Schere und die Giesskanne. Warme Linien, leichte Unregelmässigkeiten und eine feine Papierstruktur prägen die Ansicht. Ausgangspunkt ist das iPad im Querformat. Die Werkzeuge bleiben beim Zoomen erreichbar.
+Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund liegen eine Samentüte, ein Futterschälchen, eine kleine Schaufel, eine Schere und die Giesskanne. Warme Linien, leichte Unregelmässigkeiten und eine feine Papierstruktur prägen die Ansicht. Ausgangspunkt ist das iPad im Querformat. Die Werkzeuge bleiben beim Zoomen erreichbar.
 
-| Handlung | Bedienung in 2.9.0 |
+| Handlung | Bedienung in 2.10.0 |
 | --- | --- |
 | Säen | Tüte antippen. Im zweireihigen Menü eine Sorte anfassen, ins Beet ziehen, bei gültiger Vorschau loslassen. Alternativ Sorte und Ziel nacheinander antippen. Die Auswahl gilt für eine erfolgreiche Platzierung. |
 | Füttern | Einen gestreiften Sonnenblumenkern aus dem Schälchen neben der Samentüte ins Beet ziehen oder Schälchen und Ziel nacheinander antippen. Mit freier Hand lässt sich der lose Kern verschieben. Ausserhalb des Beets oder bei Abbruch bleibt er am alten Platz. |
@@ -30,22 +30,24 @@ Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund li
 
 ## Pflanzen
 
-Die Keimzeiten gelten ab dem Angiessen in Pflanzenzeit. Sie dienen dem Spieltempo. Der Entwurf vereinfacht Lebenszyklen und erlaubt erneuten Austrieb nach einem Schnitt.
+Die Tabelle gilt für neue Aussaat ab 2.10.0. Die Keimzeit beginnt beim Angiessen. Die Wachstumszeit des Haupttriebs bis zur vollen Grösse oder zur ersten offenen Blüte beginnt mit der Keimung. Bereits gesetzte Pflanzen behalten ihren gespeicherten Zeitplan. Die frühere erste Basilikumblüte gilt auch für vorhandene Triebe, deren erste Blüte noch ungesehen ist.
 
 | Art und interne Kennung | Start | Erkennungsmerkmale und Pflege |
 | --- | --- | --- |
-| Basilikum · `basilikum` | Jungpflanze | Gegenständige Blattpaare, verzweigte Triebe, weisse Blüten. Blätter, Spitzen, Zweige, Stiele und Blütenstände schneiden. |
-| Kapuzinerkresse · `kapuzinerkresse` | 8 min | Schildblätter, Ranken, orange Blüten, Verblühen und dreiteilige Früchte. Blatt- und Blütenplätze erneuern sich. Abschneiden reifer Samenstände begünstigt neue Knospen. |
+| Basilikum · `basilikum` | Jungpflanze | Erste weisse Blüten nach 72–84 h Pflanzenzeit. Gegenständige Blattpaare und verzweigte Triebe. Blätter, Spitzen, Zweige, Stiele und Blütenstände schneiden. |
+| Kapuzinerkresse · `kapuzinerkresse` | 2 min 40 s | Schildblätter, Ranken, orange Blüten, Verblühen und dreiteilige Früchte. Blatt- und Blütenplätze erneuern sich. Abschneiden reifer Samenstände begünstigt neue Knospen. |
 | Walderdbeere · `walderdbeere` | Jungpflanze | Dreiteilige Blätter, Ausläufer, weisse Blüten, reifende Beeren. Einzelne Blätter und Ausläufer wachsen nach. |
-| Prunkwinde · `winde` | 10 min | Rankstab, zufällige Blütenfarbe, täglich neue Trompetenblüten. Abends verblühen sie. Verblühtes oder den Leittrieb schneiden. Wächst ohne Verzweigung weiter. |
-| Sonnenblume · `sonnenblume` | 14 min | Hoher Stängel, gelber Blütenkorb und dunkler Samenstand. Nach dem Köpfen bleiben untere Blätter und es wächst ein seitlicher Ersatztrieb. |
-| Klatschmohn · `klatschmohn` | 9 min | Versetzte Stiele, nickende Knospen, rote Blüten mit dunkler Mitte, Samenkapseln. |
-| Mimose · `mimose` | 12 min | Rosa Blütenköpfchen. Bei Berührung klappen die Fiedern für etwa zwölf reale Sekunden zusammen. |
-| Farn · `farn` | 20 min | Sporen statt Samen, eingerollte junge Wedel, keine Blüten. Einzelne Wedel lassen sich entfernen. |
-| Schafgarbe · `schafgarbe` | 10 min | Gefiedertes Laub, flache helle Blütenstände, erneute Blüte. |
-| Feld-Thymian · `feldthymian` | 12 min | Niedriger ausladender Wuchs, kleine violettrosa Blütenstände, erneute Blüte. |
+| Prunkwinde · `winde` | 3 min 20 s | Rankstab, zufällige Blütenfarbe, täglich neue Trompetenblüten. Abends verblühen sie. Verblühtes oder den Leittrieb schneiden. Wächst ohne Verzweigung weiter. |
+| Sonnenblume · `sonnenblume` | 4 min 40 s | Blütenkorb nach 30 h. Nach dem Köpfen bleiben untere Blätter und es wächst ein seitlicher Ersatztrieb. |
+| Klatschmohn · `klatschmohn` | 3 min | Erste Blüte nach 17 h. Versetzte Stiele, nickende Knospen, rote Blüten mit dunkler Mitte, Samenkapseln. |
+| Mimose · `mimose` | 4 min | Erste Blüte nach 19 h. Bei Berührung klappen die Fiedern für etwa zwölf reale Sekunden zusammen. |
+| Farn · `farn` | 6 min 40 s | Sporen, erster voller Wedel nach 9 h. Einzelne Wedel lassen sich entfernen. |
+| Schafgarbe · `schafgarbe` | 3 min 20 s | Erster Blütenstand nach 21 h. Gefiedertes Laub, flache helle Blütenstände, erneute Blüte. |
+| Feld-Thymian · `feldthymian` | 4 min | Erste Blüte nach 15 h. Niedriger ausladender Wuchs, kleine violettrosa Blütenstände, erneute Blüte. |
 
 Die sechs zuletzt hinzugefügten Arten werden triebweise geschnitten. Es gibt kein Sameninventar und keine automatische Selbstaussaat. Die Illustrationen sollen in der Übersicht erkennbar bleiben und in der Nahansicht zum Beobachten einladen.
+
+Bei rund zehn Minuten Pflege und anschliessend 24 Stunden geschlossener App holt das Spiel pro Rückkehr höchstens zwölf Stunden nach. Gezählt ab der Aussaat an Tag 0, ist der erste Farnwedel an Tag 1 voll entwickelt. Thymian, Mohn, Mimose und Schafgarbe blühen an Tag 2, Sonnenblume an Tag 3 und Basilikum an Tag 6–7. Ein kurzer Besuch etwa in der Mitte der Pause lässt bis zum nächsten regulären Besuch fast 24 Stunden Pflanzenzeit verstreichen.
 
 ## Wasser, Zeit und Licht
 
@@ -73,4 +75,15 @@ Die [lokale Vorschau](http://localhost:5173/?maus=1) bietet freie Besuche und Er
 
 ## Beurteilung am iPad
 
-Kann man ohne Anleitung giessen? Sieht man unter dem Finger, was getroffen wird? Fühlt sich ein zweiter Guss noch schön an? Erkennt man nach einem Neustart den eigenen Schnitt wieder? Ist der Garten nach drei Wochen Abwesenheit genauso einladend? Diese Beobachtungen entscheiden über die nächste Iteration.
+Die Abnahme von 2.10.0 auf Martins Test-iPad steht aus. Zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
+
+| Aufgabe | Worauf achten? |
+| --- | --- |
+| Eine Sonnenblume säen und der Maus einen Kern hinlegen | Sind Tüte und Schälchen unterscheidbar? Bleibt das Ziel über dem Finger sichtbar? Lässt sich der Kern versetzen, ohne eine Pflanze zu setzen? |
+| Sonnenblume, Kapuzinerkresse und Farn nach 15–30 Minuten und am nächsten Tag wieder ansehen | Sind die Keimlinge unterscheidbar? Fallen neue Blätter und der Farnwedel in der Beetübersicht auf? |
+| Kurz giessen, dann halten und über das Beet ziehen | Ist die Wirkung verständlich? Stoppen Wasser und Ton beim Loslassen und beim zweiten Finger? |
+| Während eines Besuchs zoomen und schwenken | Bleibt die Maus gut zu verfolgen? Reagiert sie nur auf die Gartenhandlung? Ist die Lautstärke auch nach mehreren Besuchen angenehm? |
+| Einen Trieb schneiden und den Schnitt rückgängig machen | Ist der markierte Trieb der erwartete? Ist Rückgängig leicht zu finden? |
+| Die App nach einer Änderung schliessen und offline öffnen | Sind Garten und Schnittzustand wiedererkennbar? Ist klar, was lokal gespeichert und was bereits gesichert ist? |
+
+Je Versuch Gerät, iPadOS, Safari oder Home-Bildschirm, **Läuft hier**, Aufgabe, beobachtete Hürde und nötige Hilfestellung festhalten. Datenverlust oder blockierte Bedienung zuerst behandeln. Als Langzeitfrage bleibt, wie einladend der Garten nach drei Wochen Abwesenheit wirkt.

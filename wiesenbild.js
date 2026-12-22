@@ -146,13 +146,18 @@ function meadowView(root,e,bed){
   }
   const targets=[]
   let html=''
+  const previousTiming=previousMeadowTiming(p)
+  // Frühe Blätter und Wedel werden rasch erkennbar. Die Blütenphase
+  // bleibt an die artspezifische Wachstumszeit gebunden.
+  const displayGrowth=size=>previousTiming?size:Math.sqrt(size)
   const first=p.stems[0]
-  const progress=meadowStage(p,first,e.age).size
+  const progress=displayGrowth(meadowStage(p,first,e.age).size)
   if(first.cutAt===null&&progress<.23&&p.species!=='farn'){
     html=seedlingPair(Math.min(1,(.23-progress)*9))
   }
   for(const [i,s] of p.stems.entries()){
-    const {size,phase}=meadowStage(p,s,e.age)
+    const stage=meadowStage(p,s,e.age)
+    const size=displayGrowth(stage.size),phase=stage.phase
     const fern=p.species==='farn',sun=p.species==='sonnenblume'
     const lateral=sun&&s.cutAt!==null
     if(phase==='rest'&&!lateral)continue
@@ -163,7 +168,7 @@ function meadowView(root,e,bed){
     const art=fern?tuft(0,0,Math.atan2(x,h)*180/Math.PI,Math.hypot(x,h)/(125*reach),fernBlade(reach)):
       meadowShoot(p.species,i,lateral?reach:size,phase,x,h,stress)
     const mark=`<path class="cutMark" d="M${x*.75-7} ${-h*.75+3}l14-6" stroke="#fff2a5" stroke-width="3"/>`
-    if(size<.08||sun&&size<.36){
+    if(stage.size<.08||sun&&stage.size<.36){
       html+=art
       continue
     }

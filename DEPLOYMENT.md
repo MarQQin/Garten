@@ -1,14 +1,14 @@
 # Garten lokal und auf Pages
 
-## Verifizierter Stand am 21.12.2026
+## Kanäle und Versionsstand am 22.12.2026
 
-| Umgebung | Ausgelieferter Stand | Verwendung |
+| Umgebung | Version | Verwendung |
 | --- | --- | --- |
-| [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Basis `main` bei `d278acb` | Entwicklung in Chrome, Instanz dev |
-| [Garten Test](https://marqqin.github.io/Garten/test/) | [2.5.1 · d278acb](https://marqqin.github.io/Garten/test/version.json) · Schema 15 | Martins iPad. PWA und Zugang wurden eingerichtet. |
+| [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
+| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.10.0 auf `main` · Schema 15 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
 | [Garten](https://marqqin.github.io/Garten/) | [1.0.0 · 4eb4eab](https://marqqin.github.io/Garten/version.json) · Tag `v1.0.0` · Schema 3 | Alter Geschenk-Build, öffentlich erreichbar. Das Geschenk ist noch nicht übergeben und es gibt keinen produktiven Spielbetrieb. |
 
-Beide Pages-Versionsdateien wurden ausgelesen. Der [Workflow für 2.5.1](https://github.com/MarQQin/Garten/actions/runs/50840669643) war erfolgreich. Diese Angaben belegen die Veröffentlichung. Welche Fassung auf dem jeweiligen Gerät läuft, zeigt **Läuft hier** in der gestarteten PWA. Die Links zu den Versionsdateien zeigen künftig den jeweils aktuellen Stand.
+Der [Pages-Lauf für 2.9.0](https://github.com/MarQQin/Garten/actions/runs/51116592769) hat Tests, Build und Deployment erfolgreich abgeschlossen. Auf dem Testpfad wurden `version.json` mit Kanal `test`, Commit `c3c07bbc11f5c9a5f1183454c872791ef0a9bb48` und `dirty: false` sowie die Startseite mit Futterschälchen und passender Skriptadresse geprüft. Der Geschenk-Build bleibt bei Tag `v1.0.0`. Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
 
 **Vor dem Verschenken** eine aktuelle Version mit Testdaten abnehmen, gezielt freigeben und den Hauptpfad kontrollieren. Der alte Geschenk-Build kann das heutige Beetformat nicht laden. Seit 2.3.0 gibt es keine automatische Übernahme alter Testformate. Vor echtem Produktivbetrieb die Strategie zur verlustfreien Weiterentwicklung festlegen und testen. Keine Freigabe durch blosses Erhöhen der App-Version.
 
@@ -26,12 +26,14 @@ localhost und GitHub Pages greifen auf unterschiedliche lokale Speicher zu.
 Auch `127.0.0.1` und `localhost` sind unterschiedliche Ursprünge.
 Der Instanzwechsel im lokalen Zahnrad ändert nur den lokalen Speicherplatz.
 
-## Code und Datenfluss der Version 2.5.1
+## Code und Datenfluss der Version 2.10.0
 
 | Dateien | Zuständigkeit |
 | --- | --- |
 | `index.html`, `einstellungen.css` | Szene, SVG-Definitionen, Werkzeuge, Dialoge, Reihenfolge der klassischen Skripte |
 | `garten.js` | Start, Landschaft, Kamera, Pointer Events, Ton, Werkzeugmodi, Ansichtsaufbau, Zeitgeber und Speicherauslöser |
+| `mauswege.js`, `roetelmaus.js` | Deckung, Wege, Animation, Reaktionen, Futterkern und lokale Vorschau unter [localhost:5173/?maus=1](http://localhost:5173/?maus=1) |
+| `giessen.wav`, `schere.wav`, `unterschlupf.wav`, `laufen.wav`, `rascheln.wav`, `knabbern.wav` | Lokale CC0-Aufnahmen. Binär ausliefern und beim Update im Offline-Paket prüfen. Quellen in [KONZEPT.md](KONZEPT.md). |
 | `beet.js` | Artenliste, freie Platzierung, Validierung des Gartens, Pflanzenzeit und Wachstumsereignisse |
 | `austrieb.js`, `datenformat.js`, `pflanzen.js` | Wasserhaushalt, Wachstum, Prüfung und Darstellung der ersten drei Arten. `specimen()` in `beet.js` vermittelt zwischen Beeteintrag und diesen Funktionen. |
 | `winde.js` | Prunkwinde mit eigenem Blütenkalender, Schnitt, Prüfung und SVG |
@@ -46,7 +48,7 @@ Neue Skripte mit einfachem Dateinamen in `app-files.json` und in `index.html` er
 ### Aktives Datenformat
 
 - `createGarden()`, `validateGarden()` und `loadGarden()` in `beet.js` sind massgebend. Der Spielstand enthält genau `schemaVersion, instance, gardenId, revision, createdAt, updated, appVersion, bioTime, calendar, lastSeen, soilRemainder, beds, wet, plants, settings`. Das einzige Feld in `settings` ist `sound`. Zeitwerte sind Millisekunden. Keine beliebigen Zusatzfelder anhängen.
-- `plants[]` enthält je Individuum `id, slot, x, y, age, lastShoot, plant`. Die UUID `id` bezeichnet das Individuum. `slot` ist ein wiederverwendbarer Index in `beds`. Er legt keine Position fest. `plant.species` und die artspezifischen Daten enthalten Form, Entwicklung und Schnittzustand. `beds` beginnt mit 15 Einträgen und kann bis 64 wachsen, sofern Platz ist.
+- `plants[]` enthält je Individuum `id, slot, x, y, age, lastShoot, plant`. Die UUID `id` bezeichnet das Individuum. `slot` ist ein wiederverwendbarer Index in `beds`. Er legt keine Position fest. `plant.species` und die artspezifischen Daten enthalten Form, Entwicklung und Schnittzustand. Bei den sechs Arten in `wiese.js` bestimmt die gespeicherte Keimzeit auch den Wachstumsplan. Der Validator lädt unter Schema 15 beide Zeitpläne. Ein Rückwechsel auf 2.9.0 kann Spielstände mit neuer Aussaat oder vorgezogenen Basilikumknospen ablehnen. `beds` beginnt mit 15 Einträgen und kann bis 64 wachsen, sofern Platz ist.
 - Jeder Wurzelbereich hat `reserve` und 17 Feuchtewerte. `wet` enthält bis zu 400 sichtbare Flecken im Beet. Die simulierte Erde wird in Fünf-Minuten-Schritten berechnet. Bildanimationen und Werkzeugzustände sind flüchtig.
 - Die App akzeptiert lokal, beim Import und bei der GitHub-Synchronisation nur das aktuelle Schema und die passende Instanz. Für unbekannte Formate stoppen Laden und Schreiben. Einen lokal erkannten Altstand bei Bedarf zuerst exportieren. Nur in dev oder test bietet die App bei älterem Schema nach Bestätigung Archivierung und leeren Neustart an. Dabei wird die lokale Synchronisationszuordnung entfernt. Es erfolgt kein automatisches Zurücksetzen der GitHub-Datei.
 - Die aktive Datenbank heisst `garten-demo`, der Store `states`. Der Schlüssel `garten-beet-<instanz>` bezeichnet den Stand, der Zusatz `:sync` die Metadaten und `:kopie:` den Beginn der Kopienschlüssel. Der separate Zugang liegt unter `garten-<instanz>:zugang`. Der Export enthält keine Sync-Metadaten, Zugangsdaten oder Debug-Einstellungen.
@@ -225,7 +227,7 @@ Mit Node 24, Git und Chrome im Projektordner ausführen.
 node --test tests/*.test.mjs
 ```
 
-Nur für die Browserfälle genügt `node --test tests/resilience.test.mjs`.
+Für die isolierten Sicherungs- und Wiederherstellungsfälle genügt `node --test tests/resilience.test.mjs`.
 Bei abweichendem Installationspfad kann `CHROME_BIN` auf die Chrome-Programmdatei
 gesetzt werden. Der bestehende Pages-Workflow erfasst die Tests über das
 Dateimuster. Die Testdateien gelangen nicht in den App-Build.
@@ -250,9 +252,21 @@ Das prüft den Rückweg mit Testdaten. Es richtet keine regelmässige Sicherung 
 
 ### Teststand der Übergabe
 
-Am App-Commit `d278acb` wurden alle 81 Tests lokal erfolgreich ausgeführt. `tests/beet.test.mjs` prüft unter anderem die Abstandsgrenze aller zehn Arten. `tests/datenformat.test.mjs` prüft Wachstumsverläufe, `tests/himmel.test.mjs` den Himmel und `tests/sync.test.mjs` die Synchronisationsregeln. `tests/resilience.test.mjs` enthält auch Touch- und Neustartfälle. Der gemeinsame Browserhelfer ist `tests/browser.mjs`.
+Beim [ersten Lauf für 2.9.0](https://github.com/MarQQin/Garten/actions/runs/51115957306) bestand der lokale Testlauf, aber Chrome auf dem Windows-Runner lieferte beim Decodieren von Giess- und Scherenton mit 44,1 kHz jeweils ein Sample weniger. Die WAV-Dateien enthalten exakt 4,2 s und 0,6 s. Commit `c3c07bb` änderte nur Tests. `audioFrameError()` in `tests/browser.mjs` erlaubt beim Decodieren höchstens ein Sample Abweichung. Die beiden betroffenen Tests bestanden danach lokal und alle 94 Tests in GitHub Actions.
 
-Für frühere Schritte wurden Giessmodus, Schnittmarkierung und neue Arten zusätzlich mit temporärem Playwright-WebKit unter Windows geprüft. Diese Zusatzprüfung ist kein Bestandteil der 81 Tests. Martins Test-iPad hat frühere Bedienprobleme sichtbar gemacht. Eine vollständige Abnahme von 2.5.1 auf einem physischen iPad ist nicht dokumentiert. Das Geschenkgerät stand nicht zur Verfügung.
+`tests/giessen.test.mjs`, `tests/mauswege.test.mjs` und `tests/roetelmaus.test.mjs` prüfen unter anderem Dauergiessen, Ton, Wegwahl, Füttern und den Schutz des Spielstands. Die Browserfälle laufen mit Chrome und simulierten GitHub-Antworten. Die früheren WebKit-Versuche unter Windows betrafen ältere Versionen. Für 2.9.0 sind weder eine WebKit-Simulation noch ein vollständiger Test auf dem iPad dokumentiert.
+
+Für 2.10.0 prüfen Modelltests die Keimzeiten, die bestehenden Zeitpläne und die vorgezogene Basilikumblüte. Auf Sirius wurden die Browserfälle für Speicherung und Wiederherstellung mit Edge geprüft. Ein ergänzender Edge-Test bestätigte sichtbare Basilikumblüten nach 72, 78 und 84 Stunden Pflanzenzeit. Die Abnahme auf dem iPad steht aus.
+
+## Deployment stabilisieren
+
+Als Nächstes den gesamten Wechsel von einem installierten Build zum nächsten nachvollziehen. Ein konkreter Updatefehler auf Martins iPad ist bisher nicht dokumentiert.
+
+1. **Ausgangspunkt festhalten.** Auf Martins Test-iPad vor dem Update **Läuft hier**, **Veröffentlicht**, **GitHub · main**, **Offline-Betrieb** sowie lokale und bestätigte Gartenrevision notieren. Safari und installierte PWA getrennt erfassen. Bei abweichenden Ständen zuerst den laufenden Kanal, den letzten erfolgreichen Workflow und die [Versionsdatei](https://marqqin.github.io/Garten/test/version.json) vergleichen.
+2. **Zwei Builds isoliert testen.** Aus zwei Git-Ständen mit `node build.mjs <neues-Verzeichnis> <Commit>` je einen Build erzeugen. Nacheinander unter derselben lokalen Testadresse mit dem Pfad `/Garten/test/` ausliefern. Temporäres Browserprofil, Testdaten und simulierte GitHub-Antworten verwenden. Der normale Entwicklungsserver aktiviert keinen Service Worker. Im Workflow die Übergabe des geprüften Commits an Build und Deployment kontrollieren.
+3. **Fehler gezielt auslösen.** Vor dem Wechsel den Download einer WAV-Datei unterbrechen und separat eine fehlerhafte Prüfsumme simulieren. Die alte Version soll offline startfähig bleiben. Nach Netzrückkehr muss die vollständige Version verfügbar werden. Prüfen, dass das Update bei einer laufenden Geste oder ausstehender lokaler Speicherung wartet.
+4. **Wechsel belegen.** Nach **Aktualisieren** müssen Startseite, Skripte, Audiodateien und aktiver Service Worker zum selben Commit gehören. App schliessen, offline neu öffnen, Garten und offene Sicherungen kontrollieren. Festhalten, an welchem Schritt eine Abweichung reproduzierbar ist. Weder Website-Daten noch den echten Garten löschen.
+5. **Auf dem Gerät nachvollziehen.** Die reguläre Aktualisierung in der installierten Test-PWA prüfen. Anschliessend den [Bedienungstest](KONZEPT.md#beurteilung-am-ipad) durchführen. Die Fehlerexperimente bleiben im isolierten Profil.
 
 ## Offline und Updates
 
