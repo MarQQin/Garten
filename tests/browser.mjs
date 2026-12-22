@@ -8,6 +8,12 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {createServer} from 'node:http'
 import {appFiles,render,root} from '../build.mjs'
 
+// Beim Umrechnen auf die AudioContext-Rate kann Chrome ein Sample abrunden.
+export async function audioFrameError(js,name,seconds) {
+  const [length,rate]=await js(`[soundBuffers.${name}.length,soundBuffers.${name}.sampleRate]`)
+  return Math.abs(length-Math.round(seconds*rate))
+}
+
 export async function until(predicate, description, attempts=150) {
   for (let i=0;i<attempts;i++) {
     if (await predicate()) return

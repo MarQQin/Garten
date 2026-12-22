@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {setTimeout as wait} from 'node:timers/promises'
-import {launch,serve,until} from './browser.mjs'
+import {audioFrameError,launch,serve,until} from './browser.mjs'
 
 test('Dauergiessen · Maus, Touch, Bewegung, Abbruch und Speicherung',async t=>{
   const chrome=await launch(t)
@@ -21,7 +21,7 @@ test('Dauergiessen · Maus, Touch, Bewegung, Abbruch und Speicherung',async t=>{
   await chrome.mouse('Pressed',1040,740)
   await chrome.mouse('Released',1040,740)
   await until(()=>js('!!soundBuffers.pour'),'Giessaufnahme decodiert')
-  assert.equal(await js('soundBuffers.pour.duration'),4.2)
+  assert.ok(await audioFrameError(js,'pour',4.2)<=1)
   await chrome.mouse('Pressed',300,420)
   await waitPours(3)
   assert.ok(await js('pourSource.loop && pourSource.buffer===soundBuffers.pour'))

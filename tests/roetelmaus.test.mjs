@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {launch,serve,until} from './browser.mjs'
+import {audioFrameError,launch,serve,until} from './browser.mjs'
 
 test('Gartenton · Scherenschnitt und einmalige Mausgeräusche während der Wiedergabe',async t=>{
   const chrome=await launch(t)
@@ -10,8 +10,8 @@ test('Gartenton · Scherenschnitt und einmalige Mausgeräusche während der Wied
   await chrome.mouse('Pressed',400,400)
   await chrome.mouse('Released',400,400)
   await until(()=>js("audio?.state==='running'&&Object.keys(soundBuffers).length===6"),'Ton freigegeben')
-  assert.equal(await js('soundBuffers.rustle.duration'),3.6)
-  assert.equal(await js('soundBuffers.cut.duration'),.6)
+  assert.ok(await audioFrameError(js,'rustle',3.6)<=1)
+  assert.ok(await audioFrameError(js,'cut',.6)<=1)
   await js(`window.heard=[];const effect=gardenEffect
     gardenEffect=(...args)=>{
       const source=effect(...args)
