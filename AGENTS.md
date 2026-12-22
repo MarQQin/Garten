@@ -10,6 +10,14 @@ Lies zuerst [KONZEPT.md](KONZEPT.md). Antworte Martin knapp und technisch präzi
 - **Betrieb und Wiederherstellung** stehen in [DEPLOYMENT.md](DEPLOYMENT.md). Testversion auf Martins iPad, Hauptentwicklung unter Windows 11 mit Chrome auf Sirius in `D:\PROGR\HTML\Garten`. Das zweite iPad gehört zum späteren Geschenk und steht Martin nicht zur Verfügung.
 - Alle vier Markdown-Dateien werden in Git geführt. Keine Screenshots, Zugangsdaten oder fremden Änderungen mit einem App-Push veröffentlichen.
 
+## GitHub-Zugriff aus der Codex-Sandbox auf Sirius
+
+In der Sandbox scheiterte die externe Namensauflösung für `github.com`, `api.github.com` und `marqqin.github.io` mit `Could not resolve host` oder `ENOTFOUND`. `localhost` funktionierte. Ausserhalb der Sandbox waren dieselben Ziele auf Sirius erreichbar.
+
+1. Bei diesen Fehlern den benötigten Netzwerkbefehl über `exec_command` mit `sandbox_permissions: "require_escalated"` und einer kurzen deutschen `justification` erneut ausführen. Das sind Werkzeugparameter. Als lesender Gegencheck eignet sich `git ls-remote origin refs/heads/main`.
+2. Funktioniert der Gegencheck, den beauftragten Git- oder Pages-Zugriff mit derselben Berechtigung fortsetzen. DNS, Proxy und Zugangsdaten auf Sirius unverändert lassen. Einen Push nur auf Martins Auftrag ausführen.
+3. Der separate GitHub-Zugang kann unabhängig von der Shell funktionieren. Ein dort erstellter Commit aktualisiert die lokalen Git-Referenzen nicht. Auch `git status -sb` vergleicht nur mit dem zuletzt abgerufenen Stand. Für den Abgleich `git fetch origin main`, dann `git log --oneline HEAD..origin/main` und `git diff --stat origin/main --` verwenden. Lokale Änderungen vor einer Übernahme prüfen und erhalten.
+
 ## Lokaler Ablauf
 
 ```powershell
