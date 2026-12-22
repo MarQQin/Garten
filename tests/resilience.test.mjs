@@ -203,6 +203,39 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         assert.equal(result[0],0)
         assert.ok(result[1]>.5)
         assert.deepEqual(result.slice(2),['0',true,1])
+        const clock=await js(`(()=>{
+          const original=Date.now
+          const hour=60*60*1000
+          const resumed=original()-60000
+          let now=resumed-4*hour
+          Date.now=()=>now
+          try{
+            const button=$('skyClock'),shift=$('skyShift')
+            const shows=selector=>getComputedStyle(button.querySelector(selector)).display!=='none'
+            shift.value=720
+            shift.dispatchEvent(new Event('input'))
+            const fixed=$('skyDate').textContent
+            const pauseIcon=shows('.clockPause')&&!shows('.clockHands')
+            now+=hour
+            document.dispatchEvent(new Event('visibilitychange'))
+            const held=$('skyDate').textContent===fixed&&shift.value==='720'
+            shift.value=-720
+            shift.dispatchEvent(new Event('input'))
+            now=resumed-1
+            window.dispatchEvent(new Event('pageshow'))
+            const stillFrozen=shows('.clockPause')&&shift.value==='-720'
+            now=resumed
+            window.dispatchEvent(new Event('pageshow'))
+            const realTime=new Intl.DateTimeFormat('de-CH',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now)
+            return {
+              pauseIcon,held,stillFrozen,
+              liveIcon:shows('.clockHands')&&!shows('.clockPause'),
+              liveTime:$('skyDate').textContent.endsWith(realTime)&&shift.value==='0',
+              iconOnly:button.textContent.trim()===''
+            }
+          }finally{Date.now=original}
+        })()`)
+        assert.deepEqual(clock,{pauseIcon:true,held:true,stillFrozen:true,liveIcon:true,liveTime:true,iconOnly:true})
         await chrome.touch('Start',480,96)
         await chrome.touch('Move',480,578)
         await chrome.touch('End')
@@ -210,6 +243,30 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         await js("$('skyView').click()")
         assert.equal(await js('camera.y'),0)
         assert.deepEqual(await saved(),before)
+      })
+    await scenario('Wartung über das Uhrmenü, technische Angaben erst im Debug-Modus',
+      async ({js})=>{
+        const tapControl=async selector=>{
+          const [x,y]=await js(`(()=>{
+            const box=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect()
+            const point=new DOMPoint(box.x+box.width/2,box.y+box.height/2)
+              .matrixTransform($('scene').getScreenCTM().inverse())
+            return [point.x,point.y]
+          })()`)
+          await tap(x,y)
+        }
+        assert.equal(await js("!$('gear') && $('skyPanel').hidden && !$('settings').open"),true)
+        await tapControl('#skyClock')
+        await tapControl('#skyMore summary')
+        await tapControl('#openMaintenance')
+        assert.equal(await js("$('settings').open && $('skyPanel').hidden && !$('skyMore').open"),true)
+        assert.doesNotMatch(await js("$('settings').innerText"),/JSON|GitHub|Revision|SHA|Commit|Token|Schema/)
+        await tapControl('#debugOption')
+        assert.match(await js("$('settings').innerText"),/JSON exportieren/)
+        await tapControl('#debugOption')
+        assert.doesNotMatch(await js("$('settings').innerText"),/JSON|GitHub|Revision|SHA|Commit|Token|Schema/)
+        await tapControl('#closeSettings')
+        await until(()=>js("document.activeElement===$('skyClock')"),'Fokus zurück zur Uhr')
       })
     await scenario('Genau eine Pflanzvorschau beim Ziehen, keine nach Loslassen oder Abbruch',
       async ({js,idle,saved})=>{
@@ -502,10 +559,11 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       await edit(0.35)
       await sync('auto')
       assert.equal(remote.current.state.revision,2)
-      assert.equal(await js("$('storageStatus').textContent"),'Garten gesichert.')
+      assert.equal(await js("$('storageStatus').textContent"),'Dein Garten ist hier gespeichert und zusätzlich gesichert.')
       remote.status=401
       await sync('auto')
-      assert.match(await js("$('storageStatus').textContent"),/Sicherung bitte prüfen/)
+      assert.match(await js("$('storageStatus').textContent"),/zusätzliche Sicherung muss geprüft werden/)
+      assert.equal(await js("$('gardenNotice').textContent === $('storageStatus').textContent"),true)
     })
 
   await scenario('Erstanlage nur nach Zustimmung, auch bei 404 und Offline-Neustart',

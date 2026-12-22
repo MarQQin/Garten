@@ -11,38 +11,38 @@ function remember(key, value) {
   catch { $('prefsError').hidden = false }
 }
 const prefs = readOption(prefKey)
-$('soundOption').checked = ready ? garden.settings.sound : prefs.sound !== false
+setSound(ready ? garden.settings.sound : prefs.sound !== false)
 const giftBuild = buildInfo?.channel === 'prod'
-$('debugOption').checked = prefs.debug ?? !giftBuild
+const debugOption = $('debugOption')
+debugOption.checked = prefs.debug === true
 function applyOptions() {
-  setSound($('soundOption').checked)
-  $('detailsPanel').hidden = !$('debugOption').checked
-  $('growthControls').hidden = !$('debugOption').checked
-  if ($('growthControls').hidden) setGrowthSpeed(1)
-  const compact = giftBuild && !$('debugOption').checked
+  const compact = !debugOption.checked
+  for (const id of ['observatory', 'detailsPanel', 'growthControls', 'transfer']) $(id).hidden = compact
   $('githubSync').hidden = compact || !syncEnabled
-  $('transfer').hidden = compact
   if (compact) {
+    setGrowthSpeed(1)
     $('syncToken').value = ''
     $('accessDetails').open = false
   }
 }
 applyOptions()
-function changeOptions() {
-  applyOptions()
-  renderStorage()
-  remember(prefKey, {sound, debug: $('debugOption').checked})
+function rememberOptions() {
+  remember(prefKey, {sound, debug: debugOption.checked})
 }
-$('debugOption').onchange = changeOptions
-$('soundOption').onchange = () => {
-  changeOptions()
+debugOption.onchange = () => {
+  applyOptions()
+  rememberOptions()
+}
+$('soundButton').onclick = () => {
+  if (localState.restoring) return
+  setSound(!sound)
+  rememberOptions()
   if (ready && !localState.restoring && garden.settings.sound !== sound) {
     garden.settings.sound = sound
     save()
   }
   if (sound) enableAudio()
 }
-$('soundButton').onclick = () => $('soundOption').click()
 
 const timeLabel = value => value && Number.isFinite(new Date(value).getTime())
   ? new Date(value).toLocaleString('de-CH', {dateStyle:'short', timeStyle:'medium'}) : '—'
@@ -65,29 +65,29 @@ field('runningVersion', 'v' + version + ' · ' + (buildInfo?.commit.slice(0,8) ?
 const fileName = instanceId + '.json'
 $('remoteFile').textContent = 'GitHub · ' + fileName
 function renderStorage() {
-  const {saved, pending, error, loaded} = localState
+  const {saved, pending, error, loaded, sync} = localState
   const status = $('storageStatus')
-  $('gear').classList.toggle('error', !!error)
-  status.classList.toggle('error', !!error)
-  statusText.textContent = error
+  const backupProblem = syncProblem || !!sync?.conflictSha
+  const notice = error ? (loaded ? 'Der Garten konnte nicht gespeichert werden.' : 'Der Garten konnte nicht geöffnet werden.') :
+    backupProblem && saved ? 'Der Garten ist hier gespeichert. Die zusätzliche Sicherung muss geprüft werden.' :
+    backupProblem ? 'Die zusätzliche Sicherung muss geprüft werden.' : ''
+  const output = $('gardenNotice')
+  if (output.textContent !== notice) output.textContent = notice
+  $('skyClock').classList.toggle('error', !!notice)
+  status.classList.toggle('error', !!notice)
   $('switchInstance').disabled = !!(pending || error || !loaded)
-  if (error) status.textContent = fixedChannel ? error : error + ' · Wechsel gesperrt'
-  else if (pending) status.textContent = 'Speichert lokal …'
-  else if (!loaded) status.textContent = 'Lädt lokalen Garten …'
-  else if (giftBuild && $('detailsPanel').hidden) {
-    status.textContent = syncProblem || localState.sync?.conflictSha ? 'Sicherung bitte prüfen. Details unter „Debug-Informationen“.' :
-      !saved ? (remoteFile ? 'Gesicherter Garten verfügbar. Unter „Debug-Informationen“ laden.' : 'Gespeichert wird ab der ersten Handlung.') :
-      !localState.sync?.confirmedSha ? 'Auf diesem Gerät gespeichert.' :
-      localState.sync.pendingRevision ? 'Auf diesem Gerät gespeichert. Sicherung steht noch aus.' : 'Garten gesichert.'
-  }
-  else status.textContent = (saved ? 'Lokal gespeichert' : 'Speicherung ab der ersten Handlung') +
-    (localState.sync?.pendingRevision ? ' · Revision ' + localState.sync.pendingRevision + ' noch nicht extern gesichert' :
-      localState.sync?.confirmedSha ? ' · GitHub-Bestätigung vorhanden' : ' · Keine GitHub-Synchronisation')
+  status.textContent = notice || (pending ? 'Der Garten wird gespeichert …' : !loaded ? 'Der Garten wird geöffnet …' :
+    !saved ? (remoteFile ? 'Ein gesicherter Garten ist verfügbar.' : 'Der Garten wird automatisch gespeichert, sobald du etwas änderst.') :
+    sync?.confirmedSha && !sync.pendingRevision ? 'Dein Garten ist hier gespeichert und zusätzlich gesichert.' :
+    sync?.pendingRevision && sync.confirmedSha ? 'Dein Garten ist hier gespeichert. Die zusätzliche Sicherung steht noch aus.' :
+    'Dein Garten ist auf diesem Gerät gespeichert.')
+  $('storageDetail').textContent = error || (sync?.pendingRevision ? `Revision ${sync.pendingRevision} noch nicht extern gesichert` : '')
   field('localRevision', saved ? 'Revision ' + saved.revision : (loaded ? 'Noch kein Spielstand' : '—'),
     saved ? timeLabel(saved.updated) + ' · Schema ' + saved.schemaVersion : '')
   field('gardenIdentity', loaded && saved ? garden.gardenId : '—')
 }
 window.addEventListener('garden-storage', renderStorage)
+renderStorage()
 $('instance').onchange = () => {
   const same = $('instance').value === instanceId
   $('switchInstance').hidden = same
@@ -99,14 +99,15 @@ $('switchInstance').onclick = () => {
   target.searchParams.set('instanz', $('instance').value)
   location.assign(target)
 }
-$('gear').onclick = () => {
-  if (drag) return
+function openMaintenance() {
+  if (drag || settings.open) return false
   $('instance').value = instanceId
   $('instance').onchange()
   renderStorage()
   renderCheck()
   settings.showModal()
   settings.scrollTop = 0
+  return true
 }
 $('closeSettings').onclick = () => settings.close()
 settings.onclick = event => {

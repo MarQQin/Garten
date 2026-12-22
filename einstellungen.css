@@ -1,4 +1,3 @@
-#gear{left:76px}
 #growthControls:not([hidden]){
   position:fixed;top:18px;right:18px;display:flex;padding:2px;
   border:1px solid #74563155;border-radius:26px;background:#fff5dedb
@@ -9,10 +8,10 @@
 }
 #growthControls button[aria-pressed=true]{background:#345f50;color:#fff8e9}
 @media(max-width:550px){#growthControls:not([hidden]){top:74px;right:6px}#growthControls button{padding:0 6px;min-width:43px}}
-#gear.update:not(.error)::after{content:"";position:absolute;right:0;top:0;width:11px;height:11px;background:#db7d26;border:2px solid #fff3da;border-radius:50%}
+#skyClock.update::after,#skyClock.error::after{content:"";position:absolute;right:0;top:0;width:11px;height:11px;background:#db7d26;border:2px solid #fff3da;border-radius:50%;pointer-events:none}
 .updateRow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px;margin-top:12px;border-radius:14px;background:#f6e0ae}
 #settings #applyUpdate{background:#345f50;color:#fff8e9}
-#gear.error::after{content:"";position:absolute;right:0;top:0;width:11px;height:11px;background:#b73721;border:2px solid #fff3da;border-radius:50%}
+#skyClock.error::after{background:#b73721}
 #settings{
   box-sizing:border-box;width:min(760px,95vw);max-height:92vh;max-height:92dvh;
   padding:0;border:1px solid #b89366;border-radius:22px;overflow:auto;
@@ -62,7 +61,6 @@
 #githubSync #syncReport{font-weight:600;font-size:16px;margin-top:12px;color:#345f50}
 #githubSync #syncReport.error{color:#962f14}
 #githubSync #createRemote,#githubSync #syncNow:enabled{background:#345f50;color:#fff}
-#gear.syncAlert::after{content:"";position:absolute;right:0;top:0;width:11px;height:11px;background:#bd581d;border:2px solid #fff3da;border-radius:50%}
 .backupButtons{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px}
 #copies,#preview{padding:12px;margin-top:10px;background:#f6ecd5;border-radius:12px;overflow-wrap:anywhere}
 #copies span{margin-right:auto;font-size:14px}
@@ -75,13 +73,17 @@
   .toggles label{width:100%}
   .toggles{gap:0}
 }
-#skyClock{left:134px;width:auto;min-width:98px;border-radius:26px;padding:0 13px;display:flex;align-items:center;gap:7px;font:600 16px system-ui;font-variant-numeric:tabular-nums;background:#fff5dedb}
-#skyClock svg{position:static;margin:0;width:23px}
-#skyClock.shifted{background:#ffde92}
+#skyClock{left:76px;background:#fff5dedb}
+#skyClock.frozen{background:#ffde92}
+#skyClock.frozen .clockHands,#skyClock:not(.frozen) .clockPause{display:none}
 #skyPanel{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(530px,89vw);border:1px solid #f3d9ac99;border-radius:24px;padding:12px 18px;background:#132e43f2;box-shadow:0 7px 28px #17213240;color:#fff5de;font:15px system-ui;font-variant-numeric:tabular-nums}
 .skyRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #skyPanel button{color:inherit;background:#ffffff14;border:1px solid #ffffff55;font:inherit;border-radius:22px;padding:0 14px;min-height:42px;cursor:pointer}
 #skyPanel #skyClose{padding:0;width:42px;font-size:24px}
+#skyMore{position:relative}
+#skyMore summary{display:grid;place-items:center;width:44px;height:44px;border:1px solid #ffffff55;border-radius:50%;background:#ffffff14;cursor:pointer;font-size:23px;list-style:none}
+#skyMore summary::-webkit-details-marker{display:none}
+#skyPanel #openMaintenance{position:absolute;right:0;bottom:calc(100% + 4px);background:#132e43}
 #skyShift{flex:1;min-width:90px;height:44px;accent-color:#ffcf7b;cursor:ew-resize}
 #skyPanel label{display:flex;gap:6px;align-items:center;min-height:36px}
 #figures{width:21px;height:21px;accent-color:#356e74}
@@ -89,5 +91,3 @@
 #observatory summary{cursor:pointer;color:#315843;font-weight:600}
 #observatory input{font:inherit;width:104px;padding:8px;border:1px solid #c2aa82;border-radius:10px}
 .credits{font-size:13px;opacity:.8}
-
-@media(max-width:670px){#skyClock{left:50%;transform:translateX(-50%);top:130px}}

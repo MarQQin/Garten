@@ -1,6 +1,6 @@
 # Garten · Spielkonzept und aktueller Stand
 
-[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.10.0** · Schema **15**
+[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.10.1** · Schema **15**
 
 Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzigen iPad entsteht mit der Zeit ein eigener kleiner Garten. Der schönste Test für das Spiel ist, ob man eine frisch gegossene Pflanze gleich noch einmal giessen möchte.
 
@@ -16,7 +16,7 @@ Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzi
 
 Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund liegen eine Samentüte, ein Futterschälchen, eine kleine Schaufel, eine Schere und die Giesskanne. Warme Linien, leichte Unregelmässigkeiten und eine feine Papierstruktur prägen die Ansicht. Ausgangspunkt ist das iPad im Querformat. Die Werkzeuge bleiben beim Zoomen erreichbar.
 
-| Handlung | Bedienung in 2.10.0 |
+| Handlung | Bedienung in 2.10.1 |
 | --- | --- |
 | Säen | Tüte antippen. Im zweireihigen Menü eine Sorte anfassen, ins Beet ziehen, bei gültiger Vorschau loslassen. Alternativ Sorte und Ziel nacheinander antippen. Die Auswahl gilt für eine erfolgreiche Platzierung. |
 | Füttern | Einen gestreiften Sonnenblumenkern aus dem Schälchen neben der Samentüte ins Beet ziehen oder Schälchen und Ziel nacheinander antippen. Mit freier Hand lässt sich der lose Kern verschieben. Ausserhalb des Beets oder bei Abbruch bleibt er am alten Platz. |
@@ -26,7 +26,8 @@ Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund li
 | Schneiden | Schere direkt ziehen. Die Werkzeugspitze liegt bei Touch 48 SVG-Einheiten oberhalb des Fingers. Nur das aktuelle Ziel leuchtet. Loslassen schneidet. Die Schaufel entfernt eine ganze Pflanze an ihrer Basis. |
 | Rückgängig | Eine lokale Rücknahme für den letzten Schnitt oder das Ausgraben, solange der Pfeil sichtbar ist. Kein dauerhafter Verlauf. Aussaat und Ernte können die Rücknahme verwerfen. |
 | Beobachten | Mit freier Hand reife Erdbeeren pflücken oder eine Mimose berühren. Zwei Finger zoomen und schwenken, am Desktop geht auch das Mausrad. Durch Ziehen im Himmel mehr vom Firmament zeigen. |
-| Einstellungen | Zahnrad für Ton, Debug, Ort, Versionsvergleich, Offline-Status, Import, Export und GitHub-Sicherung. Der Ton lässt sich abschalten. Keine Musik. |
+| Ton | Lautsprecher antippen. |
+| Wartung | Uhr → ⋯ → **Wartung**. Der Dialog zeigt den Speicherstatus in Alltagssprache und bietet bei Bedarf eine Aktualisierung an. **Debug-Informationen** öffnet die technischen Einstellungen für Ort, Versionsvergleich, Sicherung und Wiederherstellung. |
 
 ## Pflanzen
 
@@ -59,7 +60,7 @@ Die Schere spielt bei einem gültigen Schnitt die ersten 600 ms von [Pruning she
 - Bei voller Reserve bleiben nach dem Austrocknen etwa 24 Spielstunden bis zum Welken. Dann sinkt die Blattspannung über sechs Stunden. Nach dem Giessen richten sich die Blätter in ungefähr einer Spielminute auf. Trockenheit bremst das Wachstum, die Pflanze stirbt nicht. Wetter und automatischer Regen sind offen.
 - Pflanzenzeit läuft vorwärts. Pro Zeitberechnung werden höchstens zwölf Stunden Wachstum nachgeholt. Eine zurückgestellte Geräteuhr erzeugt keine doppelte Alterung. Die erste ungesehene Blüte wird nach artspezifischen Regeln geschützt.
 - Der Pflanzenkalender für die Winde folgt bei 1× auch längeren Zeitabständen. Im Debug-Modus gibt es 1×, 10×, 100×, 1000× und 10000×. Beim Verlassen des Vordergrunds wird auf 1× zurückgeschaltet.
-- Der Himmel blickt nach Süden, Osten links und Westen rechts. Voreinstellung ist Cham ZG, Schweiz (47.2026° N, 8.44803° E). Ort und Sternbildlinien lassen sich ändern. Sonne, Mond, Planeten, Sterne, Dämmerung und sichtbare Nachtbeleuchtung folgen der Himmelszeit. Die Uhr verschiebt nur die Ansicht um bis zu ±24 Stunden. **Jetzt** setzt sie zurück. Licht und Himmelsregler beeinflussen weder Pflanzen noch Bewässerung.
+- Der Himmel blickt nach Süden, Osten links und Westen rechts. Voreinstellung ist Cham ZG, Schweiz (47.2026° N, 8.44803° E). Ort und Sternbildlinien lassen sich ändern. Sonne, Mond, Planeten, Sterne, Dämmerung und sichtbare Nachtbeleuchtung folgen der Himmelszeit. Ab 2.10.1 zeigt der Uhrknopf im Garten nur das Symbol. Der Regler hält die gewählte Himmelszeit bis zu ±24 Stunden von der Gerätezeit entfernt fest. Das Pausensymbol zeigt den Zustand. **Jetzt** oder drei Stunden seit dem letzten Verstellen führen zurück zur Gerätezeit, auch bei der Rückkehr nach einer Pause. Licht und Himmelsregler beeinflussen weder Pflanzen noch Bewässerung.
 
 ## Rötelmaus
 
@@ -75,7 +76,7 @@ Die [lokale Vorschau](http://localhost:5173/?maus=1) bietet freie Besuche und Er
 
 ## Beurteilung am iPad
 
-Die Abnahme von 2.10.0 auf Martins Test-iPad steht aus. Zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
+Die Abnahme von 2.10.1 auf Martins Test-iPad steht aus. Zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
 
 | Aufgabe | Worauf achten? |
 | --- | --- |

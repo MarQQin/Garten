@@ -5,7 +5,7 @@
 | Umgebung | Version | Verwendung |
 | --- | --- | --- |
 | [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
-| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.10.0 auf `main` · Schema 15 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
+| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.10.1 · Schema 15 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
 | [Garten](https://marqqin.github.io/Garten/) | [1.0.0 · 4eb4eab](https://marqqin.github.io/Garten/version.json) · Tag `v1.0.0` · Schema 3 | Alter Geschenk-Build, öffentlich erreichbar. Das Geschenk ist noch nicht übergeben und es gibt keinen produktiven Spielbetrieb. |
 
 Der [Pages-Lauf für 2.9.0](https://github.com/MarQQin/Garten/actions/runs/51116592769) hat Tests, Build und Deployment erfolgreich abgeschlossen. Auf dem Testpfad wurden `version.json` mit Kanal `test`, Commit `c3c07bbc11f5c9a5f1183454c872791ef0a9bb48` und `dirty: false` sowie die Startseite mit Futterschälchen und passender Skriptadresse geprüft. Der Geschenk-Build bleibt bei Tag `v1.0.0`. Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
@@ -24,9 +24,9 @@ Die Anwendung benötigt keine npm-Pakete.
 Der Browser trennt Spielstände nach Ursprung. Eine direkt geöffnete HTML-Datei,
 localhost und GitHub Pages greifen auf unterschiedliche lokale Speicher zu.
 Auch `127.0.0.1` und `localhost` sind unterschiedliche Ursprünge.
-Der Instanzwechsel im lokalen Zahnrad ändert nur den lokalen Speicherplatz.
+Ab 2.10.1 führt die **Uhr → ⋯ → Wartung** zum Speicherstatus und zu verfügbaren Aktualisierungen. Mit **Debug-Informationen** werden Versionsvergleich, Gartenort, Sicherung und Wiederherstellung sichtbar. In älteren Builds führt das Zahnrad dorthin. Der Instanzwechsel unter Debug auf dem Entwicklungsserver ändert nur den lokalen Speicherplatz.
 
-## Code und Datenfluss der Version 2.10.0
+## Code und Datenfluss der Version 2.10.1
 
 | Dateien | Zuständigkeit |
 | --- | --- |
@@ -75,7 +75,7 @@ Für eine Korrektur eine neue, höhere Version veröffentlichen.
 `node build.mjs dist` baut lokal aus dem Git-Verlauf bis HEAD.
 Das Zielverzeichnis muss neu sein. Der Workflow veröffentlicht nur die in
 `app-files.json` genannten App-Dateien, die Versionsinformationen und gegebenenfalls
-die Hinweisseite. Nach dem Deployment im Zahnrad mit **GitHub prüfen** den
+die Hinweisseite. Nach dem Deployment in der Wartung unter **Debug-Informationen** mit **GitHub prüfen** den
 laufenden Commit mit dem veröffentlichten Stand und main vergleichen.
 Bei lokaler Entwicklung dient die Testversion als Vergleich.
 
@@ -94,7 +94,7 @@ in IndexedDB. Die App bestimmt das Schreibziel aus Build, Instanz und Adresse.
 1. [Garten](https://marqqin.github.io/Garten/) in Safari über **Teilen → Zum
    Home-Bildschirm** als Web-App hinzufügen. Über das Symbol **Garten** online
    starten. Die Einrichtung direkt in dieser App durchführen.
-2. Im Zahnrad **Debug-Informationen** einschalten. **Geschenk · prod**,
+2. In der Wartung **Debug-Informationen** einschalten. **Geschenk · prod**,
    die freigegebene Version und **Offline bereit** prüfen.
 3. Einen [Fine-grained Token](https://github.com/settings/personal-access-tokens/new)
    für den Zugriff einrichten oder den dafür vorgesehenen gemeinsamen Token verwenden. Nur **Garten-data** auswählen, **Contents**
@@ -121,14 +121,14 @@ letzten bestätigten Sicherung lassen sich dann nur aus separaten Kopien retten.
 1. [Garten Test](https://marqqin.github.io/Garten/test/) in Safari aufrufen.
    Über Teilen und gegebenenfalls Mehr **Zum Home-Bildschirm** wählen,
    **Als Web-App öffnen** aktivieren und hinzufügen.
-   Bei vorhandener Installation stattdessen über das Symbol öffnen und im
-   Zahnrad **GitHub prüfen** und gegebenenfalls **Aktualisieren** wählen.
+   Bei vorhandener Installation stattdessen über das Symbol öffnen und in der
+   Wartung **Aktualisieren** wählen, sobald die neue Version bereit ist. In älteren Builds das Zahnrad öffnen.
    Die App bei ungesicherten Daten nicht entfernen.
-2. Vom Home-Bildschirm aus online starten. Unter Einstellungen die Instanz
+2. Vom Home-Bildschirm aus online starten. Unter **Debug-Informationen** die Instanz
    **Test**, die aktuelle Testversion und **Offline bereit** prüfen.
    Einstellungen und Garten direkt in der Web-App vornehmen, da Safari
    einen anderen lokalen Speicher verwenden kann.
-3. Den für Garten-data eingerichteten Fine-grained Token mit den unten genannten Rechten verwenden. Nur im Zahnrad der Test-App unter
+3. Den für Garten-data eingerichteten Fine-grained Token mit den unten genannten Rechten verwenden. Nur unter **Debug-Informationen** der Test-App bei
    **GitHub-Sicherung · test.json → GitHub-Zugang einrichten** einfügen.
    Nicht in Chat, Screenshots oder Sicherungsdateien übernehmen.
 4. Falls `test.json` existiert und der lokale Garten leer ist, **GitHub-Stand laden**.
@@ -156,7 +156,7 @@ ist deshalb ein eigener Ursprung vorzuziehen.
    Die automatisch gesetzte Berechtigung **Metadata** bleibt lesend.
    Ein Ablaufdatum wählen. Der Zugriff gilt für das ganze Datenrepo.
 2. Auf [localhost:5173](http://localhost:5173/) die Instanz **dev** verwenden.
-   Im Zahnrad unter **GitHub-Zugang einrichten** den Token lokal speichern.
+   Unter **Debug-Informationen** bei **GitHub-Zugang einrichten** den Token lokal speichern.
    Er bleibt in einem separaten IndexedDB-Eintrag. Skripte desselben Ursprungs
    können ihn lesen. Diesen Port nicht für fremde Anwendungen wiederverwenden.
 3. Bei bestehender Sicherung **GitHub-Stand laden**. Andernfalls lokal eine
@@ -207,7 +207,7 @@ importieren, die Vorschau prüfen und als neue Revision sichern.
 
 ## Lokale Sicherung
 
-Im Zahnrad unter **Lokale Sicherung** exportiert **JSON exportieren** die letzte
+Unter **Debug-Informationen → Lokale Sicherung** exportiert **JSON exportieren** die letzte
 bestätigte lokale Revision. Die Datei separat ablegen, beispielsweise in Dateien
 auf dem iPad. Die automatischen Kopien liegen im selben Browserspeicher wie der
 aktive Garten und gehen beim Löschen der Websitedaten ebenfalls verloren.
@@ -277,7 +277,7 @@ keine Anfragen für die Testversion.
 
 Auf dem iPad die Testadresse in Safari öffnen, über Teilen zum Home-Bildschirm
 hinzufügen und die Web-App vom Home-Bildschirm aus online starten.
-Erst im Zahnrad dieser App **Offline bereit** prüfen, dann im Flugmodus
+Erst unter **Debug-Informationen** dieser App **Offline bereit** prüfen, dann im Flugmodus
 schliessen und wieder öffnen. Browser und installierte App können getrennte
 Spielstände haben. Ein Offline-Cache ersetzt keine externe Datensicherung.
 

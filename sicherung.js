@@ -52,7 +52,7 @@ function updateTransfer() {
   $('listCopies').disabled = !db || !!localState.pending
   $('acceptImport').disabled = !transferEnabled() || !previewState ||
     previewState.base !== localState.saved
-  $('soundOption').disabled = localState.restoring
+  $('soundButton').disabled = localState.restoring
   $('closeSettings').disabled = localState.restoring
   if (previewState && previewState.base !== localState.saved) {
     clearPreview()

@@ -68,8 +68,6 @@ function renderSync() {
   $('syncLast').textContent = known ? 'Bestätigt: Revision ' + sync.confirmedRevision +
     ' · ' + timeLabel(sync.confirmedAt) + ' · SHA ' + sync.confirmedSha.slice(0,8) :
     'Noch keine bestätigte GitHub-Fassung'
-  $('gear').classList.toggle('syncAlert',syncProblem || !!sync?.conflictSha ||
-    (!!sync?.pendingRevision && autoEnabled && Date.now() - saved.updated > 300000))
   $('inspectRemote').disabled = busy || !online
   $('syncNow').disabled = busy || !online || !syncConfigured || !saved || !known || !!sync?.conflictSha
   $('prepareGift').hidden = !giftBuild || remoteFile !== null || !syncConfigured || !!saved || !!sync
@@ -85,7 +83,7 @@ function renderSync() {
   $('forgetToken').hidden = $('autoLabel').hidden = !syncConfigured
   $('accessLabel').textContent = syncConfigured ? 'Token hinterlegt · Zugang verwalten' : 'GitHub-Zugang einrichten'
   $('autoSync').checked = autoEnabled
-  if (giftBuild) renderStorage()
+  renderStorage()
 }
 
 function showRemote(remote) {

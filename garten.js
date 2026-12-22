@@ -11,12 +11,10 @@ const paper=grain.getContext('2d'), pixels=paper.createImageData(1620,1080)
 for(let i=3;i<pixels.data.length;i+=4)pixels.data[i]=rand()*22
 paper.putImageData(pixels,0,0)
 
-const statusText=document.querySelector('output')
 let garden
 let db,ready=false
 function failed(message){
  localState.error=typeof message==='string'?message:'Lokaler Speicher nicht verfügbar'
- statusText.textContent=localState.error
  storageChanged()
 }
 try{
@@ -216,7 +214,6 @@ function drawGarden(){
    if(displayed)vole?.reset()
    displayed=garden
    previous=null
-   $('soundOption').checked=garden.settings.sound
    setSound(garden.settings.sound)
  }
  undo.hidden=!previous

@@ -4,6 +4,7 @@
  const prefs=readOption(key)
  const latitude=$('latitude'),longitude=$('longitude')
  const figures=$('figures'),slider=$('skyShift'),panel=$('skyPanel')
+ const clock=$('skyClock'),freezeDuration=3*60*60*1000
  const valid=(n,bound)=>Number.isFinite(n)&&Math.abs(n)<=bound
  const cham={lat:47.2026,lon:8.44803}
  latitude.value=valid(prefs.lat,90)?prefs.lat:cham.lat
@@ -18,6 +19,7 @@
  const time=new Intl.DateTimeFormat('de-CH',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
  const date=new Intl.DateTimeFormat('de-CH',{weekday:'short',day:'2-digit',month:'2-digit'})
  let sky,pan=0,frame
+ let frozenAt=null
  function tint(a,b,t){
    return a.map((v,i)=>Math.round(v+(b[i]-v)*t))
  }
@@ -109,13 +111,19 @@
    $('skyView').textContent=expanded?'Zum Garten':'Mehr Himmel'
  }
  function refresh(){
+   const now=Date.now()
+   if(frozenAt!==null&&now-frozenAt>=freezeDuration){
+     frozenAt=null
+     slider.value=0
+   }
+   const frozen=frozenAt!==null
    const shift=slider.valueAsNumber
-   const moment=new Date(Date.now()+shift*60000)
-   $('skyTime').textContent=time.format(moment)
-   $('skyClock').classList.toggle('shifted',shift!==0)
+   const moment=new Date((frozenAt??now)+shift*60000)
+   clock.classList.toggle('frozen',frozen)
+   clock.setAttribute('aria-label',`Himmelszeit einstellen (${frozen?'eingefroren':'Echtzeit'})`)
    $('skyDate').textContent=date.format(moment)+' · '+time.format(moment)
    const m=Math.abs(shift)
-   const delta=shift?(shift<0?'−':'+')+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min':'Echtzeit'
+   const delta=frozen?'Eingefroren · '+(shift<0?'−':'+')+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min':'Echtzeit'
    $('skyOffset').textContent=delta
    slider.setAttribute('aria-valuetext',delta)
    sky=firmament.observe(moment,site.lat,site.lon)
@@ -124,8 +132,9 @@
  }
  function toggle(open){
    panel.hidden=!open
-   $('skyClock').setAttribute('aria-expanded',open)
+   clock.setAttribute('aria-expanded',open)
    if(open)refresh()
+   else $('skyMore').open=false
  }
  const site={lat:latitude.valueAsNumber,lon:longitude.valueAsNumber}
  function saveSite(){
@@ -142,17 +151,23 @@
  }
  latitude.onchange=longitude.onchange=figures.onchange=saveSite
  $('openSky').onclick=()=>{if(saveSite()){settings.close();toggle(true)}}
- $('skyClock').onclick=()=>toggle(panel.hidden)
+ clock.onclick=()=>toggle(panel.hidden)
+ $('openMaintenance').onclick=()=>{if(openMaintenance())toggle(false)}
+ settings.addEventListener('close',()=>clock.focus())
  $('skyClose').onclick=()=>toggle(false)
- $('skyNow').onclick=()=>{slider.value=0;refresh()}
+ $('skyNow').onclick=()=>{slider.value=0;slider.oninput()}
  $('skyView').onclick=()=>moveCamera({x:0,y:0},{x:0,y:pan>180?0:520},1)
- slider.oninput=refresh
+ slider.oninput=()=>{
+   frozenAt=slider.valueAsNumber===0?null:Date.now()
+   refresh()
+ }
  window.addEventListener('garden-camera',e=>{
    if(pan===e.detail)return
    pan=e.detail
    if(!frame)frame=requestAnimationFrame(render)
  })
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+ window.addEventListener('pageshow',()=>{if(!document.hidden)refresh()})
  setInterval(()=>{if(!document.hidden)refresh()},15000)
  refresh()
 })()

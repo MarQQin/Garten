@@ -56,14 +56,15 @@ async function displayWorker() {
   const mismatch = navigator.onLine && check.published && !check.publishedError && check.published.commit !== buildInfo.commit
   const warning = !available && !loading && (workerError || (mismatch ? 'Download steht noch aus' : ''))
   const show = !!(available || loading || warning)
-  $('gear').classList.toggle('update', !!(available || warning))
+  $('skyClock').classList.toggle('update', !!available)
   $('updateRow').hidden = !show
-  $('updateTitle').textContent = available ? 'Update bereit · v' + available.version + ' · ' + available.commit.slice(0,8) :
-    loading ? 'App wird heruntergeladen …' : warning
-  $('updateNote').textContent = warning ? 'Bei Verbindung erneut prüfen.' : ''
+  $('updateTitle').textContent = available ? 'Eine neue Version ist bereit.' :
+    loading ? 'Die neue Version wird vorbereitet …' : 'Die App konnte nicht aktualisiert werden.'
+  $('updateNote').textContent = warning ? 'Die App versucht es bei bestehender Internetverbindung erneut.' : ''
   field('offlineState', active?.complete ? 'Offline bereit' :
     loading ? 'Wird vorbereitet …' : 'Nicht bestätigt',
-    (standalone ? 'Web-App' : 'Browser') + (active?.commit ? ' · Worker ' + active.commit.slice(0,8) : ''))
+    (standalone ? 'Web-App' : 'Browser') + (active?.commit ? ' · Worker ' + active.commit.slice(0,8) : '') +
+    (available ? ' · Bereit: v' + available.version + ' · ' + available.commit.slice(0,8) : warning ? ' · ' + warning : ''))
   updateButton()
 }
 
