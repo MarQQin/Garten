@@ -14,8 +14,12 @@ test('Dauergiessen · Maus, Touch, Bewegung, Abbruch und Speicherung',async t=>{
   const stopped=async revision=>{
     assert.equal(await js('pourSource'),null)
     const n=await js('pours.length')
+    // Die Pause prüft nur, ob nach dem Loslassen weiter Wasser fliesst.
     await wait(320)
     assert.equal(await js('pours.length'),n)
+    assert.equal(await js('garden.revision'),revision)
+    await until(()=>js('localState.pending===0'),'IndexedDB nach Giessgeste '+revision)
+    assert.equal(await js('localState.error'),'')
     assert.equal(await js('localState.saved.revision'),revision)
   }
   await chrome.mouse('Pressed',1040,740)
