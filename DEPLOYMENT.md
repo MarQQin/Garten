@@ -102,6 +102,12 @@ in IndexedDB. Die App bestimmt das Schreibziel aus Build, Instanz und Adresse.
 | `https://marqqin.github.io/Garten/` mit Geschenk-Build | `prod.json` |
 | Alle anderen Kombinationen | Kein Schreibzugriff |
 
+## Adresse der Geschenkversion
+
+Martin hat am 22.12.2026 entschieden, dass das Geschenk unter `https://marqqin.github.io/Garten/` bleibt. Eine eigene Organisation oder Domain ist nicht vorgesehen. Die Projekte unter diesem Ursprung stammen alle von Martin, der Token soll nur auf das öffentliche Garten-data schreiben dürfen, und auf dem Geschenk-iPad ist nur diese App vorgesehen.
+
+**Nach der Übergabe GitHub-Namen und Repo-Namen `Garten` nicht mehr ändern.** Der lokale Garten und der Zugang hängen am Ursprung, die installierte App und ihre Updates an der ganzen Adresse. Bei einem unvermeidbaren Umzug zuerst die letzte Revision auf GitHub bestätigen, die erlaubte Adresse in `github-sync.js` anpassen, die App neu installieren, den Token neu eintragen und den GitHub-Stand laden.
+
 ## Geschenk-iPad nach Freigabe einrichten
 
 1. [Garten](https://marqqin.github.io/Garten/) in Safari über **Teilen → Zum
@@ -158,7 +164,7 @@ Der Token liegt separat in IndexedDB. Martin hat einen gemeinsamen Fine-grained 
 gesamte gewählte Repository. Die Dateitrennung erfolgt in der App. Andere
 Projekte unter marqqin.github.io teilen sich einen Ursprung und können bei
 gemeinsamem Browserspeicher denselben Zugriff haben. Für die Geschenkversion
-ist deshalb ein eigener Ursprung vorzuziehen.
+ist das bewusst akzeptiert, siehe [Adresse der Geschenkversion](#adresse-der-geschenkversion).
 
 ## GitHub-Sicherung für dev
 
