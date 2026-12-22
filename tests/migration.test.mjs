@@ -21,6 +21,8 @@ function model(change=text=>text) {
 // Künftiges Format mit einem zusätzlichen Feld. Der Schritt entspricht einer echten Ergänzung in beet.js.
 function future(step) {
   return text=>{
+    // Git kann unter Windows CRLF auschecken.
+    text=text.replaceAll('\r\n','\n')
     for (const [from,to] of [
       ['const schemaVersion='+current+'\n','const schemaVersion='+(current+1)+'\n'],
       ['\nfunction createGarden(','\nmigrations['+current+']='+step+'\nfunction createGarden('],
