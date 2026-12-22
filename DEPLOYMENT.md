@@ -268,6 +268,16 @@ Als Nächstes den gesamten Wechsel von einem installierten Build zum nächsten n
 4. **Wechsel belegen.** Nach **Aktualisieren** müssen Startseite, Skripte, Audiodateien und aktiver Service Worker zum selben Commit gehören. App schliessen, offline neu öffnen, Garten und offene Sicherungen kontrollieren. Festhalten, an welchem Schritt eine Abweichung reproduzierbar ist. Weder Website-Daten noch den echten Garten löschen.
 5. **Auf dem Gerät nachvollziehen.** Die reguläre Aktualisierung in der installierten Test-PWA prüfen. Anschliessend den [Bedienungstest](KONZEPT.md#beurteilung-am-ipad) durchführen. Die Fehlerexperimente bleiben im isolierten Profil.
 
+### Offener Fehler: Aktualisieren bleibt nach einer Geste gesperrt
+
+Gemeldet am 22.12.2026 aus dem isolierten Wechseltest 2.10.0 → 2.10.1, in Chrome und WebKit unter Windows reproduzierbar. Noch nicht behoben.
+
+- **Verhalten.** Wird ein Update während einer laufenden Geste bereitgestellt, kann **Aktualisieren** nach dem Loslassen deaktiviert bleiben. Erst **GitHub prüfen** gibt den Button wieder frei.
+- **Ursache.** `canRestart()` in `pwa.js` sperrt bei gesetztem `drag`. `updateButton()` läuft aber nur bei `garden-storage`, in `displayWorker()` und beim Klick auf **Aktualisieren**, nicht am Gestenende.
+- **Zu tun.** Buttonzustand nach jedem Gestenende neu berechnen, auch nach Abbruch. Den Versionswechsel samt diesem Fall als automatisierten Regressionstest aufnehmen, GitHub-Abfragen dabei von Anfang an simulieren.
+
+Die übrigen Prüffälle bestanden laut Testbericht in beiden Browsern: Netzabbruch beim WAV-Download, fehlerhafte Prüfsumme, Offline-Neustart mit alter Version, erneuter Download, Sperre während der Speicherung, Aktualisierung mit Offline-Neustart sowie Erhalt von Spielstand und offener Sicherung. Die Abnahme auf dem iPad steht aus.
+
 ## Offline und Updates
 
 Die Pages-Builds enthalten ein Manifest, App-Symbole und je einen Service Worker
