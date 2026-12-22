@@ -1,6 +1,6 @@
 # Garten · Spielkonzept und aktueller Stand
 
-21.12.2026 · Version **2.5.1** · App-Commit [d278acb](https://github.com/MarQQin/Garten/commit/d278acb22538042529c876877096620b617b82e9) · Schema **15**
+Lokale Entwicklung · Version **2.9.0** · Schema **15**
 
 Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzigen iPad entsteht mit der Zeit ein eigener kleiner Garten. Der schönste Test für das Spiel ist, ob man eine frisch gegossene Pflanze gleich noch einmal giessen möchte.
 
@@ -14,13 +14,14 @@ Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzi
 
 ## Was heute spielbar ist
 
-Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund liegen eine Samentüte, eine kleine Schaufel, eine Schere und die Giesskanne. Warme Linien, leichte Unregelmässigkeiten und eine feine Papierstruktur prägen die Ansicht. Ausgangspunkt ist das iPad im Querformat. Die Werkzeuge bleiben beim Zoomen erreichbar. Die frühen Versuche mit Töpfen, Umtopfen und Giessen durch Ziehen sind abgeschlossen und ersetzt.
+Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund liegen eine Samentüte, eine kleine Schaufel, eine Schere und die Giesskanne. Warme Linien, leichte Unregelmässigkeiten und eine feine Papierstruktur prägen die Ansicht. Ausgangspunkt ist das iPad im Querformat. Die Werkzeuge bleiben beim Zoomen erreichbar.
 
-| Handlung | Bedienung in 2.5.1 |
+| Handlung | Bedienung in 2.9.0 |
 | --- | --- |
 | Säen | Tüte antippen. Im zweireihigen Menü eine Sorte anfassen, ins Beet ziehen, bei gültiger Vorschau loslassen. Alternativ Sorte und Ziel nacheinander antippen. Die Auswahl gilt für eine erfolgreiche Platzierung. |
+| Füttern | Einen gestreiften Sonnenblumenkern aus dem Schälchen neben der Samentüte ins Beet ziehen oder Schälchen und Ziel nacheinander antippen. Mit freier Hand lässt sich der lose Kern verschieben. Ausserhalb des Beets oder bei Abbruch bleibt er am alten Platz. |
 | Platz finden | Kein Raster. Die Vorschau zeigt einen Keimling oder bei gesperrter Stelle ein Kreuz. Pflanzen beanspruchen je nach Art verschieden viel Platz. Bestehende Pflanzen lassen sich ausgraben, Verschieben ist offen. |
-| Giessen | Kanne antippen. Goldener Halo und blauer Tropfen zeigen den aktiven Modus. Jeder Tipp ins Beet bewässert eine Stelle. Ziehen und Pinch hinterlassen keine Spur. Erneutes Antippen oder Werkzeugwechsel beendet den Modus. |
+| Giessen | Kanne antippen. Ein kurzer Tipp ins Beet gibt einen Guss. Gedrückt halten für fortlaufendes Giessen und zum Verteilen über das Beet ziehen. Loslassen oder ein zweiter Finger stoppt den Wasserfluss. Bereits verteiltes Wasser bleibt erhalten. Erneutes Antippen der Kanne oder Werkzeugwechsel beendet den Modus. |
 | Keimen | Samen können vorab bedeckt werden. Ein ausreichender erster Guss übernimmt das Bedecken und startet die Keimung. Basilikum und Walderdbeere beginnen als Jungpflanzen. |
 | Schneiden | Schere direkt ziehen. Die Werkzeugspitze liegt bei Touch 48 SVG-Einheiten oberhalb des Fingers. Nur das aktuelle Ziel leuchtet. Loslassen schneidet. Die Schaufel entfernt eine ganze Pflanze an ihrer Basis. |
 | Rückgängig | Eine lokale Rücknahme für den letzten Schnitt oder das Ausgraben, solange der Pfeil sichtbar ist. Kein dauerhafter Verlauf. Aussaat und Ernte können die Rücknahme verwerfen. |
@@ -48,15 +49,25 @@ Die sechs zuletzt hinzugefügten Arten werden triebweise geschnitten. Es gibt ke
 
 ## Wasser, Zeit und Licht
 
+Beim Dauergiessen läuft der Abschnitt 4,8–9,0 s aus [Watering Plants von Ultra-Edward](https://freesound.org/people/Ultra-Edward/sounds/839096/) (CC0, HQ-MP3) als lokale Schleife in `giessen.wav`. Die Aufnahme endet beim Loslassen ohne Blende.
+
+Die Schere spielt bei einem gültigen Schnitt die ersten 600 ms von [Pruning shears von Sadiquecat](https://freesound.org/people/Sadiquecat/sounds/789033/) ab. Die Schaufel behält ihr bisheriges Geräusch.
+
 - Ein gezielter Guss pro Pflanze und Spieltag ist das Pflegeziel. Ein Guss kann benachbarte Wurzeln erreichen. Der sichtbare Fleck, die Bodenfeuchte und die Wasserreserve der Pflanze sind getrennt. Die Erde kann schon hell sein, während die Pflanze noch aufrecht steht.
 - Bei voller Reserve bleiben nach dem Austrocknen etwa 24 Spielstunden bis zum Welken. Dann sinkt die Blattspannung über sechs Stunden. Nach dem Giessen richten sich die Blätter in ungefähr einer Spielminute auf. Trockenheit bremst das Wachstum, die Pflanze stirbt nicht. Wetter und automatischer Regen sind offen.
 - Pflanzenzeit läuft vorwärts. Pro Zeitberechnung werden höchstens zwölf Stunden Wachstum nachgeholt. Eine zurückgestellte Geräteuhr erzeugt keine doppelte Alterung. Die erste ungesehene Blüte wird nach artspezifischen Regeln geschützt.
 - Der Pflanzenkalender für die Winde folgt bei 1× auch längeren Zeitabständen. Im Debug-Modus gibt es 1×, 10×, 100×, 1000× und 10000×. Beim Verlassen des Vordergrunds wird auf 1× zurückgeschaltet.
 - Der Himmel blickt nach Süden, Osten links und Westen rechts. Voreinstellung ist Cham ZG, Schweiz (47.2026° N, 8.44803° E). Ort und Sternbildlinien lassen sich ändern. Sonne, Mond, Planeten, Sterne, Dämmerung und sichtbare Nachtbeleuchtung folgen der Himmelszeit. Die Uhr verschiebt nur die Ansicht um bis zu ±24 Stunden. **Jetzt** setzt sie zurück. Licht und Himmelsregler beeinflussen weder Pflanzen noch Bewässerung.
 
-## Nächster Schritt
+## Rötelmaus
 
-[Tiere.md](Tiere.md) beschreibt die geplante Rötelmaus als ersten Besucher. Die Einstiegsszene funktioniert auch ohne angepflanzte Walderdbeere oder Giessen. Der Spieler kann in Ruhe beobachten oder ungestört weitergärtnern. Die Gesten bleiben vorrangig. Tiere, Unterschlupf, Fundstücke und Tiergeräusche sind noch nicht implementiert.
+Es liegt höchstens ein Futterkern im Beet. Er bleibt bei einem erfolglosen Besuch liegen und verschwindet beim Neuladen. Er keimt nicht und verbraucht kein Saatgut. Wenn die Maus gerade unterwegs ist, kann sie den Kern beim nächsten Besuch entdecken. Bei sichtbarem Eingang oder Kern beginnt nach 6–12 Sekunden ein neuer Besuch. Mit 75 % Wahrscheinlichkeit versucht die Maus, einen freien Weg zum Kern zu finden. Sie trägt ihn zurück und knabbert bevorzugt unter einem Blatt am Weg. Wird der Kern vorher verschoben, sucht sie beim nächsten Besuch erneut. Zum Beobachten genügen Mausrad und Zwei-Finger-Zoom.
+
+Am Durchlass raschelt [trockenes Gras von TheSupremeMuffinPooter](https://freesound.org/people/TheSupremeMuffinPooter/sounds/525268/) (5,07–5,86 s). Beim Laufen wechseln drei weitere Ausschnitte aus dieser Aufnahme mit drei Ausschnitten aus [Rustling grass von Wigglesworth](https://freesound.org/people/Wigglesworth/sounds/767220/) und [LeavesRustling01 von falcospizaetus](https://freesound.org/people/falcospizaetus/sounds/489925/). Die letzten drei Varianten sind jeweils von der Auswahl ausgeschlossen. In Deckung raschelt häufiger Gras, bei der Flucht klingt die Bewegung schneller und lauter. Die vier Knabberfolgen stammen aus [Mouse eating cracker von Jon285](https://freesound.org/people/Jon285/sounds/75166/) (4,55–8,30 s). Alle Aufnahmen einschliesslich der Schere stammen von Freesound (CC0, HQ-MP3) und liegen als WAV im Offline-Paket. Die Maus bleibt beim Spulen und in Standbildern stumm.
+
+Die Rötelmaus erscheint selbständig am linken Beetrand. Sie schaut kurz hervor, sucht einen Samen oder erkundet das Beet. Die Wegwahl berücksichtigt Pflanzenbasen und die Lage unterer Blätter. Auch leere Beete sind besuchbar. Nahe Güsse lassen die Maus innehalten oder flüchten. Die Besuche und der dekorative Samen sind flüchtig.
+
+Die [lokale Vorschau](http://localhost:5173/?maus=1) bietet freie Besuche und Erkundungsgänge. **Nächster** wählt einen neuen Weg. Die beiden festen Szenen lassen sich für Vergleiche wiederholen. Der **Rundlauf** zeigt alle acht Laufrichtungen in 45°-Schritten. Unter **Standbilder und Zeichnung** wählen die Pfeile einzelne Ansichten. [Tiere.md](Tiere.md) enthält den ursprünglichen Entwurf.
 
 [AGENTS.md](AGENTS.md) beschreibt die Arbeitsweise im nächsten Chat. [DEPLOYMENT.md](DEPLOYMENT.md) enthält die technische Übersicht, Startbefehle, Testwege, Datensicherung und Freigabe.
 

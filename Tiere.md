@@ -115,6 +115,8 @@ Die Wirkung hängt vom Ort der Handlung in der Gartenwelt ab. Ein Finger über d
 
 ### Nahansicht und Fundstücke
 
+**Entscheidung zu Etappe 5:** 5b entfällt. Mausrad und Zwei-Finger-Zoom reichen zum Beobachten. 5c ist mit einem eigenen Schälchen für lose Sonnenblumenkerne umgesetzt. Die folgenden Überlegungen zur Zentrierung sind Teil des ursprünglichen Entwurfs.
+
 Im ersten Versuch reicht der bestehende Zwei-Finger-Zoom. Wenn die Maus dabei häufig aus dem Ausschnitt läuft, anschliessend einen kurzen Tipp auf den sichtbaren Körper als sanftes Zentrieren erproben. Nur bei freier Hand, nach dem Loslassen und unterhalb der vorhandenen Bewegungsschwelle. Zweiter Finger, belegte Ernteziele oder verdeckte Körperteile schliessen den Treffer aus. Die Kamera bleibt nach dem Zentrieren stehen. Ein weiterer Tipp auf freie Fläche kann zur vorherigen Ansicht zurückführen.
 
 Einen verschiebbaren Kern erst hinzufügen, wenn das Beobachten allein trägt. Zum Aufnehmen einen etwas grösseren unsichtbaren Touchbereich vorsehen. Ablage ausserhalb des Bodens bringt den Kern zurück. Bei Aufnahme wechselt derselbe Kern von der Bodengruppe an die Schnauze und dann zwischen die Pfoten. Er darf nie doppelt sichtbar sein. Bei Flucht kann die Maus ihn mitnehmen.

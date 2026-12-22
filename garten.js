@@ -53,51 +53,84 @@ function save(){
    writeInstance(db,garden,failed)
  }catch{failed()}
 }
-let audio,gain,sound=true,noise,nextDrop=0
+let audio,gain,sound=true,noise,pourSource
+const soundBuffers={}
+const soundFiles=Array.from(document.querySelectorAll('link[data-audio]'),link=>({
+ name:link.dataset.audio,
+ bytes:fetch(link.href).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
+}))
+// Auch ein Tipp ins leere Beet gibt den Ton für spätere freie Besuche frei.
+for(const event of ['pointerdown','pointerup','click'])document.addEventListener(event,e=>{
+ if(e.isTrusted&&audio?.state!=='running')enableAudio()
+},{capture:true})
 function enableAudio(){
  if(!sound||!window.AudioContext)return
  if(!audio){
    audio=new AudioContext()
    gain=audio.createGain()
    gain.connect(audio.destination)
+   for(const {name,bytes} of soundFiles)bytes.then(async data=>{
+     if(data)soundBuffers[name]=await audio.decodeAudioData(data)
+   }).catch(()=>{}) // Eine fehlende Aufnahme blockiert weder Garten noch andere Töne.
    noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*.09),audio.sampleRate)
    const samples=noise.getChannelData(0)
    for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1
  }
  gain.gain.value=1
- audio.resume()
+ if(audio.state!=='running')audio.resume().catch(()=>{})
 }
-// Short, damped impacts with a little air trapped in the water.
-function impact(cut=false){
+function playPour(){
+ if(!sound||!soundBuffers.pour||pourSource)return
+ pourSource=audio.createBufferSource()
+ pourSource.buffer=soundBuffers.pour
+ pourSource.loop=true
+ pourSource.connect(gain)
+ pourSource.start()
+}
+function stopPour(){
+ if(!pourSource)return
+ pourSource.stop()
+ pourSource.disconnect()
+ pourSource=null
+}
+function gardenEffect(name,level,offset=0,length,rate=1){
+ const buffer=soundBuffers[name]
+ if(!sound||!buffer||audio.state!=='running'||document.hidden)return
+ const src=audio.createBufferSource(),volume=audio.createGain()
+ src.buffer=buffer
+ src.playbackRate.value=rate
+ const t=audio.currentTime,duration=length??buffer.duration-offset
+ volume.gain.value=level
+ if(length){
+   volume.gain.setValueAtTime(0,t)
+   volume.gain.linearRampToValueAtTime(level,t+.01)
+   volume.gain.setValueAtTime(level,t+duration/rate-.03)
+   volume.gain.linearRampToValueAtTime(0,t+duration/rate)
+ }
+ src.connect(volume).connect(gain)
+ src.start(t,offset,duration)
+ return src
+}
+function cutSound(){
+ gardenEffect('cut',.45)
+}
+function digSound(){
  if(!audio||!sound)return
  const t=audio.currentTime
- if(!cut&&t<nextDrop)return
- nextDrop=t+.028+Math.random()*.079
- const f=410+Math.random()*610
- function pulse(source,volume,duration){
-   const env=audio.createGain()
-   env.gain.setValueAtTime(0,t)
-   env.gain.linearRampToValueAtTime(volume,t+.003)
-   env.gain.exponentialRampToValueAtTime(.00001,t+duration)
-   source.connect(env).connect(gain)
- }
- const src=audio.createBufferSource(),filter=audio.createBiquadFilter()
+ const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),env=audio.createGain()
  src.buffer=noise
  filter.type='bandpass'
- filter.frequency.value=cut?4200:f*1.9
- filter.Q.value=cut?.8:1.6
- src.connect(filter)
- pulse(filter,cut?.32:.09+Math.random()*.12,cut?.046:.084)
+ filter.frequency.value=4200
+ filter.Q.value=.8
+ env.gain.setValueAtTime(0,t)
+ env.gain.linearRampToValueAtTime(.32,t+.003)
+ env.gain.exponentialRampToValueAtTime(.00001,t+.046)
+ src.connect(filter).connect(env).connect(gain)
  src.start(t)
- if(cut||Math.random()<.42)return
- const bubble=audio.createOscillator()
- bubble.frequency.setValueAtTime(f,t)
- bubble.frequency.exponentialRampToValueAtTime(f*1.65,t+.035)
- pulse(bubble,.012+Math.random()*.019,.045)
- bubble.start(t);bubble.stop(t+.05)
 }
 function setSound(enabled){
  sound=enabled
+ if(!sound){stopPour();vole?.silence()}
  if(gain)gain.gain.value=Number(sound)
  $('soundButton').setAttribute('aria-pressed',sound)
  $('waves').setAttribute('d',sound?'M16 8Q20 12 16 16M19 5Q26 12 19 19':'M17 9L23 15M23 9L17 15')
@@ -122,6 +155,7 @@ function selectMode(next){
  $('can').classList.toggle('active',mode==='can')
  for(const id of ['canHalo','canDrop'])$(id).setAttribute('display',mode==='can'?'inline':'none')
  $('seeds').classList.toggle('active',chosen)
+ $('feed').classList.toggle('active',mode==='feed')
  $('seedMenu').setAttribute('display',mode==='menu'?'inline':'none')
  $('seedCover').setAttribute('display',chosen?'none':'inline')
  if(chosen)$('selectedPacket').setAttribute('href','#packet-'+mode)
@@ -164,6 +198,13 @@ function landscape(){
  $('berryIcon').innerHTML=`<g transform="translate(0 26) scale(1.2)">${berryHead(100)}</g>`
 }
 landscape()
+let vole
+try {
+ vole=createVole()
+ $('feed').removeAttribute('display')
+} catch (error) {
+ console.warn('Rötelmaus konnte nicht gezeichnet werden',error)
+}
 function paintWater(){
  $('wet').innerHTML=garden.wet.map(({x,y,amount})=>
    `<path transform="translate(${x} ${y}) rotate(${Math.sin(x)*17}) scale(${.45+amount*.7})" opacity="${Math.sqrt(amount)}" d="M-47-4Q-44-16-25-14Q-9-29 9-19Q23-23 30-12Q57-9 44 6Q49 14 31 13Q22 26 4 20Q-13 27-27 15Q-50 14-47-4Z"/>`
@@ -172,6 +213,7 @@ function paintWater(){
 
 function drawGarden(){
  if(displayed!==garden){
+   if(displayed)vole?.reset()
    displayed=garden
    previous=null
    $('soundOption').checked=garden.settings.sound
@@ -202,20 +244,22 @@ function drawGarden(){
    const hit=wild?meadowView(root,e,garden.beds[slot]):
      i===3?vineView(root,e,garden.beds[slot],garden.calendar):
      [basilView,cressView,berryView][i](root,specimen(garden,e))
-   views.set(slot,{group,root,hit})
+   views.set(slot,{group,root,hit,y})
  }
+ // replaceChildren löst auch die Maus aus dem Beet. Die Pose bleibt erhalten.
+ vole?.redraw()
 }
 function cutPart(entry,b){
  if(entry.plant.stems){
    const stem=entry.plant.stems[b.i]
    stem.cutAt=entry.age
    stem.seenAt=null
-   impact(true)
+   cutSound()
    return
  }
  if(entry.plant.species==='winde'){
    trimVine(entry,b)
-   impact(true)
+   cutSound()
    return
  }
  const p=entry.plant,g=specimen(garden,entry)
@@ -233,7 +277,7 @@ function cutPart(entry,b){
    if(!b.seasonal)p.shoots.push(newShoot(g,b))
    entry.lastShoot=g.lastShoot
  }
- impact(true)
+ cutSound()
 }
 
 undo.onclick=()=>{
@@ -313,10 +357,8 @@ function moisten(p){
 }
 function waterAt(p){
  if(ground(p.x,p.y)>1)return false
- enableAudio()
  advanceGardenTime()
  moisten(p)
- impact()
  for(let i=0;i<9;i++){
    const dx=(Math.random()-.5)*52,dy=(Math.random()-.5)*16
    const start=110/camera.z
@@ -329,7 +371,26 @@ function waterAt(p){
      {transform:move(p.x+dx*1.25,p.y+dy-8),opacity:0}
    ],{duration:350,easing:'ease-in'}).onfinish=()=>drop.remove()
  }
+ vole?.notice(p,'water')
  return true
+}
+// Ein kurzer Tipp und ein ganzer Giesszug sind jeweils eine Handlung.
+// Vor dem ersten Touch-Guss kurz auf einen möglichen zweiten Finger warten.
+function startPour(e){
+ const gesture=drag,id=e.pointerId
+ function pour(){
+   if(drag!==gesture||mode!=='can'||document.hidden||!pointers.has(id))return
+   gesture.started=true
+   if(waterAt(toGarden(pointers.get(id)))){
+     gesture.watered=true
+     playPour()
+     paintWater()
+   }else stopPour()
+   gesture.pourTimer=setTimeout(pour,170)
+ }
+ gesture.pouring=true
+ if(e.pointerType==='touch')gesture.pourTimer=setTimeout(pour,130)
+ else pour()
 }
 const ghost=$('ghost')
 function clearToolPreview(){
@@ -341,7 +402,13 @@ function aim(point){
  const x=point.x,y=point.y-drag.offset
  const p=drag.tip=toGarden({x,y})
  if(object)clearToolPreview()
- if(kind==='plant'){
+ if(kind==='feed'){
+   const icon=$('carriedFood')
+   icon.setAttribute('transform',`translate(${x} ${y}) rotate(55) scale(2)`)
+   icon.setAttribute('opacity',ground(p.x,p.y)<=1?1:.4)
+   icon.setAttribute('display','inline')
+   $('foodLayer').setAttribute('visibility','hidden')
+ }else if(kind==='plant'){
    const ok=roomFor(garden,p,speciesNames[drag.seed])
    $('carriedSeed').setAttribute('transform',`translate(${x+52} ${y-56}) rotate(-27) scale(.62)`)
    // Eine einzige Vorschau in Bildschirmkoordinaten, unabhängig vom Beet-Zoom.
@@ -361,14 +428,21 @@ function aim(point){
  }
 }
 function putDown(){
+ const watered=drag?.watered
+ clearTimeout(drag?.pourTimer)
+ stopPour()
  if(drag?.object){
    drag.object.classList.remove('held')
    drag.object.setAttribute('transform',drag.home)
    for(const {root} of views.values())root.classList.remove('pruning')
  }
  $('carriedSeed').setAttribute('display','none')
+ $('carriedFood').setAttribute('display','none')
+ $('foodLayer').removeAttribute('visibility')
  clearToolPreview()
  drag=null
+ // Auch bei Abbruch oder Übergang zum Pinch bereits verteiltes Wasser sichern.
+ if(watered){drawGarden();save()}
 }
 function cancelGesture(){
  pointers.clear()
@@ -401,8 +475,15 @@ tools.onpointerdown=e=>{
    aim(start)
    return
  }
- if(!object)return
- enableAudio()
+ if(!object){
+   if(mode===null&&vole?.nearFood(drag.anchor,Math.max(10,24/tools.getScreenCTM().a/camera.z))){
+     drag.kind='feed'
+     drag.relocate=true
+   }
+   if(mode==='can'&&ground(drag.anchor.x,drag.anchor.y)<=1)startPour(e)
+   return
+ }
+ if(object.id==='feed')return
  if(object.id==='can'||object.id==='seeds')return
  selectMode(null)
  advanceGardenTime()
@@ -416,6 +497,7 @@ tools.onpointermove=e=>{
  if(!pointers.has(e.pointerId)||!drag)return
  const point=position(e)
  pointers.set(e.pointerId,point)
+ if(drag.pouring&&drag.started)return
  if(drag.pinch){
    const [a,b]=pointers.values()
    if(b)moveCamera(drag.anchor,middle(a,b),drag.ratio*distance(a,b))
@@ -423,7 +505,8 @@ tools.onpointermove=e=>{
  }
  if(!drag.moved&&distance(point,drag.start)<drag.slop)return
  drag.moved=true
- if(drag.object||drag.kind==='plant')aim(point)
+ if(drag.pouring)return
+ if(drag.object||drag.kind==='plant'||drag.kind==='feed')aim(point)
  else if(drag.kind==='field'&&(camera.z>1||drag.anchor.y<145||camera.y>0))moveCamera(drag.anchor,point,camera.z)
 }
 function sowAt(p,seed){
@@ -434,9 +517,23 @@ function sowAt(p,seed){
  return true
 }
 function finishGesture(point){
- const {kind,moved,cut,root,tip}=drag
+ const {moved,cut,root,tip}=drag
+ const kind=drag.relocate&&!moved?'field':drag.kind
  const p=toGarden(point)
  if(kind==='dismiss')return false
+ if(kind==='feed'||kind==='field'&&mode==='feed'){
+   if(kind==='feed'&&!moved){
+     selectMode(mode==='feed'?null:'feed')
+     return false
+   }
+   if(kind==='field'&&moved)return false
+   const target=tip??p
+   if(ground(target.x,target.y)<=1){
+     vole.dropFood(target)
+     selectMode(null)
+   }
+   return false
+ }
  if(kind==='can'||kind==='seeds'){
    if(!moved)selectMode(kind==='seeds'?'menu':mode==='can'?null:'can')
    return false
@@ -447,7 +544,7 @@ function finishGesture(point){
    return false
  }
  if(kind==='field'){
-   if(mode==='can')return !moved&&waterAt(p)
+   if(mode==='can')return !drag.started&&!moved&&waterAt(p)
    if(Number.isInteger(mode))return !moved&&sowAt(p,mode)
    if(moved && (camera.z>1||drag.anchor.y<145||camera.y>0))return false
    const seed=nearRoot(p)
@@ -469,11 +566,13 @@ function finishGesture(point){
    if(!cut)return false
    previous=structuredClone(cut.e)
    cutPart(cut.e,cut.part)
+   vole?.notice(tip,'cut')
  }else if(kind==='shovel'){
    if(!root)return false
    previous=structuredClone(root)
    garden.plants.splice(garden.plants.indexOf(root),1)
-   impact(true)
+   vole?.notice(root,'dig')
+   digSound()
  }
  return true
 }
@@ -485,7 +584,7 @@ tools.onpointerup=e=>{
  }
  const point=position(e)
  if(distance(point,drag.start)>=drag.slop)drag.moved=true
- if((drag.object||drag.kind==='plant')&&drag.moved)aim(point)
+ if((drag.object||drag.kind==='plant'||drag.kind==='feed')&&drag.moved)aim(point)
  const changed=finishGesture(point)
  putDown()
  if(changed){drawGarden();save()}
@@ -555,5 +654,5 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){cancelGesture();setGrowthSpeed(1)}
  else refreshGrowth()
 })
-window.addEventListener('pagehide',()=>setGrowthSpeed(1))
+window.addEventListener('pagehide',()=>{cancelGesture();setGrowthSpeed(1)})
 window.addEventListener('pageshow',()=>refreshGrowth())

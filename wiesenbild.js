@@ -80,7 +80,7 @@ function fernBlade(size){
     if(unfold<=0)continue
     const l=(.24+.8*Math.sin(Math.PI*(t+.09)*.87))*unfold
     for(const side of [-1,1]){
-      blade+=`<g transform="translate(-2 ${-16-8*i}) scale(${side*l} ${l}) rotate(${-12-32*t})">
+      blade+=`<g data-foliage="" transform="translate(-2 ${-16-8*i}) scale(${side*l} ${l}) rotate(${-12-32*t})">
         <path d="M0 0Q3-8 10-6L9-8L18-6L18-8L25-5L26-7L36-3Q26 5 20 3L21 5L12 4L14 6Q6 7 0 0" fill="${i%3===0?'#4f8a47':'#74ab4d'}" stroke="#264c2c" stroke-width="1.45"/>
         <path d="M0 0L31-3M9-1L15-5M15-1L21 2" fill="none" stroke="#bad878" stroke-width="1.3"/></g>`
     }
@@ -126,7 +126,7 @@ function meadowShoot(species,i,size,phase,x,h,stress){
     for(const side of [-1,1]){
       if(!thyme&&j>0&&(j+i)%2===(side===1?1:0))continue
       const angle=(sun?8:sensitive?-8:-27)+stress*46-14*Math.sin(i+side+j*2)
-      art+=`<g transform="translate(${a} ${b}) scale(${side*scale} ${scale}) rotate(${angle})">${leaf}</g>`
+      art+=`<g ${thyme?'data-foliage=""':''} transform="translate(${a} ${b}) scale(${side*scale} ${scale}) rotate(${angle})">${leaf}</g>`
     }
   }
   return art+tuft(x,-h,x*.18,i?.86:1,meadowHead(species,phase))

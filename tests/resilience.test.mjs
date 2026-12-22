@@ -414,7 +414,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         assert.equal(g.plants[0].plant.species,'kapuzinerkresse')
         assert.ok(!await js("$('seeds').classList.contains('active')"))
       })
-    await scenario('Giesskanne mit Halo, nur ein Fleck je Tipp, kein Wasser beim Ziehen oder Abbruch',
+    await scenario('Giesskanne mit Halo, kurzer Tipp, Abbruch und Pinch',
       async ({js,idle,restart,saved})=>{
         await pull(1040,740,379,486)
         await tap(260,744)

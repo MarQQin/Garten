@@ -23,8 +23,8 @@ function serve(req, res) {
       const dirty = !!git('status','--porcelain','--',...files,'app-files.json')
       const {info,page} = render(read('index.html'),'dev',git('rev-parse','HEAD'),dirty)
       content = file === 'index.html' ? page : JSON.stringify(info)
-    } else content = read(file)
-    res.setHeader('Content-Type', types[file.split('.').pop()] + '; charset=utf-8')
+    } else content = readFileSync(join(root,file))
+    res.setHeader('Content-Type', file.endsWith('.wav')?'audio/wav':types[file.split('.').pop()] + '; charset=utf-8')
     res.end(content)
   } catch (err) {
     console.error(err.message)

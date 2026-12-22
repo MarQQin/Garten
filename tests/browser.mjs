@@ -30,8 +30,9 @@ export async function launch(t) {
   await restartBrowser()
   return {
     restartBrowser,
-    visit:origin=>session.visit(origin),
+    visit:(origin,preview)=>session.visit(origin,preview),
     touch:(type,x,y)=>session.touch(type,x,y),
+    mouse:(type,x,y)=>session.mouse(type,x,y),
     evaluate:expression=>session.evaluate(expression)
   }
 }
@@ -93,9 +94,9 @@ async function start(profile,setStop) {
     if (answer.exceptionDetails) throw Error(answer.exceptionDetails.exception?.description || answer.exceptionDetails.text)
     return answer.result.value
   }
-  async function visit(origin) {
+  async function visit(origin,preview=false) {
     if (!/^http:\/\/127\.0\.0\.1:\d+(\/Garten(\/test)?)?$/.test(origin)) throw Error('Nur lokale Testserver erlaubt')
-    const url=origin+'/?instanz=dev&test='+serial
+    const url=origin+'/?instanz=dev&test='+serial+(preview?'&maus=1':'')
     await call('Page.navigate',{url})
     await until(()=>evaluate(`location.href===${JSON.stringify(url)} && document.readyState==='complete' &&
       typeof syncStarted!=='undefined' && syncStarted && !syncBusy && ready && !localState.pending &&
@@ -110,14 +111,22 @@ async function start(profile,setStop) {
     })`)
     await call('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:points})
   }
-  return {evaluate,visit,touch}
+  async function mouse(type,x,y){
+    const point=await evaluate(`(()=>{
+      const p=new DOMPoint(${x},${y}).matrixTransform($('scene').getScreenCTM())
+      return {x:p.x,y:p.y}
+    })()`)
+    await call('Input.dispatchMouseEvent',{type:'mouse'+type,...point,button:'left',
+      buttons:type==='Released'?0:1,clickCount:type==='Moved'?0:1})
+  }
+  return {evaluate,visit,touch,mouse}
 }
 
 // Nur die in den Speicher geladene Testkopie erhält eine andere Adresse.
 // Die App selbst hat keinen Schalter zum Umleiten von API-Aufrufen.
 export async function serve(t, remote) {
   const base={dev:'',test:'/Garten/test',prod:'/Garten'}[remote.channel]
-  const read=path=>readFileSync(join(root,path),'utf8')
+  const read=path=>readFileSync(join(root,path),path.endsWith('.wav')?null:'utf8')
   const files=new Map(appFiles(read).map(name=>[name,read(name)]))
   files.set('index.html',render(files.get('index.html'),remote.channel,'0'.repeat(40)).page)
   const server=createServer(async(req,res)=>{
@@ -132,7 +141,7 @@ export async function serve(t, remote) {
     if (!path.startsWith(base+'/')) return res.writeHead(404).end()
     const name=path.slice(base.length+1)||'index.html'
     if (!files.has(name)) return res.writeHead(404).end()
-    res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html')
+    res.setHeader('Content-Type',name.endsWith('.wav')?'audio/wav':name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html')
     res.end(files.get(name))
   })
   server.listen(0,'127.0.0.1')

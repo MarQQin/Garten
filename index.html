@@ -3,7 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Mein Beet</title>
-<meta name="app-version" content="2.5.1">
+<meta name="app-version" content="2.9.0">
+<link data-audio="pour" rel="preload" as="fetch" crossorigin href="giessen.wav">
+<link data-audio="cut" rel="preload" as="fetch" crossorigin href="schere.wav">
+<link data-audio="shelter" rel="preload" as="fetch" crossorigin href="unterschlupf.wav">
+<link data-audio="run" rel="preload" as="fetch" crossorigin href="laufen.wav">
+<link data-audio="rustle" rel="preload" as="fetch" crossorigin href="rascheln.wav">
+<link data-audio="eat" rel="preload" as="fetch" crossorigin href="knabbern.wav">
 <meta name="theme-color" content="#345f50">
 <link rel="stylesheet" href="einstellungen.css">
 <style>
@@ -15,7 +21,7 @@ canvas,#ghost{pointer-events:none}
 #ghost.blocked{stroke:#ffab80}
 #ghost.blocked .sprout,#ghost:not(.blocked) .cross{display:none}
 #can,#seeds,#seedChoices{cursor:pointer}
-#seeds.active{filter:drop-shadow(0 0 6px #ffffde) drop-shadow(0 0 10px #ffef65) drop-shadow(0 0 22px #fff493)}
+#seeds.active,#feed.active{filter:drop-shadow(0 0 6px #ffffde) drop-shadow(0 0 10px #ffef65) drop-shadow(0 0 22px #fff493)}
 #seedMenu{filter:drop-shadow(4px 8px 6px #43241066)}
 #seedMenu text{font:italic 20px Georgia,serif;fill:#56371e;text-anchor:middle}
 #seedChoices use,#carriedSeed{filter:drop-shadow(3px 5px 3px #482c1944)}
@@ -28,6 +34,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 .object{cursor:grab;filter:drop-shadow(5px 8px 3px #482c1955)}
 .object.held{cursor:grabbing;filter:drop-shadow(10px 16px 6px #38261b55)}
 #plots .target{filter:brightness(1.2) drop-shadow(0 0 5px #ffedaa)}
+#vole:not(.close) .detail{display:none}
 #undo{left:244px;font-size:30px}
 .plant .selected,.seedling .selected{filter:drop-shadow(0 0 5px #ffed88);translate:0 -5px}
 .fruitTarget{display:none}
@@ -68,6 +75,11 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <radialGradient id="moonAura"><stop stop-color="#d0edff" stop-opacity=".42"/><stop offset="1" stop-color="#d0edff" stop-opacity="0"/></radialGradient>
 <linearGradient id="tin"><stop stop-color="#40726a"/><stop offset=".2" stop-color="#99c6a6"/><stop offset=".55" stop-color="#609987"/><stop offset=".94" stop-color="#31675f"/><stop offset="1" stop-color="#578f78"/></linearGradient>
 <filter id="soft"><feGaussianBlur stdDeviation="8"/></filter>
+<g id="sunKernel" stroke-width=".85" stroke="#30241c">
+ <path fill="#483d36" d="M0-8C2-6 5 0 4 4C3 9-3 9-4 4Q-5 0 0-8Z"/>
+ <path fill="none" stroke="#fbe3af" stroke-width="1.1" d="M-.4-6Q-3 2-1 6M1-5Q3 2 1.6 6"/>
+ <path fill="#fff0c2" stroke="none" d="M0-8L1-5H-1Z"/>
+</g>
 <g id="grainSeed" stroke="#663c22" stroke-width="2.6">
  <path fill="#d8a35b" d="M-15 0Q-18-12-5-14Q6-20 13-8Q22-1 11 11Q3 17-7 12Q-17 10-15 0Z"/>
  <path fill="none" stroke="#995727" d="M-6-12Q-10-3-4 11M4-14Q0-3 6 11M11-9Q8-1 13 5"/>
@@ -127,7 +139,10 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
  <g id="soil"/>
 </g>
 <g id="fringe"/>
+<g id="voleBank" pointer-events="none"/>
 <g id="plots"/>
+<g id="foodLayer" pointer-events="none"/>
+<g id="voleCover" pointer-events="none"/>
 </g>
 <g id="shade" opacity="0" pointer-events="none">
  <g transform="translate(0 23) scale(1 .36)"><use href="#ridge"/><use href="#hill0"/><use href="#hill1"/><use href="#hill2"/><use href="#trees"/></g>
@@ -195,6 +210,18 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
  </g>
  <use id="selectedPacket"/>
 </g>
+<g id="feed" class="object" transform="translate(408 747)" display="none">
+ <title>Sonnenblumenkern für die Rötelmaus · ins Beet ziehen oder antippen</title>
+ <rect x="-52" y="-52" width="104" height="104" fill="transparent"/>
+ <path d="M-47-5Q-44 19-22 31Q0 38 22 31Q44 19 47-5" fill="#bc6740" stroke="#623924" stroke-width="3"/>
+ <ellipse cy="-6" rx="47" ry="21" fill="#f6cc91" stroke="#623924" stroke-width="3"/>
+ <ellipse cy="-5" rx="40" ry="15" fill="#8e4d30" stroke="#c4814e" stroke-width="2"/>
+ <use href="#sunKernel" transform="translate(-24 -6) rotate(-53) scale(1.55)"/>
+ <use href="#sunKernel" transform="translate(21 -6) rotate(49) scale(1.7)"/>
+ <use href="#sunKernel" transform="translate(-4 -11) rotate(-18) scale(2.1)"/>
+ <use href="#sunKernel" transform="translate(2 1) rotate(72) scale(1.5)"/>
+ <path d="M-37 13Q0 34 37 13" fill="none" stroke="#ffdb97" stroke-width="3"/>
+</g>
 <g class="object" id="can" transform="translate(1040 740) scale(.54)" stroke="#264e45" stroke-width="4">
 <ellipse id="canHalo" display="none" cx="-29" cy="-46" rx="337" ry="238" fill="url(#canGlow)" stroke="none" pointer-events="none"/>
 <path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke-width="27"/>
@@ -246,6 +273,7 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
  <g id="seedChoices"></g>
 </g>
 <use id="carriedSeed" pointer-events="none" display="none"/>
+<use id="carriedFood" href="#sunKernel" pointer-events="none" display="none"/>
 </g>
 </svg>
 <svg id="ghost" display="none" aria-hidden="true" viewBox="-30 -30 60 60" fill="none" stroke-width="3" stroke-linecap="round">
@@ -391,6 +419,8 @@ output{position:fixed;bottom:8px;left:12px;color:#673d27;background:#fff3da}
 <script src="beet.js"></script>
 <script src="wiesenbild.js"></script>
 <script src="pflanzen.js"></script>
+<script src="mauswege.js"></script>
+<script src="roetelmaus.js"></script>
 <script src="garten.js"></script>
 <script src="einstellungen.js"></script>
 <script src="sicherung.js"></script>

@@ -11,7 +11,7 @@ export function git(...args) {
 
 export function appFiles(read) {
   const paths = JSON.parse(read('app-files.json'))
-  if (!paths.includes('index.html') || paths.some(p => !/^[a-z0-9_-]+\.(html|js|css)$/.test(p))) {
+  if (!paths.includes('index.html') || paths.some(p => !/^[a-z0-9_-]+\.(html|js|css|wav)$/.test(p))) {
     throw Error('Ungültige Liste der App-Dateien')
   }
   return paths
@@ -33,7 +33,7 @@ function publish(dir, channel, ref) {
   if (channel === 'prod' && ref !== 'v' + info.version) throw Error('Tag und App-Version weichen ab')
   const assets = 'assets/' + commit
   mkdirSync(join(dir, assets), {recursive:true})
-  let index = page.replace(/(src|href)="([\w-]+\.(?:css|js))"/g, (_, attr, path) => {
+  let index = page.replace(/(src|href)="([\w-]+\.(?:css|js|wav))"/g, (_, attr, path) => {
     if (!files.includes(path)) throw Error('App-Datei fehlt: ' + path)
     return attr + '="' + assets + '/' + path + '"'
   })
@@ -42,15 +42,16 @@ function publish(dir, channel, ref) {
     writeFileSync(join(dir,path), content)
     hashes[path] = createHash('sha256').update(content).digest('hex')
   }
+  const readAsset=file=>execFileSync('git',['show',commit + ':' + file],{cwd:root,windowsHide:true})
   for (const file of files) {
-    if (file !== 'index.html') asset(assets + '/' + file, read(file))
+    if (file !== 'index.html') asset(assets + '/' + file, readAsset(file))
   }
   if (files.includes('pwa.js')) {
     const name = channel === 'test' ? 'Garten Test' : 'Garten'
     const icons = [180,192,512].map(size => {
       const file = 'icon-' + size + '.png'
       const src = assets + '/' + file
-      asset(src, execFileSync('git',['show',commit + ':' + file],{cwd:root,windowsHide:true}))
+      asset(src, readAsset(file))
       return {src, sizes:size + 'x' + size, type:'image/png'}
     })
     index = index.replace('<title>', [

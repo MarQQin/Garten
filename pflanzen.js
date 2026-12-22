@@ -32,7 +32,7 @@ function leaf(x,y,l,w,a,side,color){
   const veins=[21,39,57,74].map((u,i)=>`M${u} ${-8+i*i*1.7}q3 -13 15 ${-16+i*2}M${u} ${-8+i*i*1.7}q7 12 20 ${17-i}`).join('')
   const pose=`translate(${x} ${y}) scale(${side} 1)`
   const shape='M0 0C5-30 31-42 58-34S92-10 100 25Q92 21 76 24C51 30 10 23 0 0Z'
-  add('plant',`<g transform="${pose} rotate(${a})"><g transform="scale(${l/100} ${w/60})">
+  add('plant',`<g data-foliage="" transform="${pose} rotate(${a})"><g transform="scale(${l/100} ${w/60})">
     <path d="${shape}" fill="${color}" stroke="#354d23" stroke-width="3"/>
     <path d="M1 0C10-33 34-38 56-33Q83-27 98 21Q53-23 1 0" fill="#ebef85" opacity=".28"/>
     <path d="M0 0Q44-26 98 23" fill="none" stroke="#d8e887" stroke-width="2"/>
@@ -375,7 +375,7 @@ function drawNasturtium() {
   }
   for (const {id,dx,dy,radius,angle,color,progress} of leaves) {
     const scale=radius/50
-    add('seedling',`<g transform="translate(${dx} ${dy})"><use href="#shieldLeaf" fill="${color}" transform="rotate(${angle}) scale(${scale} ${scale*(.63+.37*progress)})"/></g>`)
+    add('seedling',`<g data-foliage="" transform="translate(${dx} ${dy})"><use href="#shieldLeaf" fill="${color}" transform="rotate(${angle}) scale(${scale} ${scale*(.63+.37*progress)})"/></g>`)
     kresseTargets.push({id,x:dx,y:dy,r:radius,el:view.lastElementChild})
   }
   for(const f of growingFlowers(plant,garden.kresseTime)){
@@ -396,7 +396,7 @@ function strawberryLeaf(x,y,scale,angle){
     <path d="M0 0V-54M0-12L-17-24M0-20L17-32M0-27L-14-40M0-34L11-46" stroke="#c3d97e" stroke-width="1.8" fill="none"/>
     <path d="M-4-9Q-24-32-4-49" opacity=".24" fill="#e7ed84"/>
   </g>`).join('')
-  return `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">${leaflets}</g>`
+  return `<g data-foliage="" transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">${leaflets}</g>`
 }
 
 function berryHead(hours){
