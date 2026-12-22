@@ -66,7 +66,7 @@ function trimVine(e,hit){
 function validateVine(e,clock){
   const p=e.plant
   fields(p,'species coveredAt wateredAt germination color lean side nodes base cutAt day blooms firstSeen')
-  valid([200000,600000].includes(p.germination)&&vineColors.includes(p.color)&&[1,-1].includes(p.side))
+  valid(p.germination===10*20000&&vineColors.includes(p.color)&&[1,-1].includes(p.side))
   const range=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b
   valid(range(p.lean,-7,7)&&typeof p.firstSeen==='boolean')
   valid(Array.isArray(p.nodes)&&p.nodes.length===vineNodes)

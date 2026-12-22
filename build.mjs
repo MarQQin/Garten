@@ -27,10 +27,17 @@ export function render(html, channel, commit, dirty = false) {
 
 function publish(dir, channel, ref) {
   const commit = git('rev-parse', ref + '^{commit}')
-  const read = path => git('show', commit + ':' + path)
+  const load = file => execFileSync('git', ['show', commit + ':' + file], {cwd:root, windowsHide:true})
+  const info = bundle(dir, channel, commit, load)
+  if (channel === 'prod' && ref !== 'v' + info.version) throw Error('Tag und App-Version weichen ab')
+  console.log(channel, info.version, commit)
+}
+
+// load liefert den Inhalt einer Projektdatei als Buffer. Tests bauen damit den Arbeitsstand.
+export function bundle(dir, channel, commit, load) {
+  const read = path => load(path).toString('utf8')
   const files = appFiles(read)
   const {info, page} = render(read('index.html'), channel, commit)
-  if (channel === 'prod' && ref !== 'v' + info.version) throw Error('Tag und App-Version weichen ab')
   const assets = 'assets/' + commit
   mkdirSync(join(dir, assets), {recursive:true})
   let index = page.replace(/(src|href)="([\w-]+\.(?:css|js|wav))"/g, (_, attr, path) => {
@@ -42,16 +49,15 @@ function publish(dir, channel, ref) {
     writeFileSync(join(dir,path), content)
     hashes[path] = createHash('sha256').update(content).digest('hex')
   }
-  const readAsset=file=>execFileSync('git',['show',commit + ':' + file],{cwd:root,windowsHide:true})
   for (const file of files) {
-    if (file !== 'index.html') asset(assets + '/' + file, readAsset(file))
+    if (file !== 'index.html') asset(assets + '/' + file, load(file))
   }
   if (files.includes('pwa.js')) {
     const name = channel === 'test' ? 'Garten Test' : 'Garten'
     const icons = [180,192,512].map(size => {
       const file = 'icon-' + size + '.png'
       const src = assets + '/' + file
-      asset(src, readAsset(file))
+      asset(src, load(file))
       return {src, sizes:size + 'x' + size, type:'image/png'}
     })
     index = index.replace('<title>', [
@@ -74,7 +80,7 @@ function publish(dir, channel, ref) {
     writeFileSync(join(dir,'sw.js'), config + read('sw.js'))
   }
   writeFileSync(join(dir,'version.json'), JSON.stringify(info,null,2))
-  console.log(channel, info.version, commit)
+  return info
 }
 
 export function build(dir, main) {

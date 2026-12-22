@@ -1,6 +1,6 @@
 # Garten · Spielkonzept und aktueller Stand
 
-[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.10.1** · Schema **15**
+[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.11.0** · Schema **16**
 
 Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzigen iPad entsteht mit der Zeit ein eigener kleiner Garten. Der schönste Test für das Spiel ist, ob man eine frisch gegossene Pflanze gleich noch einmal giessen möchte.
 
@@ -16,7 +16,7 @@ Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzi
 
 Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund liegen eine Samentüte, ein Futterschälchen, eine kleine Schaufel, eine Schere und die Giesskanne. Warme Linien, leichte Unregelmässigkeiten und eine feine Papierstruktur prägen die Ansicht. Ausgangspunkt ist das iPad im Querformat. Die Werkzeuge bleiben beim Zoomen erreichbar.
 
-| Handlung | Bedienung in 2.10.1 |
+| Handlung | Bedienung in 2.11.0 |
 | --- | --- |
 | Säen | Tüte antippen. Im zweireihigen Menü eine Sorte anfassen, ins Beet ziehen, bei gültiger Vorschau loslassen. Alternativ Sorte und Ziel nacheinander antippen. Die Auswahl gilt für eine erfolgreiche Platzierung. |
 | Füttern | Einen gestreiften Sonnenblumenkern aus dem Schälchen neben der Samentüte ins Beet ziehen oder Schälchen und Ziel nacheinander antippen. Mit freier Hand lässt sich der lose Kern verschieben. Ausserhalb des Beets oder bei Abbruch bleibt er am alten Platz. |
@@ -31,7 +31,7 @@ Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund li
 
 ## Pflanzen
 
-Die Tabelle gilt für neue Aussaat ab 2.10.0. Die Keimzeit beginnt beim Angiessen. Die Wachstumszeit des Haupttriebs bis zur vollen Grösse oder zur ersten offenen Blüte beginnt mit der Keimung. Bereits gesetzte Pflanzen behalten ihren gespeicherten Zeitplan. Die frühere erste Basilikumblüte gilt auch für vorhandene Triebe, deren erste Blüte noch ungesehen ist.
+Die Tabelle gilt für alle Pflanzen ab Schema 16. Die Keimzeit beginnt beim Angiessen. Die Wachstumszeit des Haupttriebs bis zur vollen Grösse oder zur ersten offenen Blüte beginnt mit der Keimung.
 
 | Art und interne Kennung | Start | Erkennungsmerkmale und Pflege |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ Die [lokale Vorschau](http://localhost:5173/?maus=1) bietet freie Besuche und Er
 
 ## Beurteilung am iPad
 
-Die Abnahme von 2.10.1 auf Martins Test-iPad steht aus. Zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
+Die Abnahme von 2.11.0 auf Martins Test-iPad steht aus. Zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
 
 | Aufgabe | Worauf achten? |
 | --- | --- |

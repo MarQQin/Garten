@@ -5,12 +5,12 @@
 | Umgebung | Version | Verwendung |
 | --- | --- | --- |
 | [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
-| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.10.1 · Schema 15 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
+| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.11.0 · Schema 16 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
 | [Garten](https://marqqin.github.io/Garten/) | [1.0.0 · 4eb4eab](https://marqqin.github.io/Garten/version.json) · Tag `v1.0.0` · Schema 3 | Alter Geschenk-Build, öffentlich erreichbar. Das Geschenk ist noch nicht übergeben und es gibt keinen produktiven Spielbetrieb. |
 
 Der [Pages-Lauf für 2.9.0](https://github.com/MarQQin/Garten/actions/runs/51116592769) hat Tests, Build und Deployment erfolgreich abgeschlossen. Auf dem Testpfad wurden `version.json` mit Kanal `test`, Commit `c3c07bbc11f5c9a5f1183454c872791ef0a9bb48` und `dirty: false` sowie die Startseite mit Futterschälchen und passender Skriptadresse geprüft. Der Geschenk-Build bleibt bei Tag `v1.0.0`. Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
 
-**Vor dem Verschenken** eine aktuelle Version mit Testdaten abnehmen, gezielt freigeben und den Hauptpfad kontrollieren. Der alte Geschenk-Build kann das heutige Beetformat nicht laden. Seit 2.3.0 gibt es keine automatische Übernahme alter Testformate. Vor echtem Produktivbetrieb die Strategie zur verlustfreien Weiterentwicklung festlegen und testen. Keine Freigabe durch blosses Erhöhen der App-Version.
+**Vor dem Verschenken** eine aktuelle Version mit Testdaten abnehmen, gezielt freigeben und den Hauptpfad kontrollieren. Der alte Geschenk-Build kann das heutige Beetformat nicht laden. Testformate vor Schema 16 werden nicht übernommen. Ab Schema 16 liest jede spätere Version ältere Gärten ein, siehe [Formatänderungen](#formatänderungen). Keine Freigabe durch blosses Erhöhen der App-Version.
 
 [Spielkonzept](KONZEPT.md), [Arbeitsübergabe](AGENTS.md) und [Tierentwurf](Tiere.md) liegen im Projektordner. Sie gehören nicht zum PWA-Paket.
 
@@ -26,7 +26,7 @@ localhost und GitHub Pages greifen auf unterschiedliche lokale Speicher zu.
 Auch `127.0.0.1` und `localhost` sind unterschiedliche Ursprünge.
 Ab 2.10.1 führt die **Uhr → ⋯ → Wartung** zum Speicherstatus und zu verfügbaren Aktualisierungen. Mit **Debug-Informationen** werden Versionsvergleich, Gartenort, Sicherung und Wiederherstellung sichtbar. In älteren Builds führt das Zahnrad dorthin. Der Instanzwechsel unter Debug auf dem Entwicklungsserver ändert nur den lokalen Speicherplatz.
 
-## Code und Datenfluss der Version 2.10.1
+## Code und Datenfluss der Version 2.11.0
 
 | Dateien | Zuständigkeit |
 | --- | --- |
@@ -48,11 +48,24 @@ Neue Skripte mit einfachem Dateinamen in `app-files.json` und in `index.html` er
 ### Aktives Datenformat
 
 - `createGarden()`, `validateGarden()` und `loadGarden()` in `beet.js` sind massgebend. Der Spielstand enthält genau `schemaVersion, instance, gardenId, revision, createdAt, updated, appVersion, bioTime, calendar, lastSeen, soilRemainder, beds, wet, plants, settings`. Das einzige Feld in `settings` ist `sound`. Zeitwerte sind Millisekunden. Keine beliebigen Zusatzfelder anhängen.
-- `plants[]` enthält je Individuum `id, slot, x, y, age, lastShoot, plant`. Die UUID `id` bezeichnet das Individuum. `slot` ist ein wiederverwendbarer Index in `beds`. Er legt keine Position fest. `plant.species` und die artspezifischen Daten enthalten Form, Entwicklung und Schnittzustand. Bei den sechs Arten in `wiese.js` bestimmt die gespeicherte Keimzeit auch den Wachstumsplan. Der Validator lädt unter Schema 15 beide Zeitpläne. Ein Rückwechsel auf 2.9.0 kann Spielstände mit neuer Aussaat oder vorgezogenen Basilikumknospen ablehnen. `beds` beginnt mit 15 Einträgen und kann bis 64 wachsen, sofern Platz ist.
+- `plants[]` enthält je Individuum `id, slot, x, y, age, lastShoot, plant`. Die UUID `id` bezeichnet das Individuum. `slot` ist ein wiederverwendbarer Index in `beds`. Er legt keine Position fest. `plant.species` und die artspezifischen Daten enthalten Form, Entwicklung und Schnittzustand. `beds` beginnt mit 15 Einträgen und kann bis 64 wachsen, sofern Platz ist.
 - Jeder Wurzelbereich hat `reserve` und 17 Feuchtewerte. `wet` enthält bis zu 400 sichtbare Flecken im Beet. Die simulierte Erde wird in Fünf-Minuten-Schritten berechnet. Bildanimationen und Werkzeugzustände sind flüchtig.
-- Die App akzeptiert lokal, beim Import und bei der GitHub-Synchronisation nur das aktuelle Schema und die passende Instanz. Für unbekannte Formate stoppen Laden und Schreiben. Einen lokal erkannten Altstand bei Bedarf zuerst exportieren. Nur in dev oder test bietet die App bei älterem Schema nach Bestätigung Archivierung und leeren Neustart an. Dabei wird die lokale Synchronisationszuordnung entfernt. Es erfolgt kein automatisches Zurücksetzen der GitHub-Datei.
+- Die App akzeptiert lokal, beim Import und bei der GitHub-Synchronisation Gärten ab Schema 16 bis zum aktuellen Schema und nur die passende Instanz. Für unbekannte Formate stoppen Laden und Schreiben. Einen lokal erkannten Altstand bei Bedarf zuerst exportieren. Nur in dev oder test bietet die App bei einem Schema vor 16 nach Bestätigung Archivierung und leeren Neustart an. Dabei wird die lokale Synchronisationszuordnung entfernt. Es erfolgt kein automatisches Zurücksetzen der GitHub-Datei.
 - Die aktive Datenbank heisst `garten-demo`, der Store `states`. Der Schlüssel `garten-beet-<instanz>` bezeichnet den Stand, der Zusatz `:sync` die Metadaten und `:kopie:` den Beginn der Kopienschlüssel. Der separate Zugang liegt unter `garten-<instanz>:zugang`. Der Export enthält keine Sync-Metadaten, Zugangsdaten oder Debug-Einstellungen.
 - Eine Änderung schreibt Snapshot und offenen Sicherungsstand gemeinsam. Bei abweichendem lokalem Basisstand wird die Transaktion abgebrochen. Für GitHub serialisiert ein Web Lock die Zugriffe pro Instanz. Der PUT verwendet die bekannte SHA. Eine Antwort bestätigt nur den übertragenen Inhalt. Eine spätere lokale Revision bleibt offen.
+
+### Formatänderungen
+
+Beim ersten Start nach einem Update wandelt `loadGarden()` einen älteren Garten schrittweise in das aktuelle Schema um und prüft das Ergebnis. Neuer Garten, unverändertes Original als Sicherungskopie „vor Update“ und offene GitHub-Sicherung entstehen in einer gemeinsamen IndexedDB-Transaktion. Schlägt etwas fehl, bleibt das Original an seinem Platz, und **Aktualisieren** bleibt für eine korrigierte Version verfügbar. Import, Sicherungskopien und GitHub-Stände durchlaufen dieselbe Umwandlung. Ein Rückwechsel auf eine ältere App-Version kann den umgewandelten Garten nicht lesen.
+
+Eine neue Schemaversion ist nötig, sobald ein bereits gespeicherter Garten vom Validator abgelehnt oder anders gedeutet würde. Das betrifft neue oder umbenannte Felder ebenso wie Keimzeiten, Wachstumszeiten, Grenzwerte und feste Koordinaten. Vorgehen:
+
+1. In `beet.js` `schemaVersion` erhöhen und unter der bisherigen Nummer einen Schritt in `migrations` ergänzen, zum Beispiel `16: state => { ... }`. Der Schritt verändert die übergebene Kopie. Die Nummer zählt `loadGarden()` hoch.
+2. Validator und `createGarden()` auf das neue Format bringen.
+3. Einen synthetischen Garten im neuen Format als `tests/gaerten/schema-<Nummer>.json` ergänzen. Er enthält alle Arten, auch geschnittene, und keine echten Gartendaten.
+4. Veröffentlichte Schritte und vorhandene Beispielgärten nie ändern oder entfernen. Schlägt ein alter Beispielgarten im Test fehl, fehlt eine Umwandlung.
+
+`tests/migration.test.mjs` lädt jeden Beispielgarten und lässt ihn 30 Tage weiterwachsen. Der Chrome-Test wechselt eine simulierte Geschenk-PWA auf ein künftiges Format, einschliesslich fehlerhafter Zwischenversion, verlorener GitHub-Antwort, Offline-Neustart, Wiederherstellung einer alten Kopie und Laden auf einem leeren Gerät.
 
 ## Veröffentlichung
 
@@ -217,7 +230,7 @@ allein ändert nichts. **Übernehmen** erzeugt eine Revision oberhalb von Quelle
 und Ziel. Ein vorhandener Garten behält seine ID. Bei leerem Ziel wird die
 ID aus der Datei übernommen. Die Instanz muss übereinstimmen. Die Zeit seit der Sicherung wird wie beim Neustart behandelt.
 
-Unter **Sicherungskopien** lassen sich Stände vor Import oder GitHub-Übernahme, Konfliktkopien und archivierte Teststände exportieren. Eine Wiederherstellung über **Vorschau** setzt eine passende Instanz und ein gültiges aktuelles Schema voraus. Alte Kopien bleiben exportierbar.
+Unter **Sicherungskopien** lassen sich Stände vor Import oder GitHub-Übernahme, Konfliktkopien und archivierte Teststände exportieren. Eine Wiederherstellung über **Vorschau** setzt eine passende Instanz und ein lesbares Schema ab 16 voraus. Ältere Kopien bleiben exportierbar.
 
 ## Konflikt- und Wiederherstellungstests
 
@@ -256,7 +269,7 @@ Beim [ersten Lauf für 2.9.0](https://github.com/MarQQin/Garten/actions/runs/511
 
 `tests/giessen.test.mjs`, `tests/mauswege.test.mjs` und `tests/roetelmaus.test.mjs` prüfen unter anderem Dauergiessen, Ton, Wegwahl, Füttern und den Schutz des Spielstands. Die Browserfälle laufen mit Chrome und simulierten GitHub-Antworten. Die früheren WebKit-Versuche unter Windows betrafen ältere Versionen. Für 2.9.0 sind weder eine WebKit-Simulation noch ein vollständiger Test auf dem iPad dokumentiert.
 
-Für 2.10.0 prüfen Modelltests die Keimzeiten, die bestehenden Zeitpläne und die vorgezogene Basilikumblüte. Auf Sirius wurden die Browserfälle für Speicherung und Wiederherstellung mit Edge geprüft. Ein ergänzender Edge-Test bestätigte sichtbare Basilikumblüten nach 72, 78 und 84 Stunden Pflanzenzeit. Die Abnahme auf dem iPad steht aus.
+Für 2.10.0 prüften Modelltests die Keimzeiten, die damaligen Zeitpläne und die vorgezogene Basilikumblüte. Auf Sirius wurden die Browserfälle für Speicherung und Wiederherstellung mit Edge geprüft. Ein ergänzender Edge-Test bestätigte sichtbare Basilikumblüten nach 72, 78 und 84 Stunden Pflanzenzeit. Die Abnahme auf dem iPad steht aus.
 
 ## Deployment stabilisieren
 
@@ -268,15 +281,11 @@ Als Nächstes den gesamten Wechsel von einem installierten Build zum nächsten n
 4. **Wechsel belegen.** Nach **Aktualisieren** müssen Startseite, Skripte, Audiodateien und aktiver Service Worker zum selben Commit gehören. App schliessen, offline neu öffnen, Garten und offene Sicherungen kontrollieren. Festhalten, an welchem Schritt eine Abweichung reproduzierbar ist. Weder Website-Daten noch den echten Garten löschen.
 5. **Auf dem Gerät nachvollziehen.** Die reguläre Aktualisierung in der installierten Test-PWA prüfen. Anschliessend den [Bedienungstest](KONZEPT.md#beurteilung-am-ipad) durchführen. Die Fehlerexperimente bleiben im isolierten Profil.
 
-### Offener Fehler: Aktualisieren bleibt nach einer Geste gesperrt
+### Automatisierter Versionswechsel
 
-Gemeldet am 22.12.2026 aus dem isolierten Wechseltest 2.10.0 → 2.10.1, in Chrome und WebKit unter Windows reproduzierbar. Noch nicht behoben.
+`tests/update.test.mjs` baut aus dem Arbeitsstand zwei Builds mit verschiedenen Commits und wechselt in Chrome unter `/Garten/test/` vom einen zum anderen. Geprüft werden Netzabbruch und falsche Prüfsumme beim WAV-Download, Offline-Neustart mit alter und neuer Version, die Sperre bei laufender Geste und ausstehender Speicherung sowie der Erhalt von Spielstand und offener Sicherung. Profil, Garten und GitHub-Antworten sind isoliert. WebKit und das iPad deckt der Test nicht ab.
 
-- **Verhalten.** Wird ein Update während einer laufenden Geste bereitgestellt, kann **Aktualisieren** nach dem Loslassen deaktiviert bleiben. Erst **GitHub prüfen** gibt den Button wieder frei.
-- **Ursache.** `canRestart()` in `pwa.js` sperrt bei gesetztem `drag`. `updateButton()` läuft aber nur bei `garden-storage`, in `displayWorker()` und beim Klick auf **Aktualisieren**, nicht am Gestenende.
-- **Zu tun.** Buttonzustand nach jedem Gestenende neu berechnen, auch nach Abbruch. Den Versionswechsel samt diesem Fall als automatisierten Regressionstest aufnehmen, GitHub-Abfragen dabei von Anfang an simulieren.
-
-Die übrigen Prüffälle bestanden laut Testbericht in beiden Browsern: Netzabbruch beim WAV-Download, fehlerhafte Prüfsumme, Offline-Neustart mit alter Version, erneuter Download, Sperre während der Speicherung, Aktualisierung mit Offline-Neustart sowie Erhalt von Spielstand und offener Sicherung. Die Abnahme auf dem iPad steht aus.
+Bis 2.10.1 kann **Aktualisieren** gesperrt bleiben, wenn das Update während einer Geste ohne Speicherung bereit wird, etwa beim Schwenken. **GitHub prüfen** gibt den Button dort wieder frei. Ab 2.11.0 meldet `putDown()` in `garten.js` jedes Gestenende mit `garden-gesture-end`, und `pwa.js` berechnet den Buttonzustand neu.
 
 ## Offline und Updates
 
@@ -299,120 +308,3 @@ wechselt die App nach Bestätigung der lokalen Speicherung zur neuen Version.
 Sind alle Fenster geschlossen, kann der Browser das Update selbst aktivieren.
 Die Versionsnummer und der Commit unter **Läuft hier** identifizieren den
 ausgeführten Code. Den Browser-Speicher zur Aktualisierung nicht löschen.
-
-## Historischer Anhang
-
-<details>
-<summary>Archiv der Topfversionen 1.1 bis 1.8 und ihrer damaligen Migrationen</summary>
-
-Die folgenden Notizen beschreiben frühere Releases. Für das freie Beet gelten die Abschnitte oben. Die alten Migrationen, Topfgesten und damaligen Übernahmeregeln sind aus dem aktuellen Code entfernt.
-
-Version 1.1.0 führt mit Schema 4 zwei Töpfe mit eigener Position und
-Bodenfeuchtigkeit ein. Aus Schema 3 kommt die gesamte bisherige Feuchtigkeit
-zum Basilikum. Der zweite Topf startet leer und trocken. Beim Laden einer
-GitHub-Datei im Schema 3 bleibt die alte SHA als Schreibbedingung erhalten.
-Die migrierte Revision wird separat zur Sicherung vorgemerkt. Ältere Apps
-mit Schema 3 können den neuen Stand nicht laden. Vor einem Gerätewechsel
-die App aktualisieren und offene Sicherungen prüfen.
-
-Das Samentütchen auf die Erde im zweiten Topf ziehen oder nacheinander
-Tütchen und Erde antippen. Über den Samen streichen und danach angiessen.
-Jeder Schritt wird einzeln gespeichert. Die Kapuzinerkresse keimt nach
-acht Minuten Spielzeit. Erneutes Giessen lässt die Keimuhr unverändert.
-
-Version 1.2.0 speichert mit Schema 5 die individuellen Triebe des Basilikums.
-Bei der Übernahme eines älteren Gartens beginnen die drei neuen Spitzen
-erst beim Update zu wachsen. Der bisherige Austrieb und die Kapuzinerkresse
-entwickeln sich auch während der Abwesenheit weiter. Die App kann bestehende
-GitHub-Stände in Schema 3 und 4 mit der bisherigen SHA übernehmen.
-
-Beim Ziehen der Schere markieren gestrichelte Kreise die Triebspitzen und
-braune Kreise mit Querstrich die drei Schnittstellen für ganze Stiele.
-Eine gekappte Spitze bildet in zwei Spielstunden zwei Seitentriebe.
-Nach einem Stielschnitt wachsen zwei neue Triebe in drei Spielstunden.
-Je Haupttrieb sind zwei Verzweigungsstufen möglich. Am selben Stiel kann
-erneut geschnitten werden. Rückgängig stellt den vorherigen Ast wieder her.
-
-Ab Version 1.3.0 kann die Schere einen einzelnen nachgewachsenen Zweig
-direkt am Stiel greifen. Die Vorschau umfasst alle daran hängenden Triebe.
-Der Zweig bleibt entfernt, bis der Schnitt rückgängig gemacht wird.
-Schema 6 ergänzt dafür die Schnittliste und übernimmt alle Formen aus
-Schema 5 unverändert. Die GitHub-Sicherung akzeptiert auch Schema 5 als Quelle.
-
-Version 1.4.0 übernimmt mit Schema 7 die feuchten Stellen beider Töpfe
-und startet beide Pflanzen mit voller Wasserreserve. Alle fünf Spielminuten
-verteilt sich das Wasser auf Nachbarstellen. Es verdunstet und die Pflanzen
-nehmen je nach Grösse Wasser auf. Nach vier trockenen Stunden sinken die
-Blätter langsam, nach sechs halbiert sich das Wachstum. Eine halbe Stunde
-in ausreichend feuchter Erde füllt die Reserve wieder auf.
-
-`bioTime` bleibt die Wachstumszeit des Basilikums. `kresseTime` läuft
-unabhängig davon. Die beiden Knospen erscheinen 24 und 36 Wachstumsstunden
-nach dem Angiessen. Sie öffnen sich innerhalb von jeweils sechs Stunden
-und bleiben auch nach längerer Abwesenheit erhalten.
-Im Debug-Modus stehen 1×, 10×, 100× und 1000× zur Verfügung.
-
-Version 1.5.0 ergänzt 10000× und migriert die Kapuzinerkresse auf Schema 8.
-Zwei Ranken tragen vier weitere Schildblätter und zwei zusätzliche Blüten.
-Die erste Anzeige jeder offenen Blüte im sichtbaren Garten startet ihre
-48 Wachstumsstunden Blühzeit. In der Basilikum-Nahansicht startet sie nicht.
-Nach zwölf Stunden Verblühen wächst über 48 Stunden eine dreiteilige
-grüne Frucht. Innerhalb weiterer 48 Stunden reift sie hellbraun aus.
-Die Samenstände bleiben an der Pflanze, bis man sie abschneidet.
-Die Schere markiert sie mit gestrichelten Kreisen. Auch einzelne
-Schildblätter lassen sich schneiden. Rückgängig folgt der Reihenfolge
-der Schnitte über beide Töpfe hinweg. Es gibt keine automatische Aussaat.
-
-Version 1.6.0 führt mit Schema 9 die Blüte nach der vierten Knospe fort.
-Ohne Früchte erscheint alle 24 Wachstumsstunden eine weitere Knospe.
-Jeder Fruchtstand verringert das Tempo um ein Sechzehntel des Grundtempos.
-Bei acht Früchten sind es 48 Stunden. Trockenheit verlangsamt zusätzlich
-die Pflanzenzeit. Abschneiden beschleunigt die laufende Knospenbildung.
-Neue Blüten nutzen zuerst freie Plätze. Bei acht belegten Plätzen macht
-der älteste reife Samenstand Platz. Fehlt ein reifer Samenstand, wartet
-die nächste Knospe. Ungesehene Blüten bleiben geschützt.
-
-Die neun Blattplätze erneuern sich nacheinander. Ältere Blätter vergilben
-vor dem Wechsel, abgeschnittene Blätter treiben nach 24 Wachstumsstunden
-frisch aus. Ein Schnitt kann bis zum Neuaustrieb an seinem Platz
-zurückgenommen werden. Der Nachfolger erhält eine eigene ID.
-Beim Update bleiben Formen, Blühzeiten und Schnitte erhalten. Für ältere
-Schnitte ohne Zeitstempel beginnt die Wartezeit mit der Übernahme.
-
-Version 1.7.0 ergänzt mit Schema 10 den Wachstumszyklus des Basilikums.
-Bestehende Triebe behalten ihre Form und Schnitte. Ihre erste neue
-Wachstumsperiode beginnt beim Update. Je nach Trieb entsteht vor der
-Blüte alle 24, 30 oder 36 Wachstumsstunden ein gegenständiges Blattpaar.
-Die beiden jüngsten Knoten bleiben in der Krone. Ältere Blätter vergilben.
-
-Nach vier bis sechs Wachstumstagen wächst an der freien Spitze für einen
-Tag ein Blütenstand. Die weissen Blüten öffnen sich von unten nach oben
-über zwei Tage. Weitere drei Tage vergehen bis zum Ende der Samenreife.
-Diese fünf Tage beginnen erst mit der Anzeige im sichtbaren Garten.
-Der nächste Seitentrieb wächst am selben Ansatz. Samen werden nicht
-automatisch ausgesät. Die Schere kann den Blütenstand direkt greifen.
-Ein Schnitt fördert die Verzweigung. Ab der zweiten Verzweigung wächst
-nach vier Wachstumsstunden ein Ersatztrieb, damit die Krone begrenzt bleibt.
-
-Version 1.8.0 erweitert die Terrasse mit Schema 11 um eine Walderdbeere.
-Das Topfsymbol öffnet die Gartenwerkzeuge. Unter „Verschieben“ zieht man
-einen Topf auf der Steinplatte oder tauscht durch Ablegen auf einem
-anderen Topf die Plätze. Zum Umtopfen wählt man nacheinander den Topf
-der Pflanze und den Zieltopf. Bei zwei belegten Gefässen wechseln beide
-Pflanzen. Gefäss und Bodenfeuchte bleiben am Platz. Die Pflanze behält
-ihre Wasserreserve, Form, Schnitte und Wachstumszeit. Ein abgebrochener
-Zug ändert den Spielstand nicht.
-
-Die dritte Pflanze hat eine eigene Uhr, einen Ausläufer und drei
-zeitversetzte Blüten. Rote Beeren lassen sich antippen. Am selben
-Ansatz entsteht zwölf Wachstumsstunden nach der Ernte eine neue Blüte.
-Die Zeit bis zur Fruchtbildung beginnt erst beim Betrachten der Blüte.
-
-Ein kurzer Guss pro bepflanztem Topf und Spieltag reicht aus. Hängende
-Blätter richten sich innerhalb einer Spielminute wieder auf. Bei
-ausreichender Bodenfeuchte füllt sich die Wurzelreserve innerhalb
-einer Spielstunde. Danach bleiben die Blätter auch bei trockener Erde
-noch 24 Stunden aufrecht. Die Oberfläche kann schon früher aufhellen.
-Bei längerer Abwesenheit gilt weiterhin die Grenze von zwölf Stunden.
-
-</details>

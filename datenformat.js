@@ -132,7 +132,7 @@ function validateBasilLife(plant,time){
     fields(t,'id start round period lean bud seenAt count nodes')
     valid(shoots.has(t.id) && count(t.start) && t.start>=Math.max(life.since,shoots.get(t.id).born) && t.start<=time)
     valid(count(t.round) && [24,30,36].includes(t.period/hour))
-    valid(t.bud===basilBudTime(t.start,t.period,t.round)||t.bud===t.start+4*t.period)
+    valid(t.bud===basilBudTime(t.start,t.period,t.round))
     valid(Number.isFinite(t.lean) && Math.abs(t.lean)<=32)
     valid(t.seenAt===null || (count(t.seenAt) && t.seenAt>=t.bud+24*hour && t.seenAt<=time))
     valid(count(t.count) && t.count<=(t.round?4:3) && Array.isArray(t.nodes) && t.nodes.length===Math.min(t.count,2))

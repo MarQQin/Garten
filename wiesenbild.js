@@ -146,10 +146,9 @@ function meadowView(root,e,bed){
   }
   const targets=[]
   let html=''
-  const previousTiming=previousMeadowTiming(p)
   // Frühe Blätter und Wedel werden rasch erkennbar. Die Blütenphase
   // bleibt an die artspezifische Wachstumszeit gebunden.
-  const displayGrowth=size=>previousTiming?size:Math.sqrt(size)
+  const displayGrowth=Math.sqrt
   const first=p.stems[0]
   const progress=displayGrowth(meadowStage(p,first,e.age).size)
   if(first.cutAt===null&&progress<.23&&p.species!=='farn'){

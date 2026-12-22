@@ -4,64 +4,7 @@ import {execFileSync} from 'node:child_process'
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {launch,serve,until} from './browser.mjs'
-
-// Unabhängige Dateihistorie. Jeder HTTP-Schreibversuch muss die richtige Basis haben.
-class Remote {
-  constructor(channel) { this.channel=channel }
-  get filename() { return this.channel+'.json' }
-  history=[]
-  attempts=0
-  error=null
-  status=0
-  fault=''
-  get current() { return this.history.at(-1) }
-  commit(state) {
-    this.history.push({sha:this.history.length.toString(16).padStart(40,'a'),state:structuredClone(state)})
-  }
-  file() {
-    const {state,sha}=this.current
-    const data=this.fault==='invalid' ? '{' : JSON.stringify(state)
-    return {type:'file',path:this.filename,encoding:'base64',sha,content:Buffer.from(data).toString('base64')}
-  }
-  async handle(req,res) {
-    if (req.method==='GET') {
-      assert.equal(req.url,'/fixture/'+this.filename+'?ref=main')
-      if (this.status) return res.writeHead(this.status).end()
-      if (!this.current) return res.writeHead(404).end()
-      return res.end(JSON.stringify(this.file()))
-    }
-    assert.equal(req.method,'PUT')
-    assert.equal(req.url,'/fixture/'+this.filename)
-    assert.equal(req.headers.authorization,'Bearer fixture')
-    this.attempts++
-    let body=''
-    for await (const chunk of req) body+=chunk
-    const {sha,branch,content}=JSON.parse(body)
-    assert.equal(branch,'main')
-    // Auch der Browser darf einen PUT auf einer abgerissenen Verbindung
-    // wiederholen. Der Server akzeptiert die veraltete Basis kein zweites Mal.
-    if (sha!==this.current?.sha) return res.writeHead(409).end()
-    const state=JSON.parse(Buffer.from(content,'base64'))
-    assert.equal(state.instance,this.channel)
-    assert.ok(!JSON.stringify(state).includes('fixture'))
-    if (this.fault==='race') {
-      state.beds[0].moisture.fill(0.98)
-      this.commit(state)
-      return res.writeHead(409).end()
-    }
-    const interrupt=()=>{
-      res.writeHead(200,{'Content-Length':200})
-      res.write('{"content":',()=>res.destroy())
-    }
-    if (this.fault==='before') return interrupt()
-    this.commit(state)
-    if (this.fault==='after') return interrupt()
-    if (this.fault==='disconnect') return res.destroy()
-    if (this.fault==='wait') await new Promise(resolve=>{this.release=resolve})
-    res.end(JSON.stringify({content:this.file()}))
-  }
-}
+import {Remote,launch,serve,until} from './browser.mjs'
 
 async function setup(t,chrome,channel) {
   const remote=new Remote(channel)

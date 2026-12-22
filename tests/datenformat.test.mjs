@@ -71,26 +71,7 @@ test('Blattpaare und Blüten starten versetzt, ungesehene Blüten bleiben erhalt
   assert.throws(()=>api.validateGarden(restored,'test'))
 })
 
-test('Bestehender Basilikum behält gesehene Blüten und öffnet ungesehene früher',()=>{
-  const g=planted()
-  grow(g,120,false)
-  const tips=g.plants[0].plant.life.tips
-  for(const tip of tips)tip.bud=tip.start+4*tip.period
-  tips[0].seenAt=g.bioTime
-  const restored=api.loadGarden(g,'test')
-  const updated=restored.plants[0].plant.life.tips
-  const milestone=api.growthMilestone(restored)
-  grow(restored,1,false)
-  assert.notEqual(api.growthMilestone(restored),milestone)
-  assert.equal(updated[0].bud,96*hour)
-  assert.equal(updated[0].seenAt,120*hour)
-  assert.deepEqual(Array.from(updated.slice(1),t=>[t.bud,t.seenAt]),[[54*hour,null],[60*hour,null]])
-  api.observeBasil(basil(restored))
-  assert.deepEqual(Array.from(updated,t=>t.seenAt),[120*hour,121*hour,121*hour])
-  api.validateGarden(restored,'test')
-})
-
-test('Schnitt bis zur letzten Verzweigung, erneute Blüte und Rückgängig nach Neustart',()=>{
+test('Schnitt bis zur letzten Verzweigung, erneute Blüte und Neustart',()=>{
   const g=planted(),p=g.plants[0].plant
   for(const id of ['a','al','all']){
     grow(g,180)
@@ -105,9 +86,7 @@ test('Schnitt bis zur letzten Verzweigung, erneute Blüte und Rückgängig nach 
   grow(g,4)
   assert.equal(last.count,1)
   const restored=api.loadGarden(g,'test')
-  api.undoBasilCut(restored.plants[0].plant)
-  api.validateGarden(restored,'test')
-  assert.ok(restored.plants[0].plant.life.tips.find(t=>t.id==='all').seenAt)
+  assert.deepEqual(structuredClone(restored),structuredClone(g))
   grow(g,176)
   assert.ok(last.seenAt)
   api.validateGarden(g,'test')
@@ -164,10 +143,9 @@ test('Unregelmässige 1000×-Schritte, Neustart und zurückgestellte Uhr',()=>{
   assert.deepEqual(structuredClone(api.loadGarden(g,'test')),once)
 })
 
-test('Natürliches Wachstum, Verzweigungen und wiederholter Stielschnitt bleiben umkehrbar',()=>{
+test('Natürliches Wachstum, Verzweigungen und wiederholter Stielschnitt bleiben nach Neustart erhalten',()=>{
   const g=planted()
   const p=g.plants[0].plant
-  const start=structuredClone(p)
   api.advanceClock(g,g.lastSeen+72000,100)
   assert.equal(api.shootForm(p.axes[0],g.bioTime).progress,1)
   assert.equal(api.shootForm(p.axes[1],g.bioTime).progress,.5)
@@ -184,11 +162,7 @@ test('Natürliches Wachstum, Verzweigungen und wiederholter Stielschnitt bleiben
   const visible=api.visibleBasil(copy.plants[0].plant)
   assert.deepEqual(Array.from(visible.shoots,s=>s.id),['b','c','a2L','a2R'])
   assert.ok(visible.hidden.has('crown-l'))
-  for(let i=0;i<5;i++){
-    api.undoBasilCut(copy.plants[0].plant)
-    api.validateGarden(copy,'test')
-  }
-  assert.deepEqual(structuredClone(copy.plants[0].plant),start)
+  assert.deepEqual(structuredClone(copy.plants[0].plant),JSON.parse(JSON.stringify(p)))
   p.axes.pop()
   assert.throws(()=>api.validateGarden(g,'test'))
 })

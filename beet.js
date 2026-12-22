@@ -1,4 +1,10 @@
-const schemaVersion=15
+// Ab Schema 16 bleibt jeder Garten lesbar. Eine Änderung am Format oder an den
+// geprüften Pflanzenzeiten erhöht schemaVersion und ergänzt hier einen Schritt
+// unter der bisherigen Nummer. Der Schritt verändert die übergebene Kopie.
+// Veröffentlichte Schritte und Gärten in tests/gaerten bleiben unverändert.
+const oldestSchema=16
+const schemaVersion=16
+const migrations={}
 const speciesNames=['basilikum','kapuzinerkresse','walderdbeere','winde',...Object.keys(meadow)]
 const bedCount=15
 
@@ -94,8 +100,13 @@ function validateGarden(state,target){
 
 function loadGarden(raw,target){
   if(raw?.schemaVersion>schemaVersion)throw new GardenError('Neueres Datenformat. Nur Lesen und Export möglich.')
-  if(raw?.schemaVersion<schemaVersion)throw new GardenError('Älteres Datenformat. Original bleibt erhalten.')
-  return validateGarden(structuredClone(raw),target)
+  if(raw?.schemaVersion<oldestSchema)throw new GardenError('Älteres Datenformat. Original bleibt erhalten.')
+  const state=structuredClone(raw)
+  while(state?.schemaVersion<schemaVersion){
+    migrations[state.schemaVersion](state)
+    state.schemaVersion++
+  }
+  return validateGarden(state,target)
 }
 
 // Der erste Guss schwemmt Erde über den Samen. Ein vorheriger Tipp bleibt optional.
@@ -106,7 +117,7 @@ function startGermination({plant,age},bed){
 }
 
 function advanceClock(state,now=Date.now(),speed=1){
-  // Auch bereits gegossene Samen aus älteren Spielständen vor dem Trocknen prüfen.
+  // Samen in feuchter Erde angiessen, bevor sie trocknet.
   for(const e of state.plants)startGermination(e,state.beds[e.slot])
   let remaining=Math.min(Math.max(0,now-state.lastSeen)*speed,12*hour)
   // Der Tageswechsel folgt der Ortszeit auch nach längerer Abwesenheit.

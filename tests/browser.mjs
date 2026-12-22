@@ -1,12 +1,14 @@
 // Node 24, Chrome/Chromium. Ausschliesslich ein temporäres Profil und Loopback.
+import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
+import {createHash} from 'node:crypto'
 import {once} from 'node:events'
-import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
+import {existsSync,mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
 import {createServer} from 'node:http'
-import {appFiles,render,root} from '../build.mjs'
+import {appFiles,bundle,render,root} from '../build.mjs'
 
 // Beim Umrechnen auf die AudioContext-Rate kann Chrome ein Sample abrunden.
 export async function audioFrameError(js,name,seconds) {
@@ -159,10 +161,129 @@ export async function serve(t, remote) {
   })
   const origin='http://127.0.0.1:'+server.address().port
   if (server.address().port===5173) throw Error('Port für echte Entwicklung reserviert')
-  const script=files.get('github-sync.js')
+  files.set('github-sync.js',isolateSync(files.get('github-sync.js'),origin,base))
+  return origin+base
+}
+
+export function isolateSync(source,origin,base) {
+  const script=source
     .replace(base ? 'https://marqqin.github.io' : 'http://localhost:5173',origin)
     .replace('https://api.github.com/repos/MarQQin/Garten-data/contents/',origin+'/fixture/')
   if (!script.includes(origin+'/fixture') || script.includes('api.github.com')) throw Error('Testisolierung fehlgeschlagen')
-  files.set('github-sync.js',script)
-  return origin+base
+  return script
+}
+
+// Unabhängige Dateihistorie. Jeder HTTP-Schreibversuch muss die richtige Basis haben.
+export class Remote {
+  constructor(channel) { this.channel=channel }
+  get filename() { return this.channel+'.json' }
+  history=[]
+  attempts=0
+  error=null
+  status=0
+  fault=''
+  get current() { return this.history.at(-1) }
+  commit(state) {
+    this.history.push({sha:this.history.length.toString(16).padStart(40,'a'),state:structuredClone(state)})
+  }
+  file() {
+    const {state,sha}=this.current
+    const data=this.fault==='invalid' ? '{' : JSON.stringify(state)
+    return {type:'file',path:this.filename,encoding:'base64',sha,content:Buffer.from(data).toString('base64')}
+  }
+  async handle(req,res) {
+    if (req.method==='GET') {
+      assert.equal(req.url,'/fixture/'+this.filename+'?ref=main')
+      if (this.status) return res.writeHead(this.status).end()
+      if (!this.current) return res.writeHead(404).end()
+      return res.end(JSON.stringify(this.file()))
+    }
+    assert.equal(req.method,'PUT')
+    assert.equal(req.url,'/fixture/'+this.filename)
+    assert.equal(req.headers.authorization,'Bearer fixture')
+    this.attempts++
+    let body=''
+    for await (const chunk of req) body+=chunk
+    const {sha,branch,content}=JSON.parse(body)
+    assert.equal(branch,'main')
+    // Auch der Browser darf einen PUT auf einer abgerissenen Verbindung
+    // wiederholen. Der Server akzeptiert die veraltete Basis kein zweites Mal.
+    if (sha!==this.current?.sha) return res.writeHead(409).end()
+    const state=JSON.parse(Buffer.from(content,'base64'))
+    assert.equal(state.instance,this.channel)
+    assert.ok(!JSON.stringify(state).includes('fixture'))
+    if (this.fault==='race') {
+      state.beds[0].moisture.fill(0.98)
+      this.commit(state)
+      return res.writeHead(409).end()
+    }
+    const interrupt=()=>{
+      res.writeHead(200,{'Content-Length':200})
+      res.write('{"content":',()=>res.destroy())
+    }
+    if (this.fault==='before') return interrupt()
+    this.commit(state)
+    if (this.fault==='after') return interrupt()
+    if (this.fault==='disconnect') return res.destroy()
+    if (this.fault==='wait') await new Promise(resolve=>{this.release=resolve})
+    res.end(JSON.stringify({content:this.file()}))
+  }
+}
+
+const types={html:'text/html',js:'text/javascript',css:'text/css',wav:'audio/wav',png:'image/png',
+  json:'application/json',webmanifest:'application/manifest+json'}
+
+// Mehrere Builds des Arbeitsstands unter derselben Adresse. builds ordnet jedem
+// Commit Textänderungen zu, {Datei: Inhalt => neuer Inhalt}. GitHub wird simuliert.
+export async function serveBuilds(t,channel,builds,remote=new Remote(channel)) {
+  const base={test:'/Garten/test',prod:'/Garten'}[channel]
+  const dir=mkdtempSync(join(tmpdir(),'garten-update-'))
+  const site={commit:Object.keys(builds)[0],fault:'',hits:0}
+  const server=createServer(async(req,res)=>{
+    if (site.fault==='offline') return req.socket.destroy()
+    res.setHeader('Cache-Control','no-store')
+    res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'")
+    const path=new URL(req.url,'http://localhost').pathname
+    if (path.startsWith('/fixture/')) {
+      try { await remote.handle(req,res) }
+      catch(error) { remote.error=error; res.destroy() }
+      return
+    }
+    const name=path.slice(base.length+1)||'index.html'
+    const file=join(dir,site.commit,name)
+    if (!path.startsWith(base+'/') || !existsSync(file)) return res.writeHead(404).end()
+    const content=readFileSync(file)
+    res.setHeader('Content-Type',types[name.split('.').at(-1)])
+    if (name.endsWith('/giessen.wav') && site.fault) {
+      site.hits++
+      if (site.fault==='interrupt') {
+        res.writeHead(200,{'Content-Length':content.length})
+        res.write(content.subarray(0,1000),()=>res.destroy())
+        return
+      }
+      content[content.length-1]^=1
+    }
+    res.end(content)
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>{
+    server.close()
+    server.closeAllConnections()
+    rmSync(dir,{recursive:true,force:true,maxRetries:5})
+    if (remote.error) throw remote.error
+  })
+  const origin='http://127.0.0.1:'+server.address().port
+  for (const [commit,changes] of Object.entries(builds)) {
+    bundle(join(dir,commit),channel,commit,file=>{
+      const content=readFileSync(join(root,file))
+      if (file==='github-sync.js') return Buffer.from(isolateSync(content.toString('utf8'),origin,base))
+      return changes[file] ? Buffer.from(changes[file](content.toString('utf8'))) : content
+    })
+  }
+  site.assets=commit=>Object.fromEntries(readdirSync(join(dir,commit,'assets',commit)).map(name=>[
+    '/assets/'+commit+'/'+name,
+    createHash('sha256').update(readFileSync(join(dir,commit,'assets',commit,name))).digest('hex')
+  ]))
+  return {site,remote,origin:origin+base}
 }

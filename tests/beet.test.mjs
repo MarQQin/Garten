@@ -155,7 +155,7 @@ test('Rückschnitt behält untere Knoten und treibt genau einmal weiter',()=>{
 test('Alte und neuere Formate bleiben unverändert und werden abgelehnt',()=>{
   const g=api.createGarden('test',true)
   api.plantAt(g,{x:600,y:440},'walderdbeere')
-  for(const schemaVersion of [1,11,12,13,14,16]){
+  for(const schemaVersion of [1,11,14,15,17]){
     const raw={...g,schemaVersion}
     const before=structuredClone(raw)
     assert.throws(()=>api.loadGarden(raw,'test'),/Datenformat/)
@@ -203,12 +203,12 @@ test('Erdbeerschnitt übersteht Neustart, Blatt und Ausläufer wachsen einzeln n
 })
 
 const additions=['sonnenblume','klatschmohn','mimose','farn','schafgarbe','feldthymian']
-test('Neue Saat reift schneller, gespeicherte Pflanzen behalten ihren Zeitplan',()=>{
+test('Keimung und erste Reife folgen dem Zeitplan jeder Art',()=>{
   const timing=[
-    ['kapuzinerkresse',8],['winde',10],['sonnenblume',14,30,96],['klatschmohn',9,17,52],
-    ['mimose',12,19,61],['farn',20,9,40],['schafgarbe',10,21,65],['feldthymian',12,15,48]
+    ['kapuzinerkresse',8],['winde',10],['sonnenblume',14,30],['klatschmohn',9,17],
+    ['mimose',12,19],['farn',20,9],['schafgarbe',10,21],['feldthymian',12,15]
   ]
-  for(const [species,minutes,grow,previousGrow] of timing){
+  for(const [species,minutes,grow] of timing){
     const g=api.createGarden('test',true)
     const e=api.plantAt(g,{x:550,y:400},species)
     const p=e.plant
@@ -223,16 +223,6 @@ test('Neue Saat reift schneller, gespeicherte Pflanzen behalten ihren Zeitplan',
       assert.equal(api.meadowStage(p,stem,matureAt).size,1,species)
       assert.equal(api.meadowStage(p,stem,matureAt).phase,fern?'green':'open',species)
       if(species==='klatschmohn')assert.equal(api.meadowStage(p,stem,12*hour).phase,'bud')
-      p.stems.forEach((s,i)=>{s.delay=Math.round(i*previousGrow*hour*.13)})
-      g.bioTime=e.age=minutes*60000+previousGrow*hour
-      if(!fern)stem.seenAt=e.age
-    }
-    p.germination=minutes*60000
-    const loaded=api.loadGarden(g,'test').plants[0].plant
-    assert.equal(loaded.germination,minutes*60000,species)
-    if(grow){
-      assert.ok(api.meadowStage(loaded,loaded.stems[0],e.age-1).size<1,species)
-      assert.equal(api.meadowStage(loaded,loaded.stems[0],e.age).size,1,species)
     }
   }
 })

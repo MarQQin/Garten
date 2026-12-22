@@ -70,8 +70,8 @@ function writeInstance(db, state, onError, onRestore = null, fromGitHub = null) 
       tx.abort()
       return
     }
-    if (base && onRestore) {
-      const reason = fromGitHub ? 'GitHub-Übernahme' : 'Import'
+    if (base && (onRestore || base.schemaVersion !== snapshot.schemaVersion)) {
+      const reason = fromGitHub ? 'GitHub-Übernahme' : onRestore ? 'Import' : 'Update'
       store.add(base, backupPrefix + Date.now() + ':' + reason + ':' + base.revision + ':' + crypto.randomUUID())
     }
     sync = {confirmedRevision:null, confirmedSha:null, ...metadata.result,

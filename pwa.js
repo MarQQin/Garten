@@ -22,7 +22,8 @@ function queryWorker(worker, command = 'status') {
 }
 
 function canRestart() {
-  if (!ready && localState.saved && localState.saved.schemaVersion !== schemaVersion) return true
+  // Ein nicht lesbarer Garten liegt unverändert in IndexedDB. Ein Update kann ihn retten.
+  if (!ready && localState.saved && !localState.pending) return true
   return ready && !drag && !localState.pending && !localState.error
 }
 
@@ -37,6 +38,8 @@ function updateButton() {
   }
 }
 window.addEventListener('garden-storage', updateButton)
+// Eine Geste ohne Speicherung, etwa ein Kameraschwenk, meldet nur ihr Ende.
+window.addEventListener('garden-gesture-end', updateButton)
 
 async function displayWorker() {
   if (!swSupported) {

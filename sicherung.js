@@ -26,7 +26,7 @@ function transferEnabled() {
 
 function olderTestGarden(){
   const schema=localState.saved?.schemaVersion
-  return !ready && instanceId!=='prod' && Number.isInteger(schema) && schema>0 && schema<schemaVersion
+  return !ready && instanceId!=='prod' && Number.isInteger(schema) && schema>0 && schema<oldestSchema
 }
 
 $('archiveOld').onclick = () => {

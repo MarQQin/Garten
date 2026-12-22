@@ -32,7 +32,8 @@ try{
        ready=true
        localState.loaded=true
        const matured=growthMilestone(garden)!==before
-       if(stored && (matured || waterCheckpoint(stored)))save()
+       // Ein übernommenes Format sofort sichern. writeInstance legt dabei das Original als Kopie ab.
+       if(stored && (stored.schemaVersion!==schemaVersion || matured || waterCheckpoint(stored)))save()
        storageChanged()
      } catch (error) {
        failed(error instanceof GardenError ? error.message : 'Spielstand nicht lesbar. Original bleibt erhalten.')
@@ -438,6 +439,7 @@ function putDown(){
  $('foodLayer').removeAttribute('visibility')
  clearToolPreview()
  drag=null
+ window.dispatchEvent(new Event('garden-gesture-end'))
  // Auch bei Abbruch oder Übergang zum Pinch bereits verteiltes Wasser sichern.
  if(watered){drawGarden();save()}
 }

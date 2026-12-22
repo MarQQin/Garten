@@ -135,6 +135,8 @@ function restoreRemote(remote) {
     }
     try {
       const next=loadGarden(remote.state,instanceId)
+      // Ein umgewandelter Garten ist eine neue Revision und wird anschliessend gesichert.
+      if (remote.state.schemaVersion !== schemaVersion) stamp(next)
       writeInstance(db,next,failedRestore,snapshot => {
         localState.restoring = false
         garden = structuredClone(snapshot)

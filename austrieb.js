@@ -285,9 +285,6 @@ function advanceBasil(state,shoots){
       tip=basilSeason(shoot,start)
       life.tips.push(tip)
     }
-    // Auch vorhandene Triebe früher blühen lassen, solange ihre erste
-    // Blüte noch nicht gesehen wurde.
-    if(tip.round===0&&tip.seenAt===null)tip.bud=basilBudTime(tip.start,tip.period,tip.round)
     if(tip.seenAt!==null && time>=tip.seenAt+120*hour){
       Object.assign(tip,basilSeason(shoot,tip.seenAt+120*hour,tip.round+1))
     }
@@ -358,29 +355,6 @@ function pinchTip(state,id) {
     const dy=-Math.min(69+Math.random()*22,Math.max(0,y-36))
     plant.axes.push(basilAxis(id+(side<0?'l':'r'),id,x,y,dx,dy,state.bioTime,2*hour,spread))
   }
-}
-
-function undoBasilCut(plant) {
-  const id=plant.cuts.pop()
-  if(id.startsWith('pick:'))return
-  if(id.startsWith('trim:')){
-    const old=plant.life.trims.pop()
-    Object.assign(plant.life.tips.find(t=>t.id===old.id),old)
-    return
-  }
-  if(id.startsWith('branch:'))return
-  if(id.startsWith('stem-')){
-    const [,stem,generation]=id.split('-')
-    plant.axes=plant.axes.filter(a=>a.id!==stem+generation+'L' && a.id!==stem+generation+'R')
-    plant.life.tips=plant.life.tips.filter(t=>plant.axes.some(a=>a.id===t.id)||plant.shoots.some(s=>s.id===t.id))
-    return
-  }
-  const axis=plant.axes.find(a=>a.id===id)
-  if(axis){
-    axis.pinchedAt=null
-    plant.axes=plant.axes.filter(a=>a.parent!==id)
-  }else plant.shoots.pop()
-  plant.life.tips=plant.life.tips.filter(t=>plant.axes.some(a=>a.id===t.id)||plant.shoots.some(s=>s.id===t.id))
 }
 
 function newShoot(state, source) {
