@@ -75,12 +75,19 @@ test('Schritte laufen auf einer Kopie, fehlerhafte Ergebnisse werden abgelehnt',
   assert.deepEqual(raw,before)
 })
 
+// Der Fünf-Sekunden-Takt darf zwischen Vergleichsstand und Update nichts speichern.
+function withoutTimer(text) {
+  const timer='let growthTimer=setInterval(refreshGrowth,5000)'
+  assert.equal(text.split(timer).length,2)
+  return text.replace(timer,'let growthTimer=0')
+}
+
 const oldCommit='1'.repeat(40),brokenCommit='2'.repeat(40),newCommit='3'.repeat(40)
 test('Geschenk-PWA · neues Format nach Update, fehlerhafte Zwischenversion und verlorene Antwort',{timeout:150000},async t=>{
   const {site,remote,origin}=await serveBuilds(t,'prod',{
-    [oldCommit]:{},
-    [brokenCommit]:{'beet.js':future('state=>{throw Error()}')},
-    [newCommit]:{'beet.js':future(addProbe)}
+    [oldCommit]:{'garten.js':withoutTimer},
+    [brokenCommit]:{'garten.js':withoutTimer,'beet.js':future('state=>{throw Error()}')},
+    [newCommit]:{'garten.js':withoutTimer,'beet.js':future(addProbe)}
   })
   const chrome=await launch(t)
   const js=chrome.evaluate
@@ -103,6 +110,9 @@ test('Geschenk-PWA · neues Format nach Update, fehlerhafte Zwischenversion und 
   await until(async()=>(await js('queryWorker(registration?.active)'))?.complete,'Offline bereit',500)
   await js("window.confirm=()=>true;configureSync(()=>({token:'fixture',auto:true}))")
   await js(`showPreview(${JSON.stringify(sample(current))},'Beispiel');$('acceptImport').click()`)
+  await idle()
+  // Offene Blüten jetzt als gesehen speichern, nicht erst nach einem späteren Neustart.
+  await js('refreshGrowth()')
   await idle()
   await js("runSync('create')")
   assert.equal(remote.history.length,1)
@@ -131,7 +141,7 @@ test('Geschenk-PWA · neues Format nach Update, fehlerhafte Zwischenversion und 
   })
 
   await t.test('Korrigiertes Update übernimmt denselben Garten und bewahrt das Original',async()=>{
-    await update(newCommit,'ready && syncStarted && !syncBusy && !localState.pending')
+    await update(newCommit,"document.readyState==='complete' && ready && syncStarted && !syncBusy && !localState.pending")
     const saved=await js('localState.saved')
     assert.equal(saved.schemaVersion,current+1)
     assert.equal(saved.settings.probe,1)
