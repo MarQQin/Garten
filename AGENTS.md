@@ -4,7 +4,7 @@ Lies zuerst [KONZEPT.md](KONZEPT.md). Antworte Martin knapp und technisch präzi
 
 ## Einstieg im nächsten Chat
 
-- **Stand 22.12.2026** · Version 2.11.0, Schema 16. Den ausgelieferten Test-Build über [version.json](https://marqqin.github.io/Garten/test/version.json) prüfen. Die Abnahme auf Martins iPad steht aus.
+- **Geschenkversion 2.11.0** · Schema 16, Commit `e482f6f`. Technische Abnahme bestanden, Martin bestätigt den Test auf seinem iPad. Tag `v2.11.0` ist freigegeben. [Veröffentlichung](DEPLOYMENT.md#veröffentlichung) für spätere Versionen nur auf ausdrücklichen Auftrag. Das Geschenk-iPad und die echte Sicherung dort sind noch offen.
 - **Versionswechsel prüfen.** Lies [DEPLOYMENT.md](DEPLOYMENT.md#deployment-stabilisieren). Vergleiche GitHub Actions, Pages und die tatsächlich laufende PWA. Auf 2.10.0 und älter liegen die Versionsinformationen im Zahnrad, ab 2.10.1 unter Uhr → ⋯ → **Wartung** → **Debug-Informationen**. Prüfe den Wechsel mit isolierten Daten, inklusive Netzabbruch, Wiederanlauf und Offline-Start.
 - **Bedienung und Spieltempo testen.** Nutze den [iPad-Testablauf](KONZEPT.md#beurteilung-am-ipad). Neue Aussaat keimt dreimal so schnell. Sechs Arten zeigen frühere Triebe, und Basilikum blüht bei täglicher Pflege etwa an Tag 6–7. [Tiere.md](Tiere.md) dokumentiert die Entscheidungen zur Rötelmaus.
 - **Betrieb und Wiederherstellung** stehen in [DEPLOYMENT.md](DEPLOYMENT.md). Testversion auf Martins iPad, Hauptentwicklung unter Windows 11 mit Chrome auf Sirius in `D:\PROGR\HTML\Garten`. Das zweite iPad gehört zum späteren Geschenk und steht Martin nicht zur Verfügung.
@@ -39,7 +39,7 @@ Die Browserfälle verwenden isolierte Profile und simulierte GitHub-Antworten. N
 ## Spielstände schützen
 
 1. [MarQQin/Garten](https://github.com/MarQQin/Garten) enthält den Code. [MarQQin/Garten-data](https://github.com/MarQQin/Garten-data) ist bewusst öffentlich. Nur Spielstände ohne vertrauliche Inhalte hochladen. Instanzen und Dateien strikt trennen. Lokal `dev.json`, Test-iPad `test.json`, später Geschenk `prod.json`.
-2. Das Geschenk ist noch nicht produktiv im Einsatz. Der öffentliche Hauptpfad liefert trotzdem einen alten Build. Für das aktuelle Beet ausschliesslich den Testpfad verwenden.
+2. Das Geschenk ist noch nicht produktiv im Einsatz. Der Hauptpfad ist für das Geschenk reserviert. Für Tests ausschliesslich den Testpfad verwenden.
 3. Ab Schema 16 bleibt jeder Garten lesbar. Ältere Testformate werden abgelehnt. Vor jeder Änderung am Format oder an geprüften Pflanzenzeiten [Formatänderungen](DEPLOYMENT.md#formatänderungen) lesen. Vor einer Umwandlung sichert die App das Original unverändert. Bei Inkompatibilität das Original erhalten. Neustart oder Löschen nur nach ausdrücklicher Zustimmung für den genannten Garten.
 4. Nach abgeschlossener Handlung Spielstand und offene Synchronisation gemeinsam in IndexedDB schreiben. Animationsbilder, Tropfen und die ersten Tierbesuche sind flüchtig. Keine Revision allein durch Beobachten einer Maus.
 5. Schema, Garten-ID, lokale Revision, bestätigte Datei-SHA und Code-Commit unterscheiden. Bei fehlenden lokalen Daten vorhandene Sicherung zuerst prüfen. Niemals automatisch eine leere Datei anlegen. Bei Konflikten beide Fassungen bewahren. Kein erzwungenes Überschreiben, keine blinde Wiederholung nach verlorener Antwort. Spätere lokale Änderungen bleiben offen.

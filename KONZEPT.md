@@ -76,7 +76,7 @@ Die [lokale Vorschau](http://localhost:5173/?maus=1) bietet freie Besuche und Er
 
 ## Beurteilung am iPad
 
-Die Abnahme von 2.11.0 auf Martins Test-iPad steht aus. Zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
+Martin hat 2.11.0 auf seinem Test-iPad erfolgreich geprüft. Für weitere Abnahmen zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
 
 | Aufgabe | Worauf achten? |
 | --- | --- |

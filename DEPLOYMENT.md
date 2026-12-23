@@ -1,16 +1,16 @@
 # Garten lokal und auf Pages
 
-## Kanäle und Versionsstand am 22.12.2026
+## Kanäle und Versionsstand zur Freigabe 2.11.0
 
 | Umgebung | Version | Verwendung |
 | --- | --- | --- |
 | [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
 | [Garten Test](https://marqqin.github.io/Garten/test/) | 2.11.0 · Schema 16 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
-| [Garten](https://marqqin.github.io/Garten/) | [1.0.0 · 4eb4eab](https://marqqin.github.io/Garten/version.json) · Tag `v1.0.0` · Schema 3 | Alter Geschenk-Build, öffentlich erreichbar. Das Geschenk ist noch nicht übergeben und es gibt keinen produktiven Spielbetrieb. |
+| [Garten](https://marqqin.github.io/Garten/) | [2.11.0 · e482f6f](https://marqqin.github.io/Garten/version.json) · Tag `v2.11.0` · Schema 16 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad steht aus. |
 
-Der [Pages-Lauf für 2.9.0](https://github.com/MarQQin/Garten/actions/runs/51116592769) hat Tests, Build und Deployment erfolgreich abgeschlossen. Auf dem Testpfad wurden `version.json` mit Kanal `test`, Commit `c3c07bbc11f5c9a5f1183454c872791ef0a9bb48` und `dirty: false` sowie die Startseite mit Futterschälchen und passender Skriptadresse geprüft. Der Geschenk-Build bleibt bei Tag `v1.0.0`. Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
+Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
 
-**Vor dem Verschenken** eine aktuelle Version mit Testdaten abnehmen, gezielt freigeben und den Hauptpfad kontrollieren. Der alte Geschenk-Build kann das heutige Beetformat nicht laden. Testformate vor Schema 16 werden nicht übernommen. Ab Schema 16 liest jede spätere Version ältere Gärten ein, siehe [Formatänderungen](#formatänderungen). Keine Freigabe durch blosses Erhöhen der App-Version.
+Testformate vor Schema 16 werden nicht übernommen. Ab Schema 16 liest jede spätere Version ältere Gärten ein, siehe [Formatänderungen](#formatänderungen). Keine Freigabe durch blosses Erhöhen der App-Version.
 
 [Spielkonzept](KONZEPT.md), [Arbeitsübergabe](AGENTS.md) und [Tierentwurf](Tiere.md) liegen im Projektordner. Sie gehören nicht zum PWA-Paket.
 
@@ -68,6 +68,18 @@ Eine neue Schemaversion ist nötig, sobald ein bereits gespeicherter Garten vom 
 `tests/migration.test.mjs` lädt jeden Beispielgarten und lässt ihn 30 Tage weiterwachsen. Der Chrome-Test wechselt eine simulierte Geschenk-PWA auf ein künftiges Format, einschliesslich fehlerhafter Zwischenversion, verlorener GitHub-Antwort, Offline-Neustart, Wiederherstellung einer alten Kopie und Laden auf einem leeren Gerät.
 
 ## Veröffentlichung
+
+### Freigabe 2.11.0
+
+Geprüft ist [`e482f6f`](https://github.com/MarQQin/Garten/commit/e482f6f3a96c9f12c2ee9ceac4da2de33e4a5f38) mit Schema 16. Martin bestätigt die Abnahme auf seinem Test-iPad. Das Geschenk-iPad steht noch aus.
+
+- Alle 112 automatisierten Tests bestanden. Zusätzlich liefen in Chrome und WebKit isolierte Geschenk-Builds mit Testdaten und simulierter GitHub-Sicherung. Geprüft wurden Spielen ohne Token, abgebrochener und beschädigter Download, Offline-Neustart, nachträgliche Einrichtung und einmalige Übernahme einer Offline-Änderung. Beide Builds verwendeten 2.11.0. Der Wechsel vom alten Geschenk-Build mit Schema 3 war kein Teil des Tests.
+- Lokal beide Kanäle aus dem geprüften Commit gebaut. Kanal, Versionsangabe, Manifest, Startadresse und alle 32 Prüfsummen je Kanal stimmen. Die lokale Vorschau unter `dist/` ist kein Freigabe-Tag. Für einen weiteren Build ein neues Zielverzeichnis verwenden.
+- Bei der Vorbereitung war der Dateibaum von `Garten-data/main` bei `508dfcf` leer. Vor der Übergabe den aktuellen Stand erneut prüfen. Bei einem erwarteten Spielstand die Historie prüfen und keine leere Sicherung anlegen.
+
+Martin hat den geprüften Commit als `v2.11.0` freigegeben. Der Dokumentationscommit auf main startet den Pages-Workflow mit dem neuen Tag. [Hauptpfad](https://marqqin.github.io/Garten/version.json) auf `prod`, `2.11.0`, `e482f6f` und `dirty: false` prüfen, [Testpfad](https://marqqin.github.io/Garten/test/version.json) auf `test` und den gebauten main-Commit. Erst danach den Geschenklink weitergeben und das [Geschenk-iPad einrichten](#geschenk-ipad-nach-freigabe-einrichten).
+
+### Ablauf für weitere Versionen
 
 Ein Push auf `main` baut die [Testversion](https://marqqin.github.io/Garten/test/).
 Die [Geschenkversion](https://marqqin.github.io/Garten/) folgt dem höchsten
@@ -279,7 +291,7 @@ Für 2.10.0 prüften Modelltests die Keimzeiten, die damaligen Zeitpläne und di
 
 ## Deployment stabilisieren
 
-Als Nächstes den gesamten Wechsel von einem installierten Build zum nächsten nachvollziehen. Ein konkreter Updatefehler auf Martins iPad ist bisher nicht dokumentiert.
+Für weitere Freigaben den gesamten Wechsel von einem installierten Build zum nächsten nachvollziehen. Ein konkreter Updatefehler auf Martins iPad ist bisher nicht dokumentiert.
 
 1. **Ausgangspunkt festhalten.** Auf Martins Test-iPad vor dem Update **Läuft hier**, **Veröffentlicht**, **GitHub · main**, **Offline-Betrieb** sowie lokale und bestätigte Gartenrevision notieren. Safari und installierte PWA getrennt erfassen. Bei abweichenden Ständen zuerst den laufenden Kanal, den letzten erfolgreichen Workflow und die [Versionsdatei](https://marqqin.github.io/Garten/test/version.json) vergleichen.
 2. **Zwei Builds isoliert testen.** Aus zwei Git-Ständen mit `node build.mjs <neues-Verzeichnis> <Commit>` je einen Build erzeugen. Nacheinander unter derselben lokalen Testadresse mit dem Pfad `/Garten/test/` ausliefern. Temporäres Browserprofil, Testdaten und simulierte GitHub-Antworten verwenden. Der normale Entwicklungsserver aktiviert keinen Service Worker. Im Workflow die Übergabe des geprüften Commits an Build und Deployment kontrollieren.
