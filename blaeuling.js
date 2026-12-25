@@ -87,7 +87,7 @@ function createBlueFigure(sex='male'){
   // wing: Winkel der Flügel über der Waagrechten in Grad. fold schiebt den
   // Vorderflügel in Ruhe nach hinten, rub reibt die Hinterflügel gegeneinander.
   // x und y in der Szene. lift: Fusspunkt über der Erde, null ohne Schatten.
-  function pose({heading=0,pitch=0,roll=0,x=0,y=0,size=30,wing=15,fold=0,legs=1,drink=0,rub=0,lift=null,sun=60,matt=0}){
+  function pose({heading=0,pitch=0,roll=0,x=0,y=0,size=36,wing=15,fold=0,legs=1,drink=0,rub=0,lift=null,sun=60,matt=0}){
     const rad=Math.PI/180,s=size/100
     root.setAttribute('transform',`translate(${x.toFixed(2)} ${y.toFixed(2)})`)
     const [ch,sh,cp,sp,cr,sr]=[heading,pitch,roll].flatMap(v=>[Math.cos(v*rad),Math.sin(v*rad)])
@@ -360,7 +360,7 @@ function bluePanel({paint,hold,next,scare,tempo,report}){
     glide:{x:400,y:depth-85,wing:8,pitch:8,legs:0,lift:115},
     down:{x:400,y:depth-85,wing:-38,pitch:16,legs:0,lift:115}
   }
-  const state={pose:'auto',rate:1,heading:-45,size:30,sex:'male',sun:60,matt:0}
+  const state={pose:'auto',rate:1,heading:-45,size:36,sex:'male',sun:60,matt:0}
   const panel=animalPanel('bluePreview','Hauhechel-Bläuling',button=>`
     <div>${button('pose',[['auto','Freie Besuche'],['visit','Blütenbesuch'],['circle','Rundflug'],['wings','Flügelöffnen']])}</div>
     <div><button id="blueCall">Nächster</button><button id="blueScare">Aufscheuchen</button><span id="blueAction"></span></div>
@@ -375,7 +375,7 @@ function bluePanel({paint,hold,next,scare,tempo,report}){
     <div>Flug ${button('pose',[['up','Oben'],['glide','Mitte'],['down','Unten']])}</div>
     <div>${button('sex',[['male','Männchen'],['female','Weibchen']])}</div>
     <div>${['→','↘','↓','↙','←','↖','↑','↗'].map((arrow,i)=>button('heading',[[i<5?45*i:45*i-360,arrow,`Richtung ${45*i} Grad`]])).join('')}</div>
-    <div>Spannweite ${button('size',[[26,'26'],[30,'30'],[36,'36']])}</div>
+    <div>Spannweite ${button('size',[[30,'30'],[36,'36'],[42,'42']])}</div>
     <div><label for="blueSun">Sonne O–S–W</label><input type="range" id="blueSun" min="0" max="180" value="${state.sun}"><label><input type="checkbox" id="blueMatt"> Trüb</label></div></details>`)
   let scene=null
   const player=animalPlayer('blue',{duration:()=>scene?.duration??0,rate:()=>state.rate,draw:()=>draw()})
