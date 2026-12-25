@@ -174,7 +174,8 @@ test('Bläuling · schläft nachts am Halm, besucht tags Blüten und fliegt bei 
   assert.deepEqual(await js('spot()'),bed)
   // Tagsüber wacht er auf und verlässt den Halm.
   assert.equal(await js('setSky(true)'),true)
-  await until(()=>js("(()=>{const p=spot();return !!p&&p[0]<1080&&p[0]>40})()"),'Abflug am Morgen',500)
+  // Das erste Ziel ist zufällig und kann auch das Gänseblümchen am selben Rand sein.
+  await until(()=>js(`(()=>{const p=spot();return !!p&&Math.hypot(p[0]-${bed[0]},p[1]-${bed[1]})>60})()`),'Abflug am Morgen',500)
   await js("Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});void 0")
   await new Promise(resolve=>setTimeout(resolve,120))
   const before=await js('spot()')
