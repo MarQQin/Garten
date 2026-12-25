@@ -532,7 +532,7 @@ function createVole(){
       }else route.cover=shelter.cover
     }
   }
-  return {redraw,notice,silence,nearFood,dropFood,reset(){
+  return {redraw,notice,silence,position:()=>animatedPoint,nearFood,dropFood,reset(){
     food=null
     $('foodLayer').replaceChildren()
     loaded=false

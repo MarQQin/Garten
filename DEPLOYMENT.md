@@ -33,6 +33,7 @@ Ab 2.10.1 führt die **Uhr → ⋯ → Wartung** zum Speicherstatus und zu verf�
 | `index.html`, `einstellungen.css` | Szene, SVG-Definitionen, Werkzeuge, Dialoge, Reihenfolge der klassischen Skripte |
 | `garten.js` | Start, Landschaft, Kamera, Pointer Events, Ton, Werkzeugmodi, Ansichtsaufbau, Zeitgeber und Speicherauslöser |
 | `mauswege.js`, `roetelmaus.js` | Deckung, Wege, Animation, Reaktionen, Futterkern und lokale Vorschau unter [localhost:5173/?maus=1](http://localhost:5173/?maus=1) |
+| `besuch.js`, `kaeferwege.js`, `laufkaefer.js` | Ab 2.12.0. Besuchsuhr, Wege, Flucht und Zeichnung des Goldlaufkäfers. Lokale Vorschau unter [localhost:5173/?tier=kaefer](http://localhost:5173/?tier=kaefer). `himmel.js` meldet den eingestellten Sonnenstand mit `garden-light` |
 | `giessen.wav`, `schere.wav`, `unterschlupf.wav`, `laufen.wav`, `rascheln.wav`, `knabbern.wav` | Lokale CC0-Aufnahmen. Binär ausliefern und beim Update im Offline-Paket prüfen. Quellen in [KONZEPT.md](KONZEPT.md). |
 | `beet.js` | Artenliste, freie Platzierung, Validierung des Gartens, Pflanzenzeit und Wachstumsereignisse |
 | `austrieb.js`, `datenformat.js`, `pflanzen.js` | Wasserhaushalt, Wachstum, Prüfung und Darstellung der ersten drei Arten. `specimen()` in `beet.js` vermittelt zwischen Beeteintrag und diesen Funktionen. |

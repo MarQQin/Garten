@@ -255,6 +255,18 @@ try {
 } catch (error) {
  console.warn('Rötelmaus konnte nicht gezeichnet werden',error)
 }
+let beetle
+try {
+ beetle=createBeetle()
+} catch (error) {
+ console.warn('Laufkäfer konnte nicht gezeichnet werden',error)
+}
+// Ein Fehler in der Tierdarstellung hält weder Garten noch andere Tiere auf.
+function animals(task){
+ for(const animal of [vole,beetle])if(animal)try{task(animal)}catch(error){
+   console.warn('Tier konnte nicht reagieren',error)
+ }
+}
 function paintWater(){
  $('wet').innerHTML=garden.wet.map(({x,y,amount})=>
    `<path transform="translate(${x} ${y}) rotate(${Math.sin(x)*17}) scale(${.45+amount*.7})" opacity="${Math.sqrt(amount)}" d="M-47-4Q-44-16-25-14Q-9-29 9-19Q23-23 30-12Q57-9 44 6Q49 14 31 13Q22 26 4 20Q-13 27-27 15Q-50 14-47-4Z"/>`
@@ -263,7 +275,7 @@ function paintWater(){
 
 function drawGarden(){
  if(displayed!==garden){
-   if(displayed)vole?.reset()
+   if(displayed)animals(a=>a.reset())
    displayed=garden
    previous=null
    setSound(garden.settings.sound)
@@ -296,7 +308,7 @@ function drawGarden(){
    views.set(slot,{group,root,hit,y})
  }
  // replaceChildren löst auch die Maus aus dem Beet. Die Pose bleibt erhalten.
- vole?.redraw()
+ animals(a=>a.redraw())
 }
 function cutPart(entry,b){
  if(entry.plant.stems){
@@ -420,7 +432,7 @@ function waterAt(p){
      {transform:move(p.x+dx*1.25,p.y+dy-8),opacity:0}
    ],{duration:350,easing:'ease-in'}).onfinish=()=>drop.remove()
  }
- vole?.notice(p,'water')
+ animals(a=>a.notice(p,'water'))
  return true
 }
 // Ein kurzer Tipp und ein ganzer Giesszug sind jeweils eine Handlung.
@@ -616,12 +628,12 @@ function finishGesture(point){
    if(!cut)return false
    previous=structuredClone(cut.e)
    cutPart(cut.e,cut.part)
-   vole?.notice(tip,'cut')
+   animals(a=>a.notice(tip,'cut'))
  }else if(kind==='shovel'){
    if(!root)return false
    previous=structuredClone(root)
    garden.plants.splice(garden.plants.indexOf(root),1)
-   vole?.notice(root,'dig')
+   animals(a=>a.notice(root,'dig'))
    digSound()
  }
  return true

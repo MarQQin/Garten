@@ -72,6 +72,16 @@ Die Rötelmaus erscheint selbständig am linken Beetrand. Sie schaut kurz hervor
 
 Die [lokale Vorschau](http://localhost:5173/?maus=1) bietet freie Besuche und Erkundungsgänge. **Nächster** wählt einen neuen Weg. Die beiden festen Szenen lassen sich für Vergleiche wiederholen. Der **Rundlauf** zeigt alle acht Laufrichtungen in 45°-Schritten. Unter **Standbilder und Zeichnung** wählen die Pfeile einzelne Ansichten. [Tiere.md](Tiere.md) enthält den ursprünglichen Entwurf.
 
+## Goldlaufkäfer
+
+Ab 2.12.0 auf Garten Test, nicht in der Geschenkversion 2.11.1. *Carabus auratus* ist tagaktiv und flugunfähig. Er wohnt unter drei flachen Steinen am Saum, läuft kurze Strecken, hält an und tastet mit den Fühlern. Die Wege führen am Rand entlang und bevorzugen Blattdeckung. Beute zeigt das Spiel nicht.
+
+- **Zeit:** Er kommt nur, wenn am Himmel die Sonne über dem Horizont steht. Massgeblich ist die an der Uhr eingestellte Himmelszeit, nicht die Uhrzeit des Geräts. Wer abends spielt, kann auf Tag stellen und ihn sehen. Ein laufender Besuch endet auch nach Sonnenuntergang normal.
+- **Besuche:** Der erste beginnt nach 6–14 Sekunden mit einem sichtbaren Stein, weitere nach 50–140 Sekunden. In Einstellungen und Hintergrund ruht die Zeit.
+- **Reaktionen:** Naher Guss, Graben und die Maus treiben ihn unter einen Stein. Bei grösserem Abstand und beim Schneiden hält er kurz inne. Er verändert weder Garten noch Spielstand.
+
+Die [lokale Vorschau](http://localhost:5173/?tier=kaefer) zeigt freie Besuche, feste Läufe, Zeitlupe und Standbilder.
+
 [AGENTS.md](AGENTS.md) beschreibt die Arbeitsweise im nächsten Chat. [DEPLOYMENT.md](DEPLOYMENT.md) enthält die technische Übersicht, Startbefehle, Testwege, Datensicherung und Freigabe.
 
 ## Beurteilung am iPad

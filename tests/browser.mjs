@@ -104,7 +104,7 @@ async function start(profile,setStop) {
   }
   async function visit(origin,preview=false) {
     if (!/^http:\/\/127\.0\.0\.1:\d+(\/Garten(\/test)?)?$/.test(origin)) throw Error('Nur lokale Testserver erlaubt')
-    const url=origin+'/?instanz=dev&test='+serial+(preview?'&maus=1':'')
+    const url=origin+'/?instanz=dev&test='+serial+(preview?'&'+(preview===true?'maus=1':preview):'')
     await call('Page.navigate',{url})
     await until(()=>evaluate(`location.href===${JSON.stringify(url)} && document.readyState==='complete' &&
       typeof syncStarted!=='undefined' && syncStarted && !syncBusy && ready && !localState.pending &&

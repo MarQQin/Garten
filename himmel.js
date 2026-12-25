@@ -128,6 +128,7 @@
    slider.setAttribute('aria-valuetext',delta)
    sky=firmament.observe(moment,site.lat,site.lon)
    illuminate()
+   window.dispatchEvent(new CustomEvent('garden-light',{detail:{alt:sky.sun.alt,az:sky.sun.az,day:sky.day}}))
    if(!frame)frame=requestAnimationFrame(render)
  }
  function toggle(open){
