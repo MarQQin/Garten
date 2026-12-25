@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Mein Beet</title>
-<meta name="app-version" content="2.13.0">
+<meta name="app-version" content="2.14.0">
 <link data-audio="pour" rel="preload" as="fetch" crossorigin href="giessen.wav">
 <link data-audio="cut" rel="preload" as="fetch" crossorigin href="schere.wav">
 <link data-audio="shelter" rel="preload" as="fetch" crossorigin href="unterschlupf.wav">
@@ -34,7 +34,7 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
 .object{cursor:grab;filter:drop-shadow(5px 8px 3px #482c1955)}
 .object.held{cursor:grabbing;filter:drop-shadow(10px 16px 6px #38261b55)}
 #plots .target{filter:brightness(1.2) drop-shadow(0 0 5px #ffedaa)}
-#vole:not(.close) .detail,#beetle:not(.close) .detail,#blue:not(.close) .detail{display:none}
+#vole:not(.close) .detail,#beetle:not(.close) .detail,#blue:not(.close) .detail,#hare:not(.close) .detail{display:none}
 #undo{left:134px;font-size:30px}
 .plant .selected,.seedling .selected{filter:drop-shadow(0 0 5px #ffed88);translate:0 -5px}
 .fruitTarget{display:none}
@@ -129,6 +129,7 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
 </g>
 <path d="M-1200 190Q480 138 2250 186V1650H-1200Z" fill="url(#grass)"/>
 <g id="meadow"/>
+<g id="hareGround" pointer-events="none"/>
 
 <use href="#border" stroke="#728341" stroke-width="19" fill="#533521"/>
 <use href="#border" stroke="#673c28" stroke-width="7" fill="url(#earth)"/>
@@ -427,6 +428,8 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
 <script src="laufkaefer.js"></script>
 <script src="falterflug.js"></script>
 <script src="blaeuling.js"></script>
+<script src="hasengang.js"></script>
+<script src="feldhase.js"></script>
 <script src="garten.js"></script>
 <script src="einstellungen.js"></script>
 <script src="sicherung.js"></script>

@@ -92,6 +92,16 @@ Ab 2.13.0 auf Garten Test, nicht in der Geschenkversion 2.11.1. *Polyommatus ica
 
 Die [lokale Vorschau](http://localhost:5173/?tier=blaeuling) zeigt freie Besuche, feste Szenen, Zeitlupe und Standbilder. Ihr Thymian gehört nicht zum Garten.
 
+## Feldhase
+
+Ab 2.14.0 auf Garten Test, nicht in der Geschenkversion 2.11.1. *Lepus europaeus* grast in den Wiesenecken links und rechts hinter dem Beet. Mit Körperlänge 64 ist er bewusst viel kleiner als in Wirklichkeit und wirkt dadurch weiter entfernt.
+
+- **Zeit:** Massgeblich ist die eingestellte Himmelszeit. Er kommt in Dämmerung und Nacht, zuerst nach 8–16 Sekunden, später nach 40–110 Sekunden. Wird es hell, beendet er den Besuch ruhig.
+- **Besuch:** Er hoppelt vom Bildrand herein, frisst, lauscht, richtet sich auf, dreht um und hoppelt wieder hinaus, manchmal hinter dem Beet hindurch. Er frisst nur Wiesengras.
+- **Reaktionen:** Bei Giessen, Schneiden oder Graben in mittlerer Entfernung drückt er sich mit angelegten Ohren flach. Bei einer weiteren Störung kurz darauf oder in unmittelbarer Nähe flieht er, teils mit einem Haken. Danach bleibt er mindestens 70 Sekunden weg. Er verändert weder Garten noch Spielstand.
+
+Die [lokale Vorschau](http://localhost:5173/?tier=hase) zeigt freie Besuche, feste Szenen, Zeitlupe und Standbilder.
+
 [AGENTS.md](AGENTS.md) beschreibt die Arbeitsweise im nächsten Chat. [DEPLOYMENT.md](DEPLOYMENT.md) enthält die technische Übersicht, Startbefehle, Testwege, Datensicherung und Freigabe.
 
 ## Beurteilung am iPad
