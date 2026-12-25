@@ -1,12 +1,12 @@
 # Garten lokal und auf Pages
 
-## Kanäle und Versionsstand zur Freigabe 2.11.0
+## Kanäle und Versionsstand zur Freigabe 2.11.1
 
 | Umgebung | Version | Verwendung |
 | --- | --- | --- |
 | [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
-| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.11.0 · Schema 16 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
-| [Garten](https://marqqin.github.io/Garten/) | [2.11.0 · e482f6f](https://marqqin.github.io/Garten/version.json) · Tag `v2.11.0` · Schema 16 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad steht aus. |
+| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.11.1 · Schema 16 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
+| [Garten](https://marqqin.github.io/Garten/) | [2.11.1 · 246e7df](https://marqqin.github.io/Garten/version.json) · Tag `v2.11.1` · Schema 16 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad steht aus. |
 
 Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
 
@@ -26,7 +26,7 @@ localhost und GitHub Pages greifen auf unterschiedliche lokale Speicher zu.
 Auch `127.0.0.1` und `localhost` sind unterschiedliche Ursprünge.
 Ab 2.10.1 führt die **Uhr → ⋯ → Wartung** zum Speicherstatus und zu verfügbaren Aktualisierungen. Mit **Debug-Informationen** werden Versionsvergleich, Gartenort, Sicherung und Wiederherstellung sichtbar. In älteren Builds führt das Zahnrad dorthin. Der Instanzwechsel unter Debug auf dem Entwicklungsserver ändert nur den lokalen Speicherplatz.
 
-## Code und Datenfluss der Version 2.11.0
+## Code und Datenfluss der Version 2.11.1
 
 | Dateien | Zuständigkeit |
 | --- | --- |
@@ -68,6 +68,10 @@ Eine neue Schemaversion ist nötig, sobald ein bereits gespeicherter Garten vom 
 `tests/migration.test.mjs` lädt jeden Beispielgarten und lässt ihn 30 Tage weiterwachsen. Der Chrome-Test wechselt eine simulierte Geschenk-PWA auf ein künftiges Format, einschliesslich fehlerhafter Zwischenversion, verlorener GitHub-Antwort, Offline-Neustart, Wiederherstellung einer alten Kopie und Laden auf einem leeren Gerät.
 
 ## Veröffentlichung
+
+### Freigabe 2.11.1
+
+Martin hat [`246e7df`](https://github.com/MarQQin/Garten/commit/246e7df08c736744dee84d607c4138a05f9cc194) nach einem kurzen Test auf seinem iPad als `v2.11.1` freigegeben. Einzige Änderung an der App ist die [Wiederherstellung des Tons](#tonausfall-auf-dem-ipad), Schema 16 bleibt. Alle 113 automatisierten Tests bestanden lokal und in GitHub Actions.
 
 ### Freigabe 2.11.0
 
@@ -291,9 +295,9 @@ Für 2.10.0 prüften Modelltests die Keimzeiten, die damaligen Zeitpläne und di
 
 ### Tonausfall auf dem iPad
 
-Gelegentlich verstummen auf dem iPad alle Geräusche bis zum Neustart. Vermutete Ursache ist ein `AudioContext`, den iPadOS nach einer Unterbrechung nicht wieder startet. Ähnliche Fälle beschreiben [WebKit 273511](https://bugs.webkit.org/show_bug.cgi?id=273511) und [291892](https://bugs.webkit.org/show_bug.cgi?id=291892). Ab 2.11.1 baut `garten.js` den Kontext am Ende der ersten Berührung nach einer Rückkehr in die App neu auf. Dasselbe geschieht, wenn er 1,5 s nach einer Berührung nicht läuft oder seine Uhr steht. Diese erste Berührung kann stumm bleiben. **Debug-Informationen → Ton** zeigt Zustand, Neuaufbauten seit dem Start und den letzten Fehler.
+Bis 2.11.0 verstummten auf Martins iPad nach jedem App-Wechsel alle Geräusche bis zum Neustart. Vermutete Ursache ist ein `AudioContext`, den iPadOS nach einer Unterbrechung nicht wieder startet. Ähnliche Fälle beschreiben [WebKit 273511](https://bugs.webkit.org/show_bug.cgi?id=273511) und [291892](https://bugs.webkit.org/show_bug.cgi?id=291892). Ab 2.11.1 baut `garten.js` den Kontext am Ende der ersten Berührung nach einer Rückkehr in die App neu auf. Dasselbe geschieht, wenn er 1,5 s nach einer Berührung nicht läuft oder seine Uhr steht. Diese erste Berührung kann stumm bleiben. **Debug-Informationen → Ton** zeigt Zustand, Neuaufbauten seit dem Start und den letzten Fehler.
 
-`tests/ton.test.mjs` simuliert die Ausfälle in Chrome. Ob die Korrektur den Ausfall auf dem iPad behebt, ist noch nicht bestätigt.
+`tests/ton.test.mjs` simuliert die Ausfälle in Chrome. Nach einem kurzen Test mit 2.11.1 auf seinem iPad meldet Martin den Ausfall als scheinbar behoben. Eine längere Beobachtung steht aus.
 
 ## Deployment stabilisieren
 

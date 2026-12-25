@@ -4,7 +4,7 @@ Lies zuerst [KONZEPT.md](KONZEPT.md). Antworte Martin knapp und technisch präzi
 
 ## Einstieg im nächsten Chat
 
-- **Geschenkversion 2.11.0** · Schema 16, Commit `e482f6f`. Technische Abnahme bestanden, Martin bestätigt den Test auf seinem iPad. Tag `v2.11.0` ist freigegeben. [Veröffentlichung](DEPLOYMENT.md#veröffentlichung) für spätere Versionen nur auf ausdrücklichen Auftrag. Das Geschenk-iPad und die echte Sicherung dort sind noch offen.
+- **Geschenkversion 2.11.1** · Schema 16, Commit `246e7df`. Technische Abnahme bestanden, Martin hat die Tonkorrektur kurz auf seinem iPad getestet. Tag `v2.11.1` ist freigegeben. [Veröffentlichung](DEPLOYMENT.md#veröffentlichung) für spätere Versionen nur auf ausdrücklichen Auftrag. Das Geschenk-iPad und die echte Sicherung dort sind noch offen.
 - **Versionswechsel prüfen.** Lies [DEPLOYMENT.md](DEPLOYMENT.md#deployment-stabilisieren). Vergleiche GitHub Actions, Pages und die tatsächlich laufende PWA. Auf 2.10.0 und älter liegen die Versionsinformationen im Zahnrad, ab 2.10.1 unter Uhr → ⋯ → **Wartung** → **Debug-Informationen**. Prüfe den Wechsel mit isolierten Daten, inklusive Netzabbruch, Wiederanlauf und Offline-Start.
 - **Bedienung und Spieltempo testen.** Nutze den [iPad-Testablauf](KONZEPT.md#beurteilung-am-ipad). Neue Aussaat keimt dreimal so schnell. Sechs Arten zeigen frühere Triebe, und Basilikum blüht bei täglicher Pflege etwa an Tag 6–7. [Tiere.md](Tiere.md) dokumentiert die Entscheidungen zur Rötelmaus.
 - **Betrieb und Wiederherstellung** stehen in [DEPLOYMENT.md](DEPLOYMENT.md). Testversion auf Martins iPad, Hauptentwicklung unter Windows 11 mit Chrome auf Sirius in `D:\PROGR\HTML\Garten`. Das zweite iPad gehört zum späteren Geschenk und steht Martin nicht zur Verfügung.
