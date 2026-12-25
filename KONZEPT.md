@@ -26,8 +26,8 @@ Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund li
 | Schneiden | Schere direkt ziehen. Die Werkzeugspitze liegt bei Touch 48 SVG-Einheiten oberhalb des Fingers. Nur das aktuelle Ziel leuchtet. Loslassen schneidet. Die Schaufel entfernt eine ganze Pflanze an ihrer Basis. |
 | Rückgängig | Eine lokale Rücknahme für den letzten Schnitt oder das Ausgraben, solange der Pfeil sichtbar ist. Kein dauerhafter Verlauf. Aussaat und Ernte können die Rücknahme verwerfen. |
 | Beobachten | Mit freier Hand reife Erdbeeren pflücken oder eine Mimose berühren. Zwei Finger zoomen und schwenken, am Desktop geht auch das Mausrad. Durch Ziehen im Himmel mehr vom Firmament zeigen. |
-| Ton | Lautsprecher antippen. |
-| Wartung | Uhr → ⋯ → **Wartung**. Der Dialog zeigt den Speicherstatus in Alltagssprache und bietet bei Bedarf eine Aktualisierung an. **Debug-Informationen** öffnet die technischen Einstellungen für Ort, Versionsvergleich, Sicherung und Wiederherstellung. |
+| Ton | Lautsprecher antippen. Nach der Rückkehr in die App kann die erste Berührung stumm bleiben. |
+| Wartung | Uhr → ⋯ → **Wartung**. Der Dialog zeigt den Speicherstatus in Alltagssprache und bietet bei Bedarf eine Aktualisierung an. **Debug-Informationen** öffnet die technischen Einstellungen für Ort, Versionsvergleich, Tonzustand, Sicherung und Wiederherstellung. |
 
 ## Pflanzen
 

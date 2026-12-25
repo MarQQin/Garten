@@ -2,7 +2,7 @@
 
 Ursprünglicher Entwurf vom 21.12.2026 auf Basis von 2.5.1 · aktualisiert am 22.12.2026
 
-**Stand 2.9.0** · Die Rötelmaus ist auf [Garten Test](https://marqqin.github.io/Garten/test/) verfügbar. Die Abschnitte unten enthalten auch frühere Vorschläge. Das umgesetzte Verhalten steht in [KONZEPT.md](KONZEPT.md#rötelmaus). Die Erprobung auf dem Test-iPad steht aus.
+**Stand 2.11.1** · Die Rötelmaus ist in [Garten Test](https://marqqin.github.io/Garten/test/) und in der [Geschenkversion](https://marqqin.github.io/Garten/) enthalten. Die Abschnitte unten enthalten auch frühere Vorschläge. Das umgesetzte Verhalten steht in [KONZEPT.md](KONZEPT.md#rötelmaus). Martin hat 2.11.0 auf seinem Test-iPad abgenommen. Einzelergebnisse zur Maus sind nicht dokumentiert.
 
 ## 1. Die erste Begegnung
 

@@ -4,10 +4,12 @@ Lies zuerst [KONZEPT.md](KONZEPT.md). Antworte Martin knapp und technisch präzi
 
 ## Einstieg im nächsten Chat
 
-- **Geschenkversion 2.11.1** · Schema 16, Commit `246e7df`. Technische Abnahme bestanden, Martin hat die Tonkorrektur kurz auf seinem iPad getestet. Tag `v2.11.1` ist freigegeben. [Veröffentlichung](DEPLOYMENT.md#veröffentlichung) für spätere Versionen nur auf ausdrücklichen Auftrag. Das Geschenk-iPad und die echte Sicherung dort sind noch offen.
+- **Geschenkversion 2.11.1** · Schema 16, Commit `246e7df`. Technische Abnahme bestanden, Martin hat die Tonkorrektur kurz auf seinem iPad getestet. Tag `v2.11.1` ist freigegeben. [Veröffentlichung](DEPLOYMENT.md#veröffentlichung) für spätere Versionen nur auf ausdrücklichen Auftrag. Einrichtung und Sicherung auf dem Geschenk-iPad sind nicht dokumentiert.
+- **Als Nächstes ein neues Feature.** Martin beschreibt es im neuen Chat. Es erscheint getrennt von der Tonkorrektur, voraussichtlich als 2.12.0, zuerst nur auf dem Testkanal. Ändert es das Speicherformat oder geprüfte Pflanzenzeiten, gilt [Formatänderungen](DEPLOYMENT.md#formatänderungen) mit Schema 17.
+- **Ton beobachten.** Meldet Martin erneut einen Ausfall, zuerst nach der Zeile **Ton** in den Debug-Informationen fragen. Hintergrund unter [Tonausfall auf dem iPad](DEPLOYMENT.md#tonausfall-auf-dem-ipad).
 - **Versionswechsel prüfen.** Lies [DEPLOYMENT.md](DEPLOYMENT.md#deployment-stabilisieren). Vergleiche GitHub Actions, Pages und die tatsächlich laufende PWA. Auf 2.10.0 und älter liegen die Versionsinformationen im Zahnrad, ab 2.10.1 unter Uhr → ⋯ → **Wartung** → **Debug-Informationen**. Prüfe den Wechsel mit isolierten Daten, inklusive Netzabbruch, Wiederanlauf und Offline-Start.
 - **Bedienung und Spieltempo testen.** Nutze den [iPad-Testablauf](KONZEPT.md#beurteilung-am-ipad). Neue Aussaat keimt dreimal so schnell. Sechs Arten zeigen frühere Triebe, und Basilikum blüht bei täglicher Pflege etwa an Tag 6–7. [Tiere.md](Tiere.md) dokumentiert die Entscheidungen zur Rötelmaus.
-- **Betrieb und Wiederherstellung** stehen in [DEPLOYMENT.md](DEPLOYMENT.md). Testversion auf Martins iPad, Hauptentwicklung unter Windows 11 mit Chrome auf Sirius in `D:\PROGR\HTML\Garten`. Das zweite iPad gehört zum späteren Geschenk und steht Martin nicht zur Verfügung.
+- **Betrieb und Wiederherstellung** stehen in [DEPLOYMENT.md](DEPLOYMENT.md). Testversion auf Martins iPad, Hauptentwicklung unter Windows 11 mit Chrome auf Sirius in `D:\PROGR\HTML\Garten`. Das zweite iPad gehört zum Geschenk und steht Martin nicht zur Verfügung.
 - Alle vier Markdown-Dateien werden in Git geführt. Keine Screenshots, Zugangsdaten oder fremden Änderungen mit einem App-Push veröffentlichen.
 
 ## GitHub-Zugriff aus der Codex-Sandbox auf Sirius
@@ -17,6 +19,8 @@ In der Sandbox scheiterte die externe Namensauflösung für `github.com`, `api.g
 1. Bei diesen Fehlern den benötigten Netzwerkbefehl über `exec_command` mit `sandbox_permissions: "require_escalated"` und einer kurzen deutschen `justification` erneut ausführen. Das sind Werkzeugparameter. Als lesender Gegencheck eignet sich `git ls-remote origin refs/heads/main`.
 2. Funktioniert der Gegencheck, den beauftragten Git- oder Pages-Zugriff mit derselben Berechtigung fortsetzen. DNS, Proxy und Zugangsdaten auf Sirius unverändert lassen. Einen Push nur auf Martins Auftrag ausführen.
 3. Der separate GitHub-Zugang kann unabhängig von der Shell funktionieren. Ein dort erstellter Commit aktualisiert die lokalen Git-Referenzen nicht. Auch `git status -sb` vergleicht nur mit dem zuletzt abgerufenen Stand. Für den Abgleich `git fetch origin main`, dann `git log --oneline HEAD..origin/main` und `git diff --stat origin/main --` verwenden. Lokale Änderungen vor einer Übernahme prüfen und erhalten.
+
+Auf Sirius ist die GitHub CLI `gh` nicht installiert (Stand 25.12.2026). Actions-Läufe lassen sich ohne Anmeldung über `https://api.github.com/repos/MarQQin/Garten/actions/runs?head_sha=<Commit>` lesen. `Run workflow` geht so nicht. Nach einem neuen Tag startet auch ein Push auf `main` den Workflow.
 
 ## Lokaler Ablauf
 
@@ -38,8 +42,8 @@ Die Browserfälle verwenden isolierte Profile und simulierte GitHub-Antworten. N
 
 ## Spielstände schützen
 
-1. [MarQQin/Garten](https://github.com/MarQQin/Garten) enthält den Code. [MarQQin/Garten-data](https://github.com/MarQQin/Garten-data) ist bewusst öffentlich. Nur Spielstände ohne vertrauliche Inhalte hochladen. Instanzen und Dateien strikt trennen. Lokal `dev.json`, Test-iPad `test.json`, später Geschenk `prod.json`.
-2. Das Geschenk ist noch nicht produktiv im Einsatz. Der Hauptpfad ist für das Geschenk reserviert. Für Tests ausschliesslich den Testpfad verwenden.
+1. [MarQQin/Garten](https://github.com/MarQQin/Garten) enthält den Code. [MarQQin/Garten-data](https://github.com/MarQQin/Garten-data) ist bewusst öffentlich. Nur Spielstände ohne vertrauliche Inhalte hochladen. Instanzen und Dateien strikt trennen. Lokal `dev.json`, Test-iPad `test.json`, Geschenk `prod.json`.
+2. Das Geschenk als produktiv behandeln, auch wenn die Einrichtung auf dem iPad nicht dokumentiert ist. Der Hauptpfad ist dafür reserviert. Für Tests ausschliesslich den Testpfad verwenden.
 3. Ab Schema 16 bleibt jeder Garten lesbar. Ältere Testformate werden abgelehnt. Vor jeder Änderung am Format oder an geprüften Pflanzenzeiten [Formatänderungen](DEPLOYMENT.md#formatänderungen) lesen. Vor einer Umwandlung sichert die App das Original unverändert. Bei Inkompatibilität das Original erhalten. Neustart oder Löschen nur nach ausdrücklicher Zustimmung für den genannten Garten.
 4. Nach abgeschlossener Handlung Spielstand und offene Synchronisation gemeinsam in IndexedDB schreiben. Animationsbilder, Tropfen und die ersten Tierbesuche sind flüchtig. Keine Revision allein durch Beobachten einer Maus.
 5. Schema, Garten-ID, lokale Revision, bestätigte Datei-SHA und Code-Commit unterscheiden. Bei fehlenden lokalen Daten vorhandene Sicherung zuerst prüfen. Niemals automatisch eine leere Datei anlegen. Bei Konflikten beide Fassungen bewahren. Kein erzwungenes Überschreiben, keine blinde Wiederholung nach verlorener Antwort. Spätere lokale Änderungen bleiben offen.

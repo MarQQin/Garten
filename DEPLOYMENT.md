@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
 | [Garten Test](https://marqqin.github.io/Garten/test/) | 2.11.1 · Schema 16 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
-| [Garten](https://marqqin.github.io/Garten/) | [2.11.1 · 246e7df](https://marqqin.github.io/Garten/version.json) · Tag `v2.11.1` · Schema 16 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad steht aus. |
+| [Garten](https://marqqin.github.io/Garten/) | [2.11.1 · 246e7df](https://marqqin.github.io/Garten/version.json) · Tag `v2.11.1` · Schema 16 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad ist nicht dokumentiert. |
 
 Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
 
@@ -75,7 +75,7 @@ Martin hat [`246e7df`](https://github.com/MarQQin/Garten/commit/246e7df08c736744
 
 ### Freigabe 2.11.0
 
-Geprüft ist [`e482f6f`](https://github.com/MarQQin/Garten/commit/e482f6f3a96c9f12c2ee9ceac4da2de33e4a5f38) mit Schema 16. Martin bestätigt die Abnahme auf seinem Test-iPad. Das Geschenk-iPad steht noch aus.
+Geprüft ist [`e482f6f`](https://github.com/MarQQin/Garten/commit/e482f6f3a96c9f12c2ee9ceac4da2de33e4a5f38) mit Schema 16. Martin bestätigt die Abnahme auf seinem Test-iPad.
 
 - Alle 112 automatisierten Tests bestanden. Zusätzlich liefen in Chrome und WebKit isolierte Geschenk-Builds mit Testdaten und simulierter GitHub-Sicherung. Geprüft wurden Spielen ohne Token, abgebrochener und beschädigter Download, Offline-Neustart, nachträgliche Einrichtung und einmalige Übernahme einer Offline-Änderung. Beide Builds verwendeten 2.11.0. Der Wechsel vom alten Geschenk-Build mit Schema 3 war kein Teil des Tests.
 - Lokal beide Kanäle aus dem geprüften Commit gebaut. Kanal, Versionsangabe, Manifest, Startadresse und alle 32 Prüfsummen je Kanal stimmen. Die lokale Vorschau unter `dist/` ist kein Freigabe-Tag. Für einen weiteren Build ein neues Zielverzeichnis verwenden.
@@ -291,7 +291,7 @@ Beim [ersten Lauf für 2.9.0](https://github.com/MarQQin/Garten/actions/runs/511
 
 `tests/giessen.test.mjs`, `tests/mauswege.test.mjs` und `tests/roetelmaus.test.mjs` prüfen unter anderem Dauergiessen, Ton, Wegwahl, Füttern und den Schutz des Spielstands. Die Browserfälle laufen mit Chrome und simulierten GitHub-Antworten. Die früheren WebKit-Versuche unter Windows betrafen ältere Versionen. Für 2.9.0 sind weder eine WebKit-Simulation noch ein vollständiger Test auf dem iPad dokumentiert.
 
-Für 2.10.0 prüften Modelltests die Keimzeiten, die damaligen Zeitpläne und die vorgezogene Basilikumblüte. Auf Sirius wurden die Browserfälle für Speicherung und Wiederherstellung mit Edge geprüft. Ein ergänzender Edge-Test bestätigte sichtbare Basilikumblüten nach 72, 78 und 84 Stunden Pflanzenzeit. Die Abnahme auf dem iPad steht aus.
+Für 2.10.0 prüften Modelltests die Keimzeiten, die damaligen Zeitpläne und die vorgezogene Basilikumblüte. Auf Sirius wurden die Browserfälle für Speicherung und Wiederherstellung mit Edge geprüft. Ein ergänzender Edge-Test bestätigte sichtbare Basilikumblüten nach 72, 78 und 84 Stunden Pflanzenzeit. Auf dem iPad hat Martin erst 2.11.0 abgenommen.
 
 ### Tonausfall auf dem iPad
 
