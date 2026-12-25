@@ -53,6 +53,10 @@ function save(){
  }catch{failed()}
 }
 let audio,gain,sound=true,noise,pourSource
+// iPadOS kann einen unterbrochenen Kontext stumm lassen, auch wenn er «running» meldet.
+// Dann ersetzt ihn die nächste abgeschlossene Berührung durch einen neuen.
+let audioStale='',audioCheck=0
+const audioLog={rebuilds:0,last:'',error:''}
 const soundBuffers={}
 const soundFiles=Array.from(document.querySelectorAll('link[data-audio]'),link=>({
  name:link.dataset.audio,
@@ -60,23 +64,70 @@ const soundFiles=Array.from(document.querySelectorAll('link[data-audio]'),link=>
 }))
 // Auch ein Tipp ins leere Beet gibt den Ton für spätere freie Besuche frei.
 for(const event of ['pointerdown','pointerup','click'])document.addEventListener(event,e=>{
- if(e.isTrusted&&audio?.state!=='running')enableAudio()
+ if(!e.isTrusted||!sound)return
+ // Safari gibt den Ton bei Touch erst am Ende der Berührung frei.
+ const released=e.type!=='pointerdown'
+ if(released&&audioStale)rebuildAudio()
+ if(audio?.state!=='running')enableAudio()
+ if(released)checkAudio()
 },{capture:true})
+function audioChanged(){
+ window.dispatchEvent(new Event('garden-audio'))
+}
+function audioFailed(error){
+ audioLog.error=error?.name||'Unbekannter Fehler'
+ audioChanged()
+}
+function openAudio(){
+ const context=new AudioContext()
+ audio=context
+ gain=context.createGain()
+ gain.connect(context.destination)
+ context.onstatechange=()=>{if(audio===context)audioChanged()}
+ // Decodierte Aufnahmen gelten auch in einem späteren Kontext.
+ for(const {name,bytes} of soundFiles)if(!soundBuffers[name])bytes.then(async data=>{
+   if(data&&!soundBuffers[name])soundBuffers[name]=await context.decodeAudioData(data.slice(0))
+ }).catch(()=>{}) // Eine fehlende Aufnahme blockiert weder Garten noch andere Töne.
+ if(noise)return
+ noise=context.createBuffer(1,Math.ceil(context.sampleRate*.09),context.sampleRate)
+ const samples=noise.getChannelData(0)
+ for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1
+}
 function enableAudio(){
  if(!sound||!window.AudioContext)return
- if(!audio){
-   audio=new AudioContext()
-   gain=audio.createGain()
-   gain.connect(audio.destination)
-   for(const {name,bytes} of soundFiles)bytes.then(async data=>{
-     if(data)soundBuffers[name]=await audio.decodeAudioData(data)
-   }).catch(()=>{}) // Eine fehlende Aufnahme blockiert weder Garten noch andere Töne.
-   noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*.09),audio.sampleRate)
-   const samples=noise.getChannelData(0)
-   for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1
- }
+ if(!audio)openAudio()
  gain.gain.value=1
- if(audio.state!=='running')audio.resume().catch(()=>{})
+ if(audio.state!=='running')audio.resume().catch(audioFailed)
+}
+function rebuildAudio(){
+ const old=audio,reason=audioStale
+ stopPour()
+ vole?.silence()
+ clearTimeout(audioCheck)
+ audioCheck=0
+ try{openAudio()}catch(error){return audioFailed(error)}
+ audioStale=''
+ audioLog.rebuilds++
+ audioLog.last=reason+' · '+new Date().toLocaleTimeString('de-CH')
+ old.onstatechange=null
+ old.close().catch(()=>{})
+ audioChanged()
+}
+// Eine stehende Audiouhr verrät eine Ausgabe, die trotz «running» nicht läuft.
+function checkAudio(){
+ if(!audio||audioCheck)return
+ const context=audio,start=context.currentTime
+ audioCheck=setTimeout(()=>{
+   audioCheck=0
+   if(!sound||document.hidden||context!==audio)return
+   if(context.state!=='running')audioStale='Zustand '+context.state
+   else if(context.currentTime===start)audioStale='Audiouhr steht'
+ },1500)
+}
+function audioPaused(){
+ clearTimeout(audioCheck)
+ audioCheck=0
+ if(audio)audioStale='Rückkehr in die App'
 }
 function playPour(){
  if(!sound||!soundBuffers.pour||pourSource)return
@@ -650,8 +701,8 @@ for(const button of $('growthControls').children){
 }
 // Erst die laufende Geste beenden, dann das beschleunigte Wachstum sichern.
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){cancelGesture();setGrowthSpeed(1)}
+ if(document.hidden){cancelGesture();setGrowthSpeed(1);audioPaused()}
  else refreshGrowth()
 })
-window.addEventListener('pagehide',()=>{cancelGesture();setGrowthSpeed(1)})
+window.addEventListener('pagehide',()=>{cancelGesture();setGrowthSpeed(1);audioPaused()})
 window.addEventListener('pageshow',()=>refreshGrowth())

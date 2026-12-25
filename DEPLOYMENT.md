@@ -289,6 +289,12 @@ Beim [ersten Lauf für 2.9.0](https://github.com/MarQQin/Garten/actions/runs/511
 
 Für 2.10.0 prüften Modelltests die Keimzeiten, die damaligen Zeitpläne und die vorgezogene Basilikumblüte. Auf Sirius wurden die Browserfälle für Speicherung und Wiederherstellung mit Edge geprüft. Ein ergänzender Edge-Test bestätigte sichtbare Basilikumblüten nach 72, 78 und 84 Stunden Pflanzenzeit. Die Abnahme auf dem iPad steht aus.
 
+### Tonausfall auf dem iPad
+
+Gelegentlich verstummen auf dem iPad alle Geräusche bis zum Neustart. Vermutete Ursache ist ein `AudioContext`, den iPadOS nach einer Unterbrechung nicht wieder startet. Ähnliche Fälle beschreiben [WebKit 273511](https://bugs.webkit.org/show_bug.cgi?id=273511) und [291892](https://bugs.webkit.org/show_bug.cgi?id=291892). Ab 2.11.1 baut `garten.js` den Kontext am Ende der ersten Berührung nach einer Rückkehr in die App neu auf. Dasselbe geschieht, wenn er 1,5 s nach einer Berührung nicht läuft oder seine Uhr steht. Diese erste Berührung kann stumm bleiben. **Debug-Informationen → Ton** zeigt Zustand, Neuaufbauten seit dem Start und den letzten Fehler.
+
+`tests/ton.test.mjs` simuliert die Ausfälle in Chrome. Ob die Korrektur den Ausfall auf dem iPad behebt, ist noch nicht bestätigt.
+
 ## Deployment stabilisieren
 
 Für weitere Freigaben den gesamten Wechsel von einem installierten Build zum nächsten nachvollziehen. Ein konkreter Updatefehler auf Martins iPad ist bisher nicht dokumentiert.

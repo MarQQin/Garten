@@ -86,6 +86,13 @@ function renderStorage() {
     saved ? timeLabel(saved.updated) + ' · Schema ' + saved.schemaVersion : '')
   field('gardenIdentity', loaded && saved ? garden.gardenId : '—')
 }
+function renderAudio() {
+  const {rebuilds, last, error} = audioLog
+  field('audioState', (sound ? 'Ein' : 'Aus') + ' · ' + (audio?.state ?? 'noch nicht gestartet'),
+    [rebuilds ? rebuilds + '× neu aufgebaut, zuletzt: ' + last : '', error && 'Letzter Fehler: ' + error]
+      .filter(Boolean).join(' · '))
+}
+window.addEventListener('garden-audio', renderAudio)
 window.addEventListener('garden-storage', renderStorage)
 renderStorage()
 $('instance').onchange = () => {
@@ -104,6 +111,7 @@ function openMaintenance() {
   $('instance').value = instanceId
   $('instance').onchange()
   renderStorage()
+  renderAudio()
   renderCheck()
   settings.showModal()
   settings.scrollTop = 0
