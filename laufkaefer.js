@@ -226,32 +226,12 @@ function beetlePanel({beetle,paint,hold,next,tempo,report}){
       return {path:{...path,length},size,duration:ms,parts:[{start:0,end:ms,travel:0,distance:length,top:60,ramp:0}]}
     }
   }
-  const panel=document.createElement('details')
-  panel.id='beetlePreview'
-  panel.open=true
-  const buttons=(key,entries)=>entries.map(([value,label,title])=>
-    `<button data-key="${key}" value="${value}"${title?` aria-label="${title}"`:''}>${label}</button>`).join('')
-  panel.innerHTML=`
+  const panel=animalPanel('beetlePreview','Goldlaufkäfer',buttons=>`
     <style>
-      #beetlePreview{position:fixed;top:18px;right:18px;width:330px;max-width:calc(100vw - 32px);max-height:54vh;overflow:auto;
-        border:1px solid #74563155;border-radius:18px;background:#fff5deef;
-        color:#60452f;font:14px system-ui,sans-serif;box-shadow:0 3px 10px #44271326}
-      #growthControls:not([hidden])~#beetlePreview{top:78px}
-      #beetlePreview summary{padding:9px 14px;cursor:pointer;font:18px Georgia,serif}
-      #beetlePreview details summary{padding-top:5px;font:inherit}
-      #beetlePreview div{display:flex;gap:6px;padding:0 10px 9px;align-items:center;flex-wrap:wrap}
-      #beetlePreview button{font:inherit;cursor:pointer;color:inherit;
-        background:#fffaf1;border-radius:12px;border:1px solid #cbb38e;padding:6px 9px;min-height:36px}
-      #beetlePreview button[aria-pressed=true]{background:#345f50;color:#fff8e9;border-color:#345f50}
-      #beetlePreview button:disabled,#beetlePreview input:disabled{opacity:.45;cursor:default}
-      #beetlePreview input{accent-color:#345f50;vertical-align:middle}
       #beetleSun,#beetleTime{flex:1;min-width:90px}
       #beetlePlay{min-width:88px}
       #beetleClock{font-variant-numeric:tabular-nums;min-width:52px}
-      #beetle.silhouette [fill]:not([fill="none"]){fill:#2b211c}
-      #beetle.silhouette [stroke]:not([stroke="none"]){stroke:#2b211c}
     </style>
-    <summary>Goldlaufkäfer</summary>
     <div>${buttons('pose',[['auto','Freie Besuche'],['run','Lauf'],['circle','Rundlauf']])}<span id="beetleAction"></span></div>
     <div><button id="beetlePlay">Abspielen</button><label><input type="checkbox" id="beetleLoop" checked> Schleife</label></div>
     <div>Tempo ${buttons('rate',[[1,'1×'],[.5,'½×'],[.25,'¼×'],[.1,'⅒×']])}</div>
@@ -265,8 +245,7 @@ function beetlePanel({beetle,paint,hold,next,tempo,report}){
     <div>${['→','↘','↓','↙','←','↖','↑','↗'].map((arrow,i)=>buttons('heading',[[45*i,arrow,`Richtung ${45*i} Grad`]])).join('')}</div>
     <div>Grösse ${buttons('size',[[22,'22'],[26,'26'],[30,'30']])}</div>
     <div><label for="beetleSun">Sonne O–S–W</label><input type="range" id="beetleSun" min="0" max="180" value="${state.sun}">
-      <label><input type="checkbox" id="beetleMatt"> Trüb</label></div></details>`
-  document.body.append(panel)
+      <label><input type="checkbox" id="beetleMatt"> Trüb</label></div></details>`)
 
   let route=null,elapsed=0,playing=false,frame=null,last=null
   const auto=()=>state.pose==='auto'

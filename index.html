@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Mein Beet</title>
-<meta name="app-version" content="2.12.0">
+<meta name="app-version" content="2.13.0">
 <link data-audio="pour" rel="preload" as="fetch" crossorigin href="giessen.wav">
 <link data-audio="cut" rel="preload" as="fetch" crossorigin href="schere.wav">
 <link data-audio="shelter" rel="preload" as="fetch" crossorigin href="unterschlupf.wav">
@@ -34,7 +34,7 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
 .object{cursor:grab;filter:drop-shadow(5px 8px 3px #482c1955)}
 .object.held{cursor:grabbing;filter:drop-shadow(10px 16px 6px #38261b55)}
 #plots .target{filter:brightness(1.2) drop-shadow(0 0 5px #ffedaa)}
-#vole:not(.close) .detail,#beetle:not(.close) .detail{display:none}
+#vole:not(.close) .detail,#beetle:not(.close) .detail,#blue:not(.close) .detail{display:none}
 #undo{left:134px;font-size:30px}
 .plant .selected,.seedling .selected{filter:drop-shadow(0 0 5px #ffed88);translate:0 -5px}
 .fruitTarget{display:none}
@@ -138,6 +138,7 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
 </g>
 <g id="fringe"/>
 <g id="voleBank" pointer-events="none"/>
+<g id="blueGround" pointer-events="none"/>
 <g id="plots"/>
 <g id="foodLayer" pointer-events="none"/>
 <g id="voleCover" pointer-events="none"/>
@@ -424,6 +425,8 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
 <script src="besuch.js"></script>
 <script src="kaeferwege.js"></script>
 <script src="laufkaefer.js"></script>
+<script src="falterflug.js"></script>
+<script src="blaeuling.js"></script>
 <script src="garten.js"></script>
 <script src="einstellungen.js"></script>
 <script src="sicherung.js"></script>

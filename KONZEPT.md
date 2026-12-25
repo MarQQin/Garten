@@ -82,6 +82,16 @@ Ab 2.12.0 auf Garten Test, nicht in der Geschenkversion 2.11.1. *Carabus auratus
 
 Die [lokale Vorschau](http://localhost:5173/?tier=kaefer) zeigt freie Besuche, feste Läufe, Zeitlupe und Standbilder.
 
+## Hauhechel-Bläuling
+
+Ab 2.13.0 auf Garten Test, nicht in der Geschenkversion 2.11.1. *Polyommatus icarus* erscheint als blaues Männchen oder braunes Weibchen. Er trinkt an offenen Blüten, reibt die Hinterflügel und sonnt sich mit offenen Flügeln.
+
+- **Blüten:** Bevorzugt Feld-Thymian und Schafgarbe, seltener Sonnenblume. Gänseblümchen am Saum besucht er auch bei leerem Beet.
+- **Zeit:** Massgeblich ist die eingestellte Himmelszeit. Am Tag beginnt der erste Besuch nach 9–18 Sekunden, weitere folgen nach 45–125 Sekunden. Bei tiefer Sonne fliegt er heim. Nachts schläft er kopfunter an einem Grashalm am rechten Saum, am Morgen sonnt er sich und fliegt los.
+- **Reaktionen:** Giessen, Schneiden und Graben in der Nähe lassen ihn auffliegen. Er sucht eine entferntere Blüte oder verlässt nach mehreren Störungen den Garten. Verschwindet sein Ziel, fliegt er woandershin. Er verändert weder Garten noch Spielstand.
+
+Die [lokale Vorschau](http://localhost:5173/?tier=blaeuling) zeigt freie Besuche, feste Szenen, Zeitlupe und Standbilder. Ihr Thymian gehört nicht zum Garten.
+
 [AGENTS.md](AGENTS.md) beschreibt die Arbeitsweise im nächsten Chat. [DEPLOYMENT.md](DEPLOYMENT.md) enthält die technische Übersicht, Startbefehle, Testwege, Datensicherung und Freigabe.
 
 ## Beurteilung am iPad
