@@ -55,8 +55,8 @@ function save(){
 let audio,gain,sound=true,noise,pourSource
 // iPadOS kann einen unterbrochenen Kontext stumm lassen, auch wenn er «running» meldet.
 // Dann ersetzt ihn die nächste abgeschlossene Berührung durch einen neuen.
-let audioStale='',audioCheck=0
-const audioLog={rebuilds:0,last:'',error:'',muted:''}
+let audioStale='',audioCheck=0,audioBusy=false,audioTries=0
+const audioLog={rebuilds:0,last:'',error:'',muted:'',steps:[]}
 const soundBuffers={}
 const soundFiles=Array.from(document.querySelectorAll('link[data-audio]'),link=>({
  name:link.dataset.audio,href:link.href,bytes:fetchSound(link.href),wait:0
@@ -93,7 +93,8 @@ for(const event of ['pointerdown','pointerup','click'])document.addEventListener
  if(!e.isTrusted||!sound)return
  // Safari gibt den Ton bei Touch erst am Ende der Berührung frei.
  const released=e.type!=='pointerdown'
- if(released&&audioStale)rebuildAudio()
+ if(audioBusy||audioStale&&!released)return
+ if(audioStale)return void recoverAudio()
  if(audio?.state!=='running')enableAudio()
  if(released&&audio)loadSounds()
  if(released)checkAudio()
@@ -125,18 +126,34 @@ function enableAudio(){
  gain.gain.value=1
  if(audio.state!=='running')audio.resume().catch(audioFailed)
 }
-function rebuildAudio(){
- const old=audio,reason=audioStale
+// WebKit kann eine Antwort schuldig bleiben, deshalb nur kurz warten.
+const audioSettled=promise=>Promise.race([promise.catch(()=>{}),new Promise(done=>setTimeout(done,400))])
+// Alle Kontexte teilen auf dem iPad vermutlich eine Ausgabe. Sie startet nur neu, wenn der
+// alte Kontext vorher wirklich zu ist. Hilft das nicht, folgt Anhalten und Fortsetzen.
+async function recoverAudio(){
+ const old=audio,reason=audioStale,renew=audioTries++%2===0
+ audioBusy=true
+ audioStale=''
  stopPour()
  vole?.silence()
  clearTimeout(audioCheck)
  audioCheck=0
- try{openAudio()}catch(error){return audioFailed(error)}
- audioStale=''
- audioLog.rebuilds++
- audioLog.last=reason+' · '+new Date().toLocaleTimeString('de-CH')
- old.onstatechange=null
- old.close().catch(()=>{})
+ try{
+   if(renew){
+     old.onstatechange=null
+     await audioSettled(old.close())
+     openAudio()
+     audioLog.rebuilds++
+     audioLog.last=reason+' · '+new Date().toLocaleTimeString('de-CH')
+   }else await audioSettled(old.suspend())
+   audioLog.steps.push(renew?'Neuaufbau':'Fortsetzen')
+   if(audioLog.steps.length>6)audioLog.steps.shift()
+ }catch(error){
+   audioStale=reason
+   audioFailed(error)
+ }finally{audioBusy=false}
+ enableAudio()
+ checkAudio()
  audioChanged()
 }
 // Eine stehende Audiouhr verrät eine Ausgabe, die trotz «running» nicht läuft.
@@ -148,12 +165,19 @@ function checkAudio(){
    if(!sound||document.hidden||context!==audio)return
    if(context.state!=='running')audioStale='Zustand '+context.state
    else if(context.currentTime===start)audioStale='Audiouhr steht'
+   else audioTries=0
+   const step=audioLog.steps.length-1
+   if(step>=0&&!audioLog.steps[step].includes(':'))audioLog.steps[step]+=': '+(audioStale||'läuft')
+   audioChanged()
  },1500)
 }
 function audioPaused(){
  clearTimeout(audioCheck)
  audioCheck=0
- if(audio)audioStale='Rückkehr in die App'
+ if(!audio||audioBusy)return
+ audioStale='Rückkehr in die App'
+ // Geordnet anhalten, bevor iPadOS die Ausgabe wegnimmt.
+ if(audio.state==='running')audio.suspend().catch(()=>{})
 }
 function playPour(){
  if(!sound||!soundBuffers.pour||pourSource)return

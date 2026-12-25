@@ -304,6 +304,8 @@ Bis 2.11.0 verstummten auf Martins iPad nach jedem App-Wechsel alle Geräusche b
 
 Mit 2.14.0 fehlte auf demselben iPad einmal nur der Mauston, die Giesskanne klang. Nach einem Neustart war er wieder da. Die Ursache ist nicht belegt. Passend wäre eine einzelne Aufnahme, deren Laden oder Decodieren scheiterte. Bis 2.14.0 wurde sie erst nach einem Neustart erneut geladen. Ab 2.14.1 holt sie die nächste Berührung nach, frühestens nach 2 Sekunden. **Debug-Informationen → Ton** nennt fehlende Aufnahmen und das zuletzt stumm gebliebene Geräusch. Bei einem erneuten Ausfall diese Zeile vor dem Neustart festhalten.
 
+Mit 2.14.1 blieb nach einem App-Wechsel auch die Giesskanne stumm. Die Tonzeile zeigte «running», vier Neuaufbauten und «Audiouhr steht». Neue Kontexte halfen also nicht. Dasselbe Bild beschreibt [WebKit 263627](https://bugs.webkit.org/show_bug.cgi?id=263627), dort half einmal Anhalten und Fortsetzen. Vermutung: Bis 2.14.1 öffnete die App den neuen Kontext vor dem Schliessen des alten und startete die hängende Ausgabe dadurch nie neu. Ab 2.14.2 hält sie den Ton beim Verlassen an, schliesst bei der ersten Berührung zuerst den alten Kontext und versucht bei der nächsten Anhalten und Fortsetzen. Die Tonzeile listet diese Versuche mit Ergebnis. Der Test bildet die Vermutung in Chrome nach, auf dem iPad ist sie nicht bestätigt.
+
 ## Deployment stabilisieren
 
 Für weitere Freigaben den gesamten Wechsel von einem installierten Build zum nächsten nachvollziehen. Ein konkreter Updatefehler auf Martins iPad ist bisher nicht dokumentiert.

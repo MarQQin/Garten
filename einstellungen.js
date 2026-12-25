@@ -87,11 +87,12 @@ function renderStorage() {
   field('gardenIdentity', loaded && saved ? garden.gardenId : '—')
 }
 function renderAudio() {
-  const {rebuilds, last, error, muted} = audioLog
+  const {rebuilds, last, error, muted, steps} = audioLog
   const missing = soundFiles.map(file => file.name).filter(name => !soundBuffers[name])
   field('audioState', (sound ? 'Ein' : 'Aus') + ' · ' + (audio?.state ?? 'noch nicht gestartet'),
     [rebuilds ? rebuilds + '× neu aufgebaut, zuletzt: ' + last : '',
       audio && missing.length ? `${soundFiles.length - missing.length} von ${soundFiles.length} Aufnahmen, es fehlen: ${missing.join(', ')}` : '',
+      steps.length ? 'Versuche: ' + steps.join(', ') : '',
       muted && 'Zuletzt stumm: ' + muted, error && 'Letzter Fehler: ' + error]
       .filter(Boolean).join(' · '))
 }

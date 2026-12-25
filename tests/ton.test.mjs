@@ -13,7 +13,7 @@ test('Tonausfall · Neuer AudioContext nach Unterbrechung, hängendem Start und 
   const running=()=>until(()=>js("audio?.state==='running'"),'Ton läuft')
   const checked=()=>until(()=>js('audioCheck===0'),'Ton geprüft')
   const rebuilt=async(count,reason)=>{
-    assert.equal(await js('audioLog.rebuilds'),count)
+    await until(()=>js(`!audioBusy&&audioLog.rebuilds===${count}`),'Neuaufbau')
     assert.ok((await js('audioLog.last')).startsWith(reason))
     assert.equal(await js('audio!==broken'),true)
     await until(()=>js("broken.state==='closed'"),'Alter Kontext geschlossen')
@@ -111,4 +111,53 @@ test('Tonausfall · Gescheiterte Aufnahmen werden bei der nächsten Berührung n
   },'Aufnahmen nachgeladen')
   assert.ok(await js("!!gardenEffect('rustle',.01)&&!!gardenEffect('run',.01)"))
   assert.equal(await js('audioLog.rebuilds'),0)
+})
+
+test('Tonausfall · Hängende gemeinsame Ausgabe wird vor dem Neustart wirklich gestoppt',async t=>{
+  const chrome=await launch(t)
+  const js=chrome.evaluate
+  await chrome.visit(await serve(t,{channel:'dev',handle(req,res){res.writeHead(404).end()}}))
+  const tap=async()=>{
+    await chrome.mouse('Pressed',400,400)
+    await chrome.mouse('Released',400,400)
+  }
+  // Modell des vermuteten iPad-Fehlers: Alle Kontexte teilen eine Ausgabe. Hängt sie, melden
+  // auch neue Kontexte «running» bei stehender Uhr, bis kein Kontext mehr läuft.
+  await js(`window.unit={stuck:false,deaf:false,live:new Set()}
+    const Base=AudioContext
+    window.AudioContext=class extends Base{
+      constructor(){super();unit.live.add(this)}
+      get currentTime(){return unit.stuck?7:super.currentTime}
+      free(){unit.live.delete(this);if(!unit.live.size&&!unit.deaf)unit.stuck=false}
+      suspend(){return super.suspend().then(()=>this.free())}
+      resume(){unit.live.add(this);return super.resume()}
+      close(){return super.close().then(()=>this.free())}
+    }
+    void 0`)
+  const settled=()=>until(()=>js("!audioBusy&&audioCheck===0&&audio?.state==='running'"),'Ton geprüft')
+  await tap()
+  await settled()
+  const away=`Object.defineProperty(document,'hidden',{value:true,configurable:true})
+    document.dispatchEvent(new Event('visibilitychange'))
+    unit.stuck=true
+    delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'));void 0`
+  await js(away)
+  await tap()
+  await settled()
+  assert.equal(await js('unit.stuck'),false)
+  assert.equal(await js('audioStale'),'')
+  assert.equal(await js('unit.live.size'),1)
+
+  // Hilft der Neuaufbau nicht, versucht die nächste Berührung Anhalten und Fortsetzen.
+  await js('unit.deaf=true;'+away)
+  await tap()
+  await settled()
+  assert.equal(await js('audioStale'),'Audiouhr steht')
+  await js('unit.deaf=false;window.kept=audio;void 0')
+  await tap()
+  await settled()
+  assert.equal(await js("audio===kept&&!unit.stuck&&audioStale===''"),true)
+  await js('openMaintenance()')
+  assert.match(await js("$('audioState').textContent"),/Neuaufbau: Audiouhr steht, Fortsetzen: läuft/)
 })
