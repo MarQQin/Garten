@@ -79,7 +79,23 @@ test('Laufkäfer · Vorschau nur lokal, ohne Speicherung',async t=>{
   await js(`plantAt(garden,{x:330,y:400},'farn');plantAt(garden,{x:330,y:540},'farn')
     drawGarden();drawGarden();void 0`)
   assert.equal(await js("document.querySelectorAll('#beetle').length"),1)
-  assert.equal(await js("views.get(0).group.nextElementSibling===$('beetle')&&views.get(1).group.previousElementSibling===$('beetle')"),true)
+  // Nachts schläft der Falter am Halm in derselben Ebenenliste. Beide Tageszeiten prüfen.
+  for(const day of [true,false]){
+    assert.equal(await js(`(()=>{
+      let alt=null
+      const listen=e=>alt=e.detail.alt
+      window.addEventListener('garden-light',listen)
+      let found=false
+      for(let m=30;m<1440&&!found;m+=30){
+        $('skyShift').value=m;$('skyShift').oninput()
+        found=${day}?alt>5:alt<-5
+      }
+      window.removeEventListener('garden-light',listen)
+      drawGarden()
+      return found
+    })()`),true)
+    assert.equal(await js("(()=>{const all=[...$('plots').children],at=e=>all.indexOf(e);return at(views.get(0).group)<at($('beetle'))&&at($('beetle'))<at(views.get(1).group)})()"),true)
+  }
   // Ablauf, Zeitlupe und Regler. Dieselbe Zeit ergibt dasselbe Bild.
   await press('pose','run')
   const shot=ms=>js(`$('beetleTime').value=${ms};$('beetleTime').oninput({target:$('beetleTime')});$('beetle').outerHTML`)

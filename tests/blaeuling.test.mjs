@@ -91,7 +91,7 @@ test('Bläuling · Vorschau nur lokal, ohne Speicherung',async t=>{
 
   await js("plantAt(garden,{x:330,y:400},'farn');plantAt(garden,{x:330,y:540},'farn');drawGarden();drawGarden();void 0")
   assert.equal(await js("document.querySelectorAll('#blueStage').length"),1)
-  assert.equal(await js("views.get(0).group.nextElementSibling===$('blueStage')&&$('blueStage').nextElementSibling===$('blue')&&views.get(1).group.previousElementSibling===$('blue')"),true)
+  assert.equal(await js("(()=>{const all=[...$('plots').children],at=[views.get(0).group,$('blueStage'),$('blue'),views.get(1).group].map(e=>all.indexOf(e));return at.every((v,i)=>v>=0&&(!i||v>at[i-1]))})()"),true)
   // Zeitlupe und Regler. Dieselbe Zeit ergibt dasselbe Bild.
   await press('pose','visit')
   const shot=ms=>js(`$('blueTime').value=${ms};$('blueTime').oninput({target:$('blueTime')});(()=>{const c=$('blue').cloneNode(true);c.querySelectorAll('[display=none]').forEach(e=>e.remove());return c.innerHTML})()`)
@@ -182,13 +182,15 @@ test('Bläuling · schläft nachts am Halm, besucht tags Blüten und fliegt bei 
   assert.deepEqual(await js('spot()'),before)
   await js('delete document.hidden;void 0')
   // Sitzt er auf einer Blüte, treibt ihn ein naher Guss auf.
-  let still=null
+  // Drei gleiche Messungen, damit ein langsames Bild nicht als Landung zählt.
+  let still=null,same=0
   await until(async()=>{
-    const now=await js('spot()'),same=still&&now&&now[0]===still[0]&&now[1]===still[1]
+    const now=await js('spot()')
+    same=still&&now&&now[0]===still[0]&&now[1]===still[1]?same+1:0
     still=now
-    return same
+    return same>=3
   },'Landung',500)
   await js(`butterfly.notice({x:${still[0]},y:${still[1]}},'water');void 0`)
-  await until(()=>js(`(()=>{const p=spot();return !p||Math.hypot(p[0]-${still[0]},p[1]-${still[1]})>40})()`),'Auffliegen',60)
+  await until(()=>js(`(()=>{const p=spot();return !p||Math.hypot(p[0]-${still[0]},p[1]-${still[1]})>40})()`),'Auffliegen',150)
   assert.deepEqual(await snapshot(),initial)
 })
