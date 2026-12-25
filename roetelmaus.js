@@ -322,9 +322,10 @@ function createVole(){
       voice=gardenEffect(...args)
     }
     function rustle(ms,covered=false,flight=false){
-      const available=[0,1,2,3,4,5,6].filter(i=>
-        !recentRuns.includes(i)&&soundBuffers[i?'rustle':'run'])
-      if(!available.length)return
+      const loaded=[0,1,2,3,4,5,6].filter(i=>soundBuffers[i?'rustle':'run'])
+      if(!loaded.length)return gardenEffect('rustle',0)
+      // Fehlt eine Aufnahme, darf sich die andere wiederholen.
+      const fresh=loaded.filter(i=>!recentRuns.includes(i)),available=fresh.length?fresh:loaded
       const grass=available.filter(i=>i>=4)
       const choices=covered&&grass.length&&Math.random()<.75?grass:available
       const clip=choices[Math.floor(Math.random()*choices.length)]

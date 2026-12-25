@@ -56,12 +56,38 @@ let audio,gain,sound=true,noise,pourSource
 // iPadOS kann einen unterbrochenen Kontext stumm lassen, auch wenn er «running» meldet.
 // Dann ersetzt ihn die nächste abgeschlossene Berührung durch einen neuen.
 let audioStale='',audioCheck=0
-const audioLog={rebuilds:0,last:'',error:''}
+const audioLog={rebuilds:0,last:'',error:'',muted:''}
 const soundBuffers={}
 const soundFiles=Array.from(document.querySelectorAll('link[data-audio]'),link=>({
- name:link.dataset.audio,
- bytes:fetch(link.href).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
+ name:link.dataset.audio,href:link.href,bytes:fetchSound(link.href),wait:0
 }))
+function fetchSound(href){
+ const bytes=fetch(href).then(r=>{
+   if(!r.ok)throw new DOMException('Status '+r.status,'NetworkError')
+   return r.arrayBuffer()
+ })
+ bytes.catch(()=>{}) // Den Fehler behandelt loadSounds.
+ return bytes
+}
+// Decodiert fehlende Aufnahmen. Eine gescheiterte blockiert weder Garten noch andere
+// Töne, eine spätere Berührung lädt sie neu.
+function loadSounds(){
+ const context=audio,now=performance.now()
+ for(const file of soundFiles){
+   if(soundBuffers[file.name]||now<file.wait)continue
+   // Auch ein Versuch, der nie antwortet, darf wiederholt werden.
+   file.wait=now+10000
+   file.bytes??=fetchSound(file.href)
+   file.bytes.then(data=>context.decodeAudioData(data.slice(0))).then(buffer=>{
+     soundBuffers[file.name]??=buffer
+   }).catch(error=>{
+     if(soundBuffers[file.name])return
+     file.bytes=null
+     file.wait=performance.now()+2000
+     audioLog.error=file.name+' · '+(error?.name||'Unbekannter Fehler')
+   }).finally(audioChanged)
+ }
+}
 // Auch ein Tipp ins leere Beet gibt den Ton für spätere freie Besuche frei.
 for(const event of ['pointerdown','pointerup','click'])document.addEventListener(event,e=>{
  if(!e.isTrusted||!sound)return
@@ -69,6 +95,7 @@ for(const event of ['pointerdown','pointerup','click'])document.addEventListener
  const released=e.type!=='pointerdown'
  if(released&&audioStale)rebuildAudio()
  if(audio?.state!=='running')enableAudio()
+ if(released&&audio)loadSounds()
  if(released)checkAudio()
 },{capture:true})
 function audioChanged(){
@@ -85,9 +112,8 @@ function openAudio(){
  gain.connect(context.destination)
  context.onstatechange=()=>{if(audio===context)audioChanged()}
  // Decodierte Aufnahmen gelten auch in einem späteren Kontext.
- for(const {name,bytes} of soundFiles)if(!soundBuffers[name])bytes.then(async data=>{
-   if(data&&!soundBuffers[name])soundBuffers[name]=await context.decodeAudioData(data.slice(0))
- }).catch(()=>{}) // Eine fehlende Aufnahme blockiert weder Garten noch andere Töne.
+ for(const file of soundFiles)file.wait=0
+ loadSounds()
  if(noise)return
  noise=context.createBuffer(1,Math.ceil(context.sampleRate*.09),context.sampleRate)
  const samples=noise.getChannelData(0)
@@ -145,7 +171,12 @@ function stopPour(){
 }
 function gardenEffect(name,level,offset=0,length,rate=1){
  const buffer=soundBuffers[name]
- if(!sound||!buffer||audio.state!=='running'||document.hidden)return
+ if(!sound||document.hidden)return
+ if(!buffer||audio.state!=='running'){
+   // Für die Debug-Informationen, falls ein einzelnes Geräusch fehlt.
+   audioLog.muted=name+' · '+(!audio?'noch nicht gestartet':buffer?'Zustand '+audio.state:'Aufnahme fehlt')
+   return
+ }
  const src=audio.createBufferSource(),volume=audio.createGain()
  src.buffer=buffer
  src.playbackRate.value=rate

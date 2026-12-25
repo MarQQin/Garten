@@ -302,6 +302,8 @@ Bis 2.11.0 verstummten auf Martins iPad nach jedem App-Wechsel alle Geräusche b
 
 `tests/ton.test.mjs` simuliert die Ausfälle in Chrome. Nach einem kurzen Test mit 2.11.1 auf seinem iPad meldet Martin den Ausfall als scheinbar behoben. Eine längere Beobachtung steht aus.
 
+Mit 2.14.0 fehlte auf demselben iPad einmal nur der Mauston, die Giesskanne klang. Nach einem Neustart war er wieder da. Die Ursache ist nicht belegt. Passend wäre eine einzelne Aufnahme, deren Laden oder Decodieren scheiterte. Bis 2.14.0 wurde sie erst nach einem Neustart erneut geladen. Ab 2.14.1 holt sie die nächste Berührung nach, frühestens nach 2 Sekunden. **Debug-Informationen → Ton** nennt fehlende Aufnahmen und das zuletzt stumm gebliebene Geräusch. Bei einem erneuten Ausfall diese Zeile vor dem Neustart festhalten.
+
 ## Deployment stabilisieren
 
 Für weitere Freigaben den gesamten Wechsel von einem installierten Build zum nächsten nachvollziehen. Ein konkreter Updatefehler auf Martins iPad ist bisher nicht dokumentiert.

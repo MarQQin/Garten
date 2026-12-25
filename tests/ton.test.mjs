@@ -80,3 +80,35 @@ test('Tonausfall · Neuer AudioContext nach Unterbrechung, hängendem Start und 
   await js('openMaintenance()')
   assert.match(await js("$('audioState').textContent"),/^Aus · running3× neu aufgebaut, zuletzt: Audiouhr steht/)
 })
+
+test('Tonausfall · Gescheiterte Aufnahmen werden bei der nächsten Berührung nachgeladen',async t=>{
+  const chrome=await launch(t)
+  const js=chrome.evaluate
+  const origin=await serve(t,{channel:'dev',handle(req,res){res.writeHead(404).end()}})
+  const tap=async()=>{
+    await chrome.mouse('Pressed',400,400)
+    await chrome.mouse('Released',400,400)
+  }
+  await chrome.visit(origin)
+  // Die Laufgeräusche der Maus scheitern je einmal beim Decodieren, das Giessen nicht.
+  await js(`window.failed=0
+    const decode=AudioContext.prototype.decodeAudioData
+    const lengths=Promise.all(['run','rustle'].map(name=>fetch(document.querySelector('[data-audio='+name+']').href).then(r=>r.arrayBuffer()).then(b=>b.byteLength)))
+    AudioContext.prototype.decodeAudioData=async function(data){
+      if(failed<2&&(await lengths).includes(data.byteLength)){failed++;throw new DOMException('Probe','EncodingError')}
+      return decode.call(this,data)
+    }
+    void 0`)
+  await tap()
+  await until(()=>js("audio?.state==='running'&&!!soundBuffers.pour&&failed===2"),'Giesston ohne Laufgeräusche')
+  assert.equal(await js("'run' in soundBuffers||'rustle' in soundBuffers"),false)
+  await js('openMaintenance()')
+  assert.match(await js("$('audioState').textContent"),/4 von 6 Aufnahmen, es fehlen: run, rustle/)
+  await js('settings.close()')
+  await until(async()=>{
+    await tap()
+    return js('Object.keys(soundBuffers).length===6')
+  },'Aufnahmen nachgeladen')
+  assert.ok(await js("!!gardenEffect('rustle',.01)&&!!gardenEffect('run',.01)"))
+  assert.equal(await js('audioLog.rebuilds'),0)
+})
