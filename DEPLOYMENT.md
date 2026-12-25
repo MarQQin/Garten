@@ -1,12 +1,12 @@
 # Garten lokal und auf Pages
 
-## Kanäle und Versionsstand zur Freigabe 2.11.1
+## Kanäle und Versionsstand zur Freigabe 2.14.3
 
 | Umgebung | Version | Verwendung |
 | --- | --- | --- |
 | [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
-| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.11.1 · Schema 16 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
-| [Garten](https://marqqin.github.io/Garten/) | [2.11.1 · 246e7df](https://marqqin.github.io/Garten/version.json) · Tag `v2.11.1` · Schema 16 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad ist nicht dokumentiert. |
+| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.14.3 · Schema 16 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
+| [Garten](https://marqqin.github.io/Garten/) | [2.14.3 · 862ce6c](https://marqqin.github.io/Garten/version.json) · Tag `v2.14.3` · Schema 16 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad ist nicht dokumentiert. |
 
 Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
 
@@ -26,7 +26,7 @@ localhost und GitHub Pages greifen auf unterschiedliche lokale Speicher zu.
 Auch `127.0.0.1` und `localhost` sind unterschiedliche Ursprünge.
 Ab 2.10.1 führt die **Uhr → ⋯ → Wartung** zum Speicherstatus und zu verfügbaren Aktualisierungen. Mit **Debug-Informationen** werden Versionsvergleich, Gartenort, Sicherung und Wiederherstellung sichtbar. In älteren Builds führt das Zahnrad dorthin. Der Instanzwechsel unter Debug auf dem Entwicklungsserver ändert nur den lokalen Speicherplatz.
 
-## Code und Datenfluss der Version 2.11.1
+## Code und Datenfluss der Version 2.14.3
 
 | Dateien | Zuständigkeit |
 | --- | --- |
@@ -71,6 +71,10 @@ Eine neue Schemaversion ist nötig, sobald ein bereits gespeicherter Garten vom 
 `tests/migration.test.mjs` lädt jeden Beispielgarten und lässt ihn 30 Tage weiterwachsen. Der Chrome-Test wechselt eine simulierte Geschenk-PWA auf ein künftiges Format, einschliesslich fehlerhafter Zwischenversion, verlorener GitHub-Antwort, Offline-Neustart, Wiederherstellung einer alten Kopie und Laden auf einem leeren Gerät.
 
 ## Veröffentlichung
+
+### Freigabe 2.14.3
+
+Martin hat [`862ce6c`](https://github.com/MarQQin/Garten/commit/862ce6c6f0362d4d8b0c684f69313de9bf4c9a3f) nach einem Test auf seinem iPad als `v2.14.3` freigegeben. Neu gegenüber 2.11.1 sind Goldlaufkäfer, Hauhechel-Bläuling und Feldhase sowie die überarbeitete [Wiederherstellung des Tons](#tonausfall-auf-dem-ipad). Schema 16 und die Pflanzenzeiten bleiben unverändert. Alle 129 automatisierten Tests bestanden lokal und in GitHub Actions. Nicht einzeln dokumentiert sind Bildrate mit allen Tieren, WebKit und der Wechsel von 2.11.1 auf dem Geschenk-iPad.
 
 ### Freigabe 2.11.1
 
@@ -304,7 +308,7 @@ Bis 2.11.0 verstummten auf Martins iPad nach jedem App-Wechsel alle Geräusche b
 
 Mit 2.14.0 fehlte auf demselben iPad einmal nur der Mauston, die Giesskanne klang. Nach einem Neustart war er wieder da. Die Ursache ist nicht belegt. Passend wäre eine einzelne Aufnahme, deren Laden oder Decodieren scheiterte. Bis 2.14.0 wurde sie erst nach einem Neustart erneut geladen. Ab 2.14.1 holt sie die nächste Berührung nach, frühestens nach 2 Sekunden. **Debug-Informationen → Ton** nennt fehlende Aufnahmen und das zuletzt stumm gebliebene Geräusch. Bei einem erneuten Ausfall diese Zeile vor dem Neustart festhalten.
 
-Mit 2.14.1 blieb nach einem App-Wechsel auch die Giesskanne stumm. Die Tonzeile zeigte «running», vier Neuaufbauten und «Audiouhr steht». Neue Kontexte halfen also nicht. Dasselbe Bild beschreibt [WebKit 263627](https://bugs.webkit.org/show_bug.cgi?id=263627), dort half einmal Anhalten und Fortsetzen. Vermutung: Bis 2.14.1 öffnete die App den neuen Kontext vor dem Schliessen des alten und startete die hängende Ausgabe dadurch nie neu. Ab 2.14.2 hält sie den Ton beim Verlassen an, schliesst bei der ersten Berührung zuerst den alten Kontext und versucht bei der nächsten Anhalten und Fortsetzen. Die Tonzeile listet diese Versuche mit Ergebnis. Der Test bildet die Vermutung in Chrome nach, auf dem iPad ist sie nicht bestätigt.
+Mit 2.14.1 blieb nach einem App-Wechsel auch die Giesskanne stumm. Die Tonzeile zeigte «running», vier Neuaufbauten und «Audiouhr steht». Neue Kontexte halfen also nicht. Dasselbe Bild beschreibt [WebKit 263627](https://bugs.webkit.org/show_bug.cgi?id=263627), dort half einmal Anhalten und Fortsetzen. Vermutung: Bis 2.14.1 öffnete die App den neuen Kontext vor dem Schliessen des alten und startete die hängende Ausgabe dadurch nie neu. Ab 2.14.2 hält sie den Ton beim Verlassen an, schliesst bei der ersten Berührung zuerst den alten Kontext und versucht bei der nächsten Anhalten und Fortsetzen. Die Tonzeile listet diese Versuche mit Ergebnis. Der Test bildet die Vermutung in Chrome nach. Martin meldet 2.14.2 auf seinem iPad als «soweit gut». Die Tonzeile und die iPadOS-Version dazu fehlen, eine längere Beobachtung steht aus.
 
 ## Deployment stabilisieren
 

@@ -1,6 +1,6 @@
 # Garten · Spielkonzept und aktueller Stand
 
-[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.11.1** · Schema **16**
+[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.14.3** · Schema **16**
 
 Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzigen iPad entsteht mit der Zeit ein eigener kleiner Garten. Der schönste Test für das Spiel ist, ob man eine frisch gegossene Pflanze gleich noch einmal giessen möchte.
 
@@ -16,7 +16,7 @@ Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzi
 
 Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund liegen eine Samentüte, ein Futterschälchen, eine kleine Schaufel, eine Schere und die Giesskanne. Warme Linien, leichte Unregelmässigkeiten und eine feine Papierstruktur prägen die Ansicht. Ausgangspunkt ist das iPad im Querformat. Die Werkzeuge bleiben beim Zoomen erreichbar.
 
-| Handlung | Bedienung in 2.11.1 |
+| Handlung | Bedienung in 2.14.3 |
 | --- | --- |
 | Säen | Tüte antippen. Im zweireihigen Menü eine Sorte anfassen, ins Beet ziehen, bei gültiger Vorschau loslassen. Alternativ Sorte und Ziel nacheinander antippen. Die Auswahl gilt für eine erfolgreiche Platzierung. |
 | Füttern | Einen gestreiften Sonnenblumenkern aus dem Schälchen neben der Samentüte ins Beet ziehen oder Schälchen und Ziel nacheinander antippen. Mit freier Hand lässt sich der lose Kern verschieben. Ausserhalb des Beets oder bei Abbruch bleibt er am alten Platz. |
@@ -74,7 +74,7 @@ Die [lokale Vorschau](http://localhost:5173/?maus=1) bietet freie Besuche und Er
 
 ## Goldlaufkäfer
 
-Ab 2.12.0 auf Garten Test, nicht in der Geschenkversion 2.11.1. *Carabus auratus* ist tagaktiv und flugunfähig. Er wohnt unter drei flachen Steinen am Saum, läuft kurze Strecken, hält an und tastet mit den Fühlern. Die Wege führen am Rand entlang und bevorzugen Blattdeckung. Beute zeigt das Spiel nicht.
+Seit 2.12.0, in der Geschenkversion ab 2.14.3. *Carabus auratus* ist tagaktiv und flugunfähig. Er wohnt unter drei flachen Steinen am Saum, läuft kurze Strecken, hält an und tastet mit den Fühlern. Die Wege führen am Rand entlang und bevorzugen Blattdeckung. Beute zeigt das Spiel nicht.
 
 - **Zeit:** Er kommt nur, wenn am Himmel die Sonne über dem Horizont steht. Massgeblich ist die an der Uhr eingestellte Himmelszeit, nicht die Uhrzeit des Geräts. Wer abends spielt, kann auf Tag stellen und ihn sehen. Ein laufender Besuch endet auch nach Sonnenuntergang normal.
 - **Besuche:** Der erste beginnt nach 6–14 Sekunden mit einem sichtbaren Stein, weitere nach 50–140 Sekunden. In Einstellungen und Hintergrund ruht die Zeit.
@@ -84,7 +84,7 @@ Die [lokale Vorschau](http://localhost:5173/?tier=kaefer) zeigt freie Besuche, f
 
 ## Hauhechel-Bläuling
 
-Ab 2.13.0 auf Garten Test, nicht in der Geschenkversion 2.11.1. *Polyommatus icarus* erscheint als blaues Männchen oder braunes Weibchen. Er trinkt an offenen Blüten, reibt die Hinterflügel und sonnt sich mit offenen Flügeln.
+Seit 2.13.0, in der Geschenkversion ab 2.14.3. *Polyommatus icarus* erscheint als blaues Männchen oder braunes Weibchen. Er trinkt an offenen Blüten, reibt die Hinterflügel und sonnt sich mit offenen Flügeln.
 
 - **Blüten:** Bevorzugt Feld-Thymian und Schafgarbe, seltener Sonnenblume. Gänseblümchen am Saum besucht er auch bei leerem Beet.
 - **Zeit:** Massgeblich ist die eingestellte Himmelszeit. Am Tag beginnt der erste Besuch nach 9–18 Sekunden, weitere folgen nach 45–125 Sekunden. Bei tiefer Sonne fliegt er heim. Nachts schläft er kopfunter an einem Grashalm am rechten Saum, am Morgen sonnt er sich und fliegt los.
@@ -94,7 +94,7 @@ Die [lokale Vorschau](http://localhost:5173/?tier=blaeuling) zeigt freie Besuche
 
 ## Feldhase
 
-Ab 2.14.0 auf Garten Test, nicht in der Geschenkversion 2.11.1. *Lepus europaeus* grast in den Wiesenecken links und rechts hinter dem Beet. Mit Körperlänge 64 ist er bewusst viel kleiner als in Wirklichkeit und wirkt dadurch weiter entfernt.
+Seit 2.14.0, in der Geschenkversion ab 2.14.3. *Lepus europaeus* grast in den Wiesenecken links und rechts hinter dem Beet. Mit Körperlänge 64 ist er bewusst viel kleiner als in Wirklichkeit und wirkt dadurch weiter entfernt.
 
 - **Zeit:** Massgeblich ist die eingestellte Himmelszeit. Er kommt in Dämmerung und Nacht, zuerst nach 8–16 Sekunden, später nach 40–110 Sekunden. Wird es hell, beendet er den Besuch ruhig.
 - **Besuch:** Er hoppelt vom Bildrand herein, frisst, lauscht, richtet sich auf, dreht um und hoppelt wieder hinaus, manchmal hinter dem Beet hindurch. Er frisst nur Wiesengras.
@@ -106,7 +106,7 @@ Die [lokale Vorschau](http://localhost:5173/?tier=hase) zeigt freie Besuche, fes
 
 ## Beurteilung am iPad
 
-Martin hat 2.11.0 auf seinem Test-iPad erfolgreich geprüft und 2.11.1 mit der Tonkorrektur kurz getestet. Für weitere Abnahmen zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
+Martin hat 2.11.0 auf seinem Test-iPad erfolgreich geprüft und 2.11.1 mit der Tonkorrektur kurz getestet. 2.14.3 mit den drei neuen Tieren hat er nach einem Test auf dem iPad freigegeben. Für weitere Abnahmen zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
 
 | Aufgabe | Worauf achten? |
 | --- | --- |
