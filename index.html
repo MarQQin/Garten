@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Mein Beet</title>
-<meta name="app-version" content="2.15.0">
+<meta name="app-version" content="2.15.1">
 <link data-audio="pour" rel="preload" as="fetch" crossorigin href="giessen.wav">
 <link data-audio="cut" rel="preload" as="fetch" crossorigin href="schere.wav">
 <link data-audio="shelter" rel="preload" as="fetch" crossorigin href="unterschlupf.wav">
@@ -198,9 +198,11 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
 <path d="M-53-39Q0-30 53-40V42Q0 53-53 42Z" fill="#c4d5ec"/>
 <g transform="translate(0 -32) scale(.8)"><g id="vineIcon"></g></g></g>
 </defs>
+<!-- .hit hält die Trefferfläche bei rund 92 Einheiten, auch wenn die Zeichnung kleiner ist. -->
 <g id="objects">
-<g id="seeds" class="object" transform="translate(260 744) rotate(-12) scale(1.12)">
+<g id="seeds" class="object" transform="translate(260 774) rotate(-12) scale(.56)">
  <title>Saatgut auswählen</title>
+ <circle class="hit" r="82" fill="transparent" stroke="none"/>
  <g id="seedCover">
   <path d="M-54-65L54-67L54 70L-54 69Z" fill="url(#bag)" stroke="#805333" stroke-width="3"/>
   <path d="M-53-65L52-66L44-50L-45-49Z" fill="#fff2c5" stroke="#cda26a" stroke-width="2"/>
@@ -213,9 +215,9 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
  </g>
  <use id="selectedPacket"/>
 </g>
-<g id="feed" class="object" transform="translate(408 747)" display="none">
+<g id="feed" class="object" transform="translate(408 776) scale(.5)" display="none">
  <title>Sonnenblumenkern für die Rötelmaus · ins Beet ziehen oder antippen</title>
- <rect x="-52" y="-52" width="104" height="104" fill="transparent"/>
+ <circle class="hit" r="92" fill="transparent" stroke="none"/>
  <path d="M-47-5Q-44 19-22 31Q0 38 22 31Q44 19 47-5" fill="#bc6740" stroke="#623924" stroke-width="3"/>
  <ellipse cy="-6" rx="47" ry="21" fill="#f6cc91" stroke="#623924" stroke-width="3"/>
  <ellipse cy="-5" rx="40" ry="15" fill="#8e4d30" stroke="#c4814e" stroke-width="2"/>
@@ -225,7 +227,8 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
  <use href="#sunKernel" transform="translate(2 1) rotate(72) scale(1.5)"/>
  <path d="M-37 13Q0 34 37 13" fill="none" stroke="#ffdb97" stroke-width="3"/>
 </g>
-<g class="object" id="can" transform="translate(1040 740) scale(.54)" stroke="#264e45" stroke-width="4">
+<g class="object" id="can" transform="translate(1040 774) scale(.27)" stroke="#264e45" stroke-width="4">
+<circle class="hit" r="170" fill="transparent" stroke="none"/>
 <ellipse id="canHalo" display="none" cx="-29" cy="-46" rx="337" ry="238" fill="url(#canGlow)" stroke="none" pointer-events="none"/>
 <path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke-width="27"/>
 <path fill="none" d="M-91-66C-120-243 90-251 89-73M105-61C247-126 215 65 105 61" stroke="#71a389" stroke-width="19"/>
@@ -246,8 +249,8 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
 <path d="M-158-236H222V132H-158V18L-309-90L-227-179L-158-129Z" fill="transparent" stroke="none" pointer-events="fill"/>
 </g>
 
-<g class="object" id="shears" transform="translate(738 764) rotate(12) scale(.69)" stroke="#593c2d" stroke-width="4">
-<rect x="-143" y="-60" width="312" height="120" fill="transparent" stroke="none"/>
+<g class="object" id="shears" transform="translate(738 780) rotate(12) scale(.345)" stroke="#593c2d" stroke-width="4">
+<circle class="hit" r="133" fill="transparent" stroke="none"/>
 <g id="blades">
 <path fill="#b6bdb1" d="M-133-26Q-92 5 0 9L75 40L82 25L4-8Z"/>
 <path fill="#ebe9ce" d="M-133 26Q-82 33 6 8L80-23L76-40L-3-8Z"/>
@@ -261,7 +264,8 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
 <circle r="11" fill="#eeb95b"/><path d="M-4 4L4-4" stroke-width="3"/>
 </g></g>
 
-<g class="object" id="shovel" transform="translate(549 736) rotate(38) scale(1.52)" stroke="#563a2b" stroke-width="3">
+<g class="object" id="shovel" transform="translate(549 772) rotate(38) scale(.76)" stroke="#563a2b" stroke-width="3">
+<circle class="hit" r="61" fill="transparent" stroke="none"/>
 <path fill="#c1c4b4" d="M-5-8H5V8Q23 8 22 25Q20 43 0 62Q-20 43-22 25Q-23 8-5 8Z"/>
 <path fill="#858f82" d="M0 5L10 20L0 53Z" stroke="none"/>
 <path fill="none" stroke="#fff8df" d="M-14 19Q-17 29-6 43"/>

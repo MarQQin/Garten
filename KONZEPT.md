@@ -1,6 +1,6 @@
 # Garten · Spielkonzept und aktueller Stand
 
-[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.15.0** · Schema **16**
+[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.15.1** · Schema **16**
 
 Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzigen iPad entsteht mit der Zeit ein eigener kleiner Garten. Der schönste Test für das Spiel ist, ob man eine frisch gegossene Pflanze gleich noch einmal giessen möchte.
 
@@ -14,9 +14,9 @@ Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzi
 
 ## Was heute spielbar ist
 
-Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund liegen eine Samentüte, ein Futterschälchen, eine kleine Schaufel, eine Schere und die Giesskanne. Warme Linien, leichte Unregelmässigkeiten und eine feine Papierstruktur prägen die Ansicht. Ausgangspunkt ist das iPad im Querformat. Die Werkzeuge bleiben beim Zoomen erreichbar.
+Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund liegen eine Samentüte, ein Futterschälchen, eine kleine Schaufel, eine Schere und die Giesskanne. Warme Linien, leichte Unregelmässigkeiten und eine feine Papierstruktur prägen die Ansicht. Ausgangspunkt ist das iPad im Querformat. Die Werkzeuge bleiben beim Zoomen erreichbar. Seit 2.15.1 sind sie halb so gross, damit sie vor allem nachts weniger stören. Ihre Trefferflächen bleiben fingergross.
 
-| Handlung | Bedienung in 2.15.0 |
+| Handlung | Bedienung in 2.15.1 |
 | --- | --- |
 | Säen | Tüte antippen. Im zweireihigen Menü eine Sorte anfassen, ins Beet ziehen, bei gültiger Vorschau loslassen. Alternativ Sorte und Ziel nacheinander antippen. Die Auswahl gilt für eine erfolgreiche Platzierung. |
 | Füttern | Einen gestreiften Sonnenblumenkern aus dem Schälchen neben der Samentüte ins Beet ziehen oder Schälchen und Ziel nacheinander antippen. Mit freier Hand lässt sich der lose Kern verschieben. Ausserhalb des Beets oder bei Abbruch bleibt er am alten Platz. |
@@ -118,12 +118,13 @@ Die [lokale Vorschau](http://localhost:5173/?tier=leuchtkaefer) zeigt freie Besu
 
 ## Beurteilung am iPad
 
-Martin hat 2.11.0 auf seinem Test-iPad erfolgreich geprüft und 2.11.1 mit der Tonkorrektur kurz getestet. 2.14.3 mit den drei neuen Tieren hat er nach einem Test auf dem iPad freigegeben. 2.15.0 mit den Leuchtkäfern ist auf dem iPad noch nicht geprüft. Für weitere Abnahmen zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
+Martin hat 2.11.0 auf seinem Test-iPad erfolgreich geprüft und 2.11.1 mit der Tonkorrektur kurz getestet. 2.14.3 mit den drei neuen Tieren hat er nach einem Test auf dem iPad freigegeben. 2.15.1 mit Leuchtkäfern und kleineren Werkzeugen ist auf dem iPad noch nicht geprüft. Für weitere Abnahmen zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
 
 | Aufgabe | Worauf achten? |
 | --- | --- |
 | Eine Sonnenblume säen und der Maus einen Kern hinlegen | Sind Tüte und Schälchen unterscheidbar? Bleibt das Ziel über dem Finger sichtbar? Lässt sich der Kern versetzen, ohne eine Pflanze zu setzen? |
 | Sonnenblume, Kapuzinerkresse und Farn nach 15–30 Minuten und am nächsten Tag wieder ansehen | Sind die Keimlinge unterscheidbar? Fallen neue Blätter und der Farnwedel in der Beetübersicht auf? |
+| Jedes Werkzeug mit dem Finger aufnehmen | Trifft man die kleineren Werkzeuge beim ersten Versuch? |
 | Kurz giessen, dann halten und über das Beet ziehen | Ist die Wirkung verständlich? Stoppen Wasser und Ton beim Loslassen und beim zweiten Finger? |
 | Während eines Besuchs zoomen und schwenken | Bleibt die Maus gut zu verfolgen? Reagiert sie nur auf die Gartenhandlung? Ist die Lautstärke auch nach mehreren Besuchen angenehm? |
 | Abends oder mit der Uhr auf Nacht den Leuchtkäfern zuschauen, daneben giessen | Fallen die Lichter auch bei geringer Bildschirmhelligkeit auf? Läuft der Flug mit Hase und Maus flüssig? Ist das Verlöschen als Reaktion verständlich? |

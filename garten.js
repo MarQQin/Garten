@@ -552,11 +552,11 @@ function aim(point){
    ghost.classList.toggle('blocked',!ok)
    ghost.setAttribute('display','block')
  }else if(kind==='shears'){
-   object.setAttribute('transform',`translate(${x+72} ${y}) scale(.68)`)
+   object.setAttribute('transform',`translate(${x+36} ${y}) scale(.34)`)
    drag.cut=findPart({x,y},false)
    drag.cut?.part.el?.classList.add('selected')
  }else{
-   object.setAttribute('transform',`translate(${x} ${y}) rotate(48) scale(1.36) translate(0 -62)`)
+   object.setAttribute('transform',`translate(${x} ${y}) rotate(48) scale(.68) translate(0 -62)`)
    drag.root=nearRoot(p)
    if(drag.root)views.get(drag.root.slot).group.classList.add('target')
  }
