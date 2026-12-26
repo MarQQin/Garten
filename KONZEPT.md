@@ -106,7 +106,7 @@ Die [lokale Vorschau](http://localhost:5173/?tier=hase) zeigt freie Besuche, fes
 
 ## Kleiner Leuchtkäfer
 
-Seit 2.15.0, vorerst nur im Testkanal. *Lamprohiza splendidula* leuchtet gelbgrün und ruhig, ohne Blinken. Die flügellosen Weibchen sitzen im Randgras, die Männchen fliegen langsam über das Beet.
+Seit 2.15.0, in der Geschenkversion ab 2.16.0. *Lamprohiza splendidula* leuchtet gelbgrün und ruhig, ohne Blinken. Die flügellosen Weibchen sitzen im Randgras, die Männchen fliegen langsam über das Beet.
 
 - **Zeit:** Massgeblich ist die eingestellte Himmelszeit. Ab Sonnenhöhe −6° gehen die Weibchen nacheinander an. Eines leuchtet bis kurz vor der Morgendämmerung, die anderen erlöschen vor Mitternacht. Männchen beginnen ihre Flüge nur vor Mitternacht.
 - **Jahreszeit:** Das ganze Jahr ein Weibchen und 1–2 Männchen, mit 60–150 Sekunden Pause zwischen den Flügen. Im Juni und Juli 2–3 Weibchen und 4–6 Männchen mit 15–45 Sekunden Pause. In der zweiten Maihälfte nimmt die Zahl zu, in der ersten Augusthälfte ab. In der Natur leuchten sie nur wenige Wochen. Die ganzjährige Fassung ist eine bewusste Entscheidung, weil der Himmelsregler nur ±24 Stunden reicht.
@@ -120,7 +120,7 @@ Die [lokale Vorschau](http://localhost:5173/?tier=leuchtkaefer) zeigt freie Besu
 
 ## Beurteilung am iPad
 
-Martin hat 2.11.0 auf seinem Test-iPad erfolgreich geprüft und 2.11.1 mit der Tonkorrektur kurz getestet. 2.14.3 mit den drei neuen Tieren hat er nach einem Test auf dem iPad freigegeben. 2.16.0 mit Leuchtkäfern, kleineren Werkzeugen, Hornklee und Kornblume ist auf dem iPad noch nicht geprüft. Für weitere Abnahmen zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
+Martin hat 2.11.0 auf seinem Test-iPad erfolgreich geprüft und 2.11.1 mit der Tonkorrektur kurz getestet. 2.14.3 mit den drei neuen Tieren hat er nach einem Test auf dem iPad freigegeben. 2.16.0 mit Leuchtkäfern, kleineren Werkzeugen, Hornklee und Kornblume hat er freigegeben, einzelne Ergebnisse am iPad sind nicht dokumentiert. Für weitere Abnahmen zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
 
 | Aufgabe | Worauf achten? |
 | --- | --- |

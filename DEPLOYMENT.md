@@ -1,12 +1,12 @@
 # Garten lokal und auf Pages
 
-## Kanäle und Versionsstand mit Testversion 2.16.0
+## Kanäle und Versionsstand zur Freigabe 2.16.0
 
 | Umgebung | Version | Verwendung |
 | --- | --- | --- |
 | [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
 | [Garten Test](https://marqqin.github.io/Garten/test/) | 2.16.0 · Schema 17 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
-| [Garten](https://marqqin.github.io/Garten/) | [2.14.3 · 862ce6c](https://marqqin.github.io/Garten/version.json) · Tag `v2.14.3` · Schema 16 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad ist nicht dokumentiert. |
+| [Garten](https://marqqin.github.io/Garten/) | [2.16.0 · 8bad11c](https://marqqin.github.io/Garten/version.json) · Tag `v2.16.0` · Schema 17 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad ist nicht dokumentiert. |
 
 Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
 
@@ -73,9 +73,9 @@ Eine neue Schemaversion ist nötig, sobald ein bereits gespeicherter Garten vom 
 
 ## Veröffentlichung
 
-### Testversion 2.16.0
+### Freigabe 2.16.0
 
-Neu sind Hornklee und Kornblume. Schema 17 ergänzt nur die beiden Arten, die Umwandlung von Schema 16 lässt den Garten sonst unverändert. Ältere Versionen melden dadurch ein neueres Datenformat. Ein Rückwechsel auf 2.15.1 gelingt nur mit der Kopie „vor Update“. Das Saatgutmenü zeigt 6 × 2 Tüten. Alle 142 automatisierten Tests bestanden lokal in Chrome unter Windows. Auf dem iPad ist die Version noch nicht geprüft, ein Freigabe-Tag gibt es nicht.
+Martin hat [`8bad11c`](https://github.com/MarQQin/Garten/commit/8bad11cafbb7e771ebdb9adadb5d03c172097f77) am 26.12.2026 im Chat als `v2.16.0` freigegeben. Das Prüfgerät ist nicht genannt. Gegenüber 2.14.3 kommen auch Leuchtkäfer (2.15.0) und kleinere Werkzeuge (2.15.1) dazu. Neu sind Hornklee und Kornblume. Schema 17 ergänzt nur die beiden Arten, die Umwandlung von Schema 16 lässt den Garten sonst unverändert. Ältere Versionen melden dadurch ein neueres Datenformat. Ein Rückwechsel auf eine ältere Version gelingt nur mit der Kopie „vor Update“. Das Saatgutmenü zeigt 6 × 2 Tüten. Alle 142 automatisierten Tests bestanden lokal in Chrome unter Windows und in GitHub Actions. Nicht dokumentiert sind Bildrate, WebKit und der Wechsel von 2.14.3 auf dem Geschenk-iPad.
 
 ### Testversion 2.15.1
 
