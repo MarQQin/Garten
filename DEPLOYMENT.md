@@ -1,11 +1,11 @@
 # Garten lokal und auf Pages
 
-## Kanäle und Versionsstand zur Freigabe 2.14.3
+## Kanäle und Versionsstand mit Testversion 2.15.0
 
 | Umgebung | Version | Verwendung |
 | --- | --- | --- |
 | [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
-| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.14.3 · Schema 16 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
+| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.15.0 · Schema 16 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
 | [Garten](https://marqqin.github.io/Garten/) | [2.14.3 · 862ce6c](https://marqqin.github.io/Garten/version.json) · Tag `v2.14.3` · Schema 16 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad ist nicht dokumentiert. |
 
 Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
@@ -26,7 +26,7 @@ localhost und GitHub Pages greifen auf unterschiedliche lokale Speicher zu.
 Auch `127.0.0.1` und `localhost` sind unterschiedliche Ursprünge.
 Ab 2.10.1 führt die **Uhr → ⋯ → Wartung** zum Speicherstatus und zu verfügbaren Aktualisierungen. Mit **Debug-Informationen** werden Versionsvergleich, Gartenort, Sicherung und Wiederherstellung sichtbar. In älteren Builds führt das Zahnrad dorthin. Der Instanzwechsel unter Debug auf dem Entwicklungsserver ändert nur den lokalen Speicherplatz.
 
-## Code und Datenfluss der Version 2.14.3
+## Code und Datenfluss der Version 2.15.0
 
 | Dateien | Zuständigkeit |
 | --- | --- |
@@ -36,6 +36,7 @@ Ab 2.10.1 führt die **Uhr → ⋯ → Wartung** zum Speicherstatus und zu verf�
 | `besuch.js`, `kaeferwege.js`, `laufkaefer.js` | Ab 2.12.0. Besuchsuhr, Wege, Flucht und Zeichnung des Goldlaufkäfers. Lokale Vorschau unter [localhost:5173/?tier=kaefer](http://localhost:5173/?tier=kaefer). `himmel.js` meldet den eingestellten Sonnenstand mit `garden-light` |
 | `falterflug.js`, `blaeuling.js` | Ab 2.13.0. Flugbahnen, Haltungen, Zeichnung und Besuche des Hauhechel-Bläulings. Lokale Vorschau unter [localhost:5173/?tier=blaeuling](http://localhost:5173/?tier=blaeuling) |
 | `feldhase.js`, `hasengang.js` | Ab 2.14.0. Zeichnung, Gangarten und Besuche des Feldhasen. Lokale Vorschau unter [localhost:5173/?tier=hase](http://localhost:5173/?tier=hase) |
+| `leuchtflug.js`, `leuchtkaefer.js` | Ab 2.15.0. Flugbahnen, Schein, Verdeckung und Besuche des Kleinen Leuchtkäfers. Der Schein liegt in `#glow` über der Nachtabdunklung `#shade`. `garden-light` liefert dafür zusätzlich die Nummer der Nacht. Lokale Vorschau unter [localhost:5173/?tier=leuchtkaefer](http://localhost:5173/?tier=leuchtkaefer), nur dort setzt `garden-sky-preview` eine feste Himmelszeit |
 | `giessen.wav`, `schere.wav`, `unterschlupf.wav`, `laufen.wav`, `rascheln.wav`, `knabbern.wav` | Lokale CC0-Aufnahmen. Binär ausliefern und beim Update im Offline-Paket prüfen. Quellen in [KONZEPT.md](KONZEPT.md). |
 | `beet.js` | Artenliste, freie Platzierung, Validierung des Gartens, Pflanzenzeit und Wachstumsereignisse |
 | `austrieb.js`, `datenformat.js`, `pflanzen.js` | Wasserhaushalt, Wachstum, Prüfung und Darstellung der ersten drei Arten. `specimen()` in `beet.js` vermittelt zwischen Beeteintrag und diesen Funktionen. |
@@ -71,6 +72,10 @@ Eine neue Schemaversion ist nötig, sobald ein bereits gespeicherter Garten vom 
 `tests/migration.test.mjs` lädt jeden Beispielgarten und lässt ihn 30 Tage weiterwachsen. Der Chrome-Test wechselt eine simulierte Geschenk-PWA auf ein künftiges Format, einschliesslich fehlerhafter Zwischenversion, verlorener GitHub-Antwort, Offline-Neustart, Wiederherstellung einer alten Kopie und Laden auf einem leeren Gerät.
 
 ## Veröffentlichung
+
+### Testversion 2.15.0
+
+Neu ist der Kleine Leuchtkäfer. Schema 16 und die Pflanzenzeiten bleiben unverändert. Alle 139 automatisierten Tests bestanden lokal in Chrome unter Windows. Auf dem iPad ist die Version noch nicht geprüft, ein Freigabe-Tag gibt es nicht. Beim gleichzeitigen Start aller Testdateien blieb `feldhase.test.mjs` auf Sirius einmal hängen, die Ursache ist nicht belegt. In Gruppen mit `--test-concurrency=2` lief alles durch.
 
 ### Freigabe 2.14.3
 

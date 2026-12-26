@@ -328,9 +328,15 @@ try {
 } catch (error) {
  console.warn('Feldhase konnte nicht gezeichnet werden',error)
 }
+let firefly
+try {
+ firefly=createFirefly()
+} catch (error) {
+ console.warn('Leuchtkäfer konnte nicht gezeichnet werden',error)
+}
 // Ein Fehler in der Tierdarstellung hält weder Garten noch andere Tiere auf.
 function animals(task){
- for(const animal of [vole,beetle,butterfly,hare])if(animal)try{task(animal)}catch(error){
+ for(const animal of [vole,beetle,butterfly,hare,firefly])if(animal)try{task(animal)}catch(error){
    console.warn('Tier konnte nicht reagieren',error)
  }
 }

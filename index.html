@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Mein Beet</title>
-<meta name="app-version" content="2.14.3">
+<meta name="app-version" content="2.15.0">
 <link data-audio="pour" rel="preload" as="fetch" crossorigin href="giessen.wav">
 <link data-audio="cut" rel="preload" as="fetch" crossorigin href="schere.wav">
 <link data-audio="shelter" rel="preload" as="fetch" crossorigin href="unterschlupf.wav">
@@ -144,11 +144,13 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
 <g id="foodLayer" pointer-events="none"/>
 <g id="voleCover" pointer-events="none"/>
 <g id="beetleCover" pointer-events="none"/>
+<g id="fireflyGround" pointer-events="none" fill="none"/>
 </g>
 <g id="shade" opacity="0" pointer-events="none">
  <g transform="translate(0 23) scale(1 .36)"><use href="#ridge"/><use href="#hill0"/><use href="#hill1"/><use href="#hill2"/><use href="#trees"/></g>
  <path d="M-2000 153H3000V2500H-2000Z"/>
 </g>
+<g id="glow" pointer-events="none"/>
 <g id="drops"/>
 </g>
 </svg>
@@ -430,6 +432,8 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
 <script src="blaeuling.js"></script>
 <script src="hasengang.js"></script>
 <script src="feldhase.js"></script>
+<script src="leuchtflug.js"></script>
+<script src="leuchtkaefer.js"></script>
 <script src="garten.js"></script>
 <script src="einstellungen.js"></script>
 <script src="sicherung.js"></script>

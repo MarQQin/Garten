@@ -20,6 +20,8 @@
  const date=new Intl.DateTimeFormat('de-CH',{weekday:'short',day:'2-digit',month:'2-digit'})
  let sky,pan=0,frame
  let frozenAt=null
+ // Feste Himmelszeit der lokalen Tiervorschau. Der Regler hebt sie auf.
+ let previewAt=null
  function tint(a,b,t){
    return a.map((v,i)=>Math.round(v+(b[i]-v)*t))
  }
@@ -118,7 +120,7 @@
    }
    const frozen=frozenAt!==null
    const shift=slider.valueAsNumber
-   const moment=new Date((frozenAt??now)+shift*60000)
+   const moment=new Date(previewAt??(frozenAt??now)+shift*60000)
    clock.classList.toggle('frozen',frozen)
    clock.setAttribute('aria-label',`Himmelszeit einstellen (${frozen?'eingefroren':'Echtzeit'})`)
    $('skyDate').textContent=date.format(moment)+' · '+time.format(moment)
@@ -128,7 +130,9 @@
    slider.setAttribute('aria-valuetext',delta)
    sky=firmament.observe(moment,site.lat,site.lon)
    illuminate()
-   window.dispatchEvent(new CustomEvent('garden-light',{detail:{alt:sky.sun.alt,az:sky.sun.az,day:sky.day}}))
+   // Tage seit 1970, gewechselt am mittleren Mittag des Orts. Eine Nacht behält so ihre Nummer.
+   const night=Math.floor((moment/3600000+site.lon/15-12)/24)
+   window.dispatchEvent(new CustomEvent('garden-light',{detail:{alt:sky.sun.alt,az:sky.sun.az,day:sky.day,night}}))
    if(!frame)frame=requestAnimationFrame(render)
  }
  function toggle(open){
@@ -159,6 +163,7 @@
  $('skyNow').onclick=()=>{slider.value=0;slider.oninput()}
  $('skyView').onclick=()=>moveCamera({x:0,y:0},{x:0,y:pan>180?0:520},1)
  slider.oninput=()=>{
+   previewAt=null
    frozenAt=slider.valueAsNumber===0?null:Date.now()
    refresh()
  }
@@ -166,6 +171,10 @@
    if(pan===e.detail)return
    pan=e.detail
    if(!frame)frame=requestAnimationFrame(render)
+ })
+ if(buildInfo?.channel==='dev')window.addEventListener('garden-sky-preview',e=>{
+   previewAt=e.detail
+   refresh()
  })
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
  window.addEventListener('pageshow',()=>{if(!document.hidden)refresh()})
