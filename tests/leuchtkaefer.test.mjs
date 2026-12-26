@@ -207,7 +207,7 @@ test('Leuchtkäfer · nähere Blätter verdecken das Licht, fernere nicht',async
     })
     return result
   })()`)
-  assert.equal(Object.keys(covered).length,10)
+  assert.equal(Object.keys(covered).length,12)
   for(const [species,{behind,front,far}] of Object.entries(covered)){
     assert.ok(behind>4,species+' verdeckt '+behind)
     assert.equal(front,0,species)

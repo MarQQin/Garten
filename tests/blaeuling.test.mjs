@@ -166,6 +166,24 @@ test('Bläuling · schläft nachts am Halm, besucht tags Blüten und fliegt bei 
     garden.beds[e.slot].moisture.fill(1)
     drawGarden();void 0`)
   assert.equal(await js("blueFlowers(views.get(0).root,'schafgarbe',480).length"),3)
+  // Hornklee zählt mehr als jede andere Blüte. Verblühte Triebe bieten keinen Nektar.
+  assert.deepEqual(await js(`(()=>{
+    const root=document.createElementNS('http://www.w3.org/2000/svg','g')
+    $('plots').append(root)
+    const result=['hornklee','kornblume'].map(species=>{
+      const plant=Object.assign(makeMeadow(species),{coveredAt:0,wateredAt:0})
+      return [60,155].map(age=>{
+        for(const s of plant.stems)s.seenAt=59*hour
+        root.setAttribute('transform','translate(300 400)')
+        meadowView(root,{id:'nektar',age:age*hour,plant},{reserve:fullReserve,moisture:Array(17).fill(1)})
+        const found=blueFlowers(root,species,400)
+        return [found.length,found[0]?.weight??0]
+      })
+    })
+    root.remove()
+    return result
+  })()`),[[[6,4],[0,0]],[[4,1],[0,0]]])
+  assert.ok(await js("Object.entries(blueNectar).every(([name,[weight]])=>name==='hornklee'||weight<blueNectar.hornklee[0])"))
   assert.equal(await js('setSky(false)'),true)
   // Entweder schläft er sofort, oder er fliegt von einem Besuch heim.
   await until(()=>js("(()=>{const p=spot();return !!p&&p[0]===1160})()"),'Schlafplatz',400)

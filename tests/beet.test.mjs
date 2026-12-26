@@ -58,9 +58,9 @@ test('15 Pflanzen wachsen getrennt, tägliches Giessen, Erholung und Stand nach 
   assert.ok(g.plants[2].plant.fruit.some(f=>f.round>0))
 })
 
-test('Halber Mindestabstand bei Vorschau, Pflanzung und Laden aller zehn Arten',()=>{
+test('Halber Mindestabstand bei Vorschau, Pflanzung und Laden aller zwölf Arten',()=>{
   const species=[...kinds,'winde',...additions]
-  for(const [i,r] of [78,85,70,78,94,72,86,90,76,69].entries()){
+  for(const [i,r] of [78,85,70,78,94,72,86,90,76,69,72,70].entries()){
     const g=api.createGarden('test',true)
     api.plantAt(g,{x:400,y:400},species[i])
     const limit=r*.7
@@ -155,7 +155,7 @@ test('Rückschnitt behält untere Knoten und treibt genau einmal weiter',()=>{
 test('Alte und neuere Formate bleiben unverändert und werden abgelehnt',()=>{
   const g=api.createGarden('test',true)
   api.plantAt(g,{x:600,y:440},'walderdbeere')
-  for(const schemaVersion of [1,11,14,15,17]){
+  for(const schemaVersion of [1,11,14,15,18]){
     const raw={...g,schemaVersion}
     const before=structuredClone(raw)
     assert.throws(()=>api.loadGarden(raw,'test'),/Datenformat/)
@@ -202,11 +202,12 @@ test('Erdbeerschnitt übersteht Neustart, Blatt und Ausläufer wachsen einzeln n
   assert.throws(()=>api.loadGarden(g,'dev'))
 })
 
-const additions=['sonnenblume','klatschmohn','mimose','farn','schafgarbe','feldthymian']
+const additions=['sonnenblume','klatschmohn','mimose','farn','schafgarbe','feldthymian','hornklee','kornblume']
 test('Keimung und erste Reife folgen dem Zeitplan jeder Art',()=>{
   const timing=[
     ['kapuzinerkresse',8],['winde',10],['sonnenblume',14,30],['klatschmohn',9,17],
-    ['mimose',12,19],['farn',20,9],['schafgarbe',10,21],['feldthymian',12,15]
+    ['mimose',12,19],['farn',20,9],['schafgarbe',10,21],['feldthymian',12,15],
+    ['hornklee',10,14],['kornblume',9,18]
   ]
   for(const [species,minutes,grow] of timing){
     const g=api.createGarden('test',true)
@@ -247,11 +248,11 @@ for(const species of additions)test(species+' keimt, wächst, übersteht Schnitt
   assert.equal(api.seeMeadow(e),!fern)
   assert.equal(api.seeMeadow(e),false)
   assert.deepEqual(structuredClone(api.loadGarden(g,'test')),structuredClone(g))
-  if(['sonnenblume','klatschmohn'].includes(species)){
+  if(['sonnenblume','klatschmohn','kornblume'].includes(species)){
     grow(125)
     assert.equal(phase(),'seedhead')
   }else if(!fern){
-    const life={mimose:64,schafgarbe:125,feldthymian:100}[species]
+    const life={mimose:64,schafgarbe:125,feldthymian:100,hornklee:90}[species]
     grow(life)
     assert.equal(phase(),'spent')
     grow(36)

@@ -82,7 +82,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
     }
     async function plant(i,x,y){
       await tap(260,744)
-      await pull(140+(i%5)*190,i<5?712:501,x,y)
+      await pull(120+(i%6)*160,i<6?712:501,x,y)
     }
     async function pull(x,y,tx,ty){
       await chrome.touch('Start',x,y)
@@ -122,6 +122,39 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         assert.ok((await saved()).plants[3].plant.stems[0].cutAt)
         await restart()
         assert.equal(await js(`views.get(3).root.querySelector('[data-stem="0"]')===null`),true)
+      })
+    await scenario('Alle zwölf Tüten säen ihre Art, Hornklee und Kornblume blühen nach Schnitt erneut',
+      async ({js,idle,restart,saved})=>{
+        for(let i=0;i<12;i++)await plant(i,240+230*(i%4),[300,430,570][Math.floor(i/4)])
+        await idle()
+        assert.deepEqual((await saved()).plants.map(e=>e.plant.species),await js('speciesNames'))
+        await js(`{
+          for(const e of garden.plants.slice(10)){
+            Object.assign(e.plant,{coveredAt:0,wateredAt:0})
+            garden.bioTime=e.age=60*hour
+            for(const s of e.plant.stems)s.seenAt=59*hour
+          }
+          drawGarden()
+          save()
+        }`)
+        await idle()
+        const open=i=>js(`views.get(${i}).root.querySelectorAll('use[href^="#bloom-"]').length`)
+        assert.deepEqual([await open(10),await open(11)],[6,4])
+        for(const i of [10,11]){
+          const [x,y]=await js(`(()=>{
+            const s=entryAt(${i}).plant.stems[0]
+            const tip=new DOMPoint(s.x,-s.height).matrixTransform(views.get(${i}).root.getScreenCTM()).matrixTransform(tools.getScreenCTM().inverse())
+            return [tip.x,tip.y]
+          })()`)
+          await pull(738,764,x,y)
+        }
+        await idle()
+        for(const i of [10,11])assert.deepEqual((await saved()).plants[i].plant.stems.map(s=>s.cutAt!==null).indexOf(true),0)
+        await restart()
+        assert.deepEqual([await open(10),await open(11)],[5,3])
+        await js(`for(const e of garden.plants.slice(10))garden.bioTime=e.age+=24*hour
+          drawGarden();void 0`)
+        assert.deepEqual([await open(10),await open(11)],[6,4])
       })
     await scenario('Himmelszeit und Schwenk ändern weder Garten noch Wachstumsuhr',
       async ({js,idle,saved})=>{
@@ -441,7 +474,7 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         assert.ok(!await js("$('can').classList.contains('active')"))
         await chrome.touch('Cancel')
         await tap(260,744)
-        await tap(710,712)
+        await tap(600,712)
         assert.equal(await js("mode"),3)
         await tap(1040,740)
         await chrome.touch('Start',[[500,400],[700,400]])

@@ -48,7 +48,7 @@ test('Jedes veröffentlichte Format seit Schema 16 bleibt lesbar und wächst wei
   for (let schema=oldest;schema<=current;schema++) {
     const raw=sample(schema),before=structuredClone(raw)
     assert.equal(raw.schemaVersion,schema)
-    assert.equal(new Set(raw.plants.map(e=>e.plant.species)).size,10)
+    assert.equal(new Set(raw.plants.map(e=>e.plant.species)).size,schema===16?10:12)
     const garden=api.loadGarden(raw,'prod')
     assert.deepEqual(raw,before)
     assert.equal(garden.schemaVersion,current)

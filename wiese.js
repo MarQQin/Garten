@@ -6,7 +6,9 @@ const meadow={
   mimose:{name:'Mimose',radius:86,minutes:12,grow:19,bloom:64,water:.7,form:[[0,133],[-51,85],[53,70]]},
   farn:{name:'Farn',radius:90,minutes:20,grow:9,bloom:0,water:.95,form:[[6,154],[-43,133],[53,122],[-79,82],[84,67],[-45,55],[23,68]]},
   schafgarbe:{name:'Schafgarbe',radius:76,minutes:10,grow:21,bloom:125,water:.35,form:[[5,153],[-45,111],[42,92]]},
-  feldthymian:{name:'Feld-Thymian',radius:69,minutes:12,grow:15,bloom:100,water:.25,form:[[0,68],[-42,52],[42,49],[-71,32],[69,28],[-18,35],[21,26]]}
+  feldthymian:{name:'Feld-Thymian',radius:69,minutes:12,grow:15,bloom:100,water:.25,form:[[0,68],[-42,52],[42,49],[-71,32],[69,28],[-18,35],[21,26]]},
+  hornklee:{name:'Hornklee',radius:72,minutes:10,grow:14,bloom:90,water:.3,form:[[4,60],[-46,47],[47,44],[-77,27],[75,24],[-20,33]]},
+  kornblume:{name:'Kornblume',radius:70,minutes:9,grow:18,bloom:48,annual:true,water:.4,form:[[-6,150],[39,124],[-45,108],[17,88]]}
 }
 function makeMeadow(species){
   const type=meadow[species]

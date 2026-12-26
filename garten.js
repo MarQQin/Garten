@@ -247,8 +247,8 @@ const entryAt=slot=>garden.plants.find(e=>e.slot===slot)
 makePackets()
 const seedLabels=['Basilikum','Kapuzinerkresse','Walderdbeere','Prunkwinde',...Object.values(meadow).map(type=>type.name)]
 for(const [i,label] of seedLabels.entries()){
- add('seedChoices',`<g data-seed="${i}" transform="translate(${140+190*(i%5)} ${i<5?712:501})">
-   <rect x="-92" y="-78" width="184" height="182" fill="transparent"/>
+ add('seedChoices',`<g data-seed="${i}" transform="translate(${120+160*(i%6)} ${i<6?712:501})">
+   <rect x="-80" y="-78" width="160" height="182" fill="transparent"/>
    <use href="#packet-${i}" transform="rotate(${i%2?5:-5}) scale(.94)"/>
    <text y="96">${label}</text>
  </g>`)

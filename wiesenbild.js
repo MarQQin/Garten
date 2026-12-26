@@ -36,7 +36,34 @@ function florets(thyme){
   return `<g stroke="${thyme?'#803963':'#a77e4a'}" stroke-width="1.9" paint-order="stroke" fill="${thyme?'#cc80bf':'#fff9db'}">${petals}</g>
     <circle r="1.8" fill="${thyme?'#86235b':'#f4ac26'}"/>`
 }
+// Schmetterlingsblüte von der Seite: Fahne oben, Flügel und Schiffchen vorn.
+function peaFloret(){
+  return `<path d="M3-1Q-7-9-3-17Q6-22 11-14Q12-6 6-1Z" fill="#ffd21f" stroke="#a96a12" stroke-width="1.5"/>
+    <path d="M3-5L0-14M5-5L5-16" stroke="#e8742a" stroke-width="1.2"/>
+    <path d="M1 1Q8-9 18-6Q21-1 14 3Q7 5 1 1Z" fill="#ffc21a" stroke="#a96a12" stroke-width="1.5"/>
+    <path d="M7-1Q12-4 16-3" fill="none" stroke="#fff08a" stroke-width="1.4"/>
+    <path d="M-5 2Q-3-4 4-3L3 3Q-1 5-5 2Z" fill="#8fae4a" stroke="#46622f" stroke-width="1.2"/>`
+}
+function trefoil(){
+  return [[-1,22],[1,22],[-1,-22],[1,-22],[1,-66]].map(([side,angle])=>
+    `<g transform="scale(${side} 1) rotate(${angle}) translate(5 0)"><use href="#peaFloret"/></g>`).join('')
+}
+// Hüllkelch der Kornblume mit dachziegelartigen Schuppen.
+function scales(dry){
+  return `<path d="M-6 21Q-14 12-7 0H7Q14 12 6 21Q0 25-6 21Z" fill="${dry?'#cdae6c':'#87a05a'}" stroke="${dry?'#75562c':'#40572f'}" stroke-width="1.8"/>
+    <path d="M-9 8L-5 12L0 7L5 12L9 8M-9 14L-4 18L0 13L4 18L9 14" fill="none" stroke="${dry?'#8b6733':'#4b4a2c'}" stroke-width="1.3"/>`
+}
+function cornflower(){
+  return scales()+`<g transform="translate(0 -4) scale(.9 .76)">`+
+    cluster(9,i=>tuft(0,0,i*40+6*Math.sin(i*5),i%2?.93:1.04,
+      `<path d="M-2-7Q-4-17-11-26L-6-25L-6-33L-1-28L3-34L5-27L11-29Q5-17 2-7Z" fill="${['#3f62d6','#5479ea','#3556c4'][i%3]}" stroke="#223a8c" stroke-width="1.4"/>
+       <path d="M0-10L-1-25M1-12L5-24" stroke="#a5bdff" stroke-width="1.2"/>`))+
+    cluster(13,i=>tuft(0,0,i*137.5,.6+i%4*.13,
+      `<path d="M0 0L1-13" stroke="${i%2?'#7a3fa6':'#5a2f8c'}" stroke-width="2.4"/><circle cx="1" cy="-13" r="1.7" fill="#e6c9f2"/>`))+'</g>'
+}
 function meadowFlower(species){
+  if(species==='hornklee')return trefoil()
+  if(species==='kornblume')return cornflower()
   if(species==='sonnenblume')return sunflower()
   if(species==='klatschmohn')return poppy()
   if(species==='mimose')return silkBall()
@@ -91,6 +118,18 @@ function fernBlade(size){
 function meadowHead(species,phase){
   if(phase==='green')return ''
   if(phase==='open')return `<use href="#bloom-${species}"/>`
+  if(species==='hornklee'){
+    // Die gespreizten Hülsen erinnern an einen Vogelfuss.
+    if(phase==='spent')return cluster(4,i=>tuft(0,0,[-104,-38,30,98][i],.74,
+      `<path d="M-1.6 0Q-3-14 0-27Q3-14 1.6 0Z" fill="${i%2?'#94603a':'#7c4b30'}" stroke="#472a1c" stroke-width="1.3"/><path d="M0-26V-31" stroke="#472a1c" stroke-width="1.2"/>`))
+    return cluster(4,i=>tuft(0,0,[-72,-26,24,70][i],1,
+      `<path d="M-2 0Q-6-9 0-17Q6-9 2 0Z" fill="${i%2?'#e2562c':'#f0922a'}" stroke="#8d3a1c" stroke-width="1.4"/><path d="M-3 1L-2-6L0-3L2-6L3 1Z" fill="#8fae4a" stroke="#46622f"/>`))
+  }
+  if(species==='kornblume'){
+    if(phase==='seedhead')return cluster(9,i=>tuft(0,3,-52+13*i,1,
+      '<path d="M0 0V-14" stroke="#75562c" stroke-width="3"/><path d="M0 0V-14" stroke="#f0dcaa" stroke-width="1.6"/>'))+scales(true)
+    return '<path d="M-5 3L-7-9L-3-5L0-13L3-5L7-9L5 3Z" fill="#456ade" stroke="#223a8c" stroke-width="1.4"/>'+scales()
+  }
   if(phase==='seedhead'){
     if(species==='sonnenblume')return `<g transform="rotate(28) scale(1 .73)">
       <circle r="34" fill="#885226" stroke="#655126" stroke-width="6"/>
@@ -109,24 +148,30 @@ function meadowLeaf(species){
   if(species==='sonnenblume')return sunLeaf()
   if(species==='mimose')return twig('M0 0L22-10',2)+tuft(22,-10,54,.83,mimosaLeaf())
   if(species==='feldthymian')return `<path d="M0 0Q6-17 17-10Q21 1 0 0" fill="#6b9754" stroke="#355535" stroke-width="1.7"/><path d="M0 0L13-8" stroke="#bad584"/>`
+  if(species==='hornklee')return `<g fill="#6fa348" stroke="#33562c" stroke-width="1.3">
+    ${[[0,-62,.8],[0,42,.8],[9,-52,1],[9,30,1],[10,-10,1.12]].map(([x,angle,scale])=>
+      tuft(x,-x*.25,angle,scale,'<path d="M0 0Q6-7 13-4Q16 0 13 3Q6 6 0 0Z"/>')).join('')}</g>
+    <path d="M0 0L18-4" stroke="#c0d884" stroke-width="1.2"/>`
+  if(species==='kornblume')return `<path d="M0-2Q26-10 54-3Q27 3 0 3Z" fill="#8ba683" stroke="#435c40" stroke-width="1.5"/><path d="M2 0Q26-5 45-3" fill="none" stroke="#d3e0c0" stroke-width="1.2"/>`
   return dividedLeaf(species==='schafgarbe')
 }
 function meadowShoot(species,i,size,phase,x,h,stress){
   const sun=species==='sonnenblume',thyme=species==='feldthymian'
+  const clover=species==='hornklee',corn=species==='kornblume',low=thyme||clover
   const poppy=species==='klatschmohn',sensitive=species==='mimose'
-  const width=sun?7:poppy?1.8:thyme?2.1:3
-  const bend=thyme?x*.91:x*.32
-  let art=twig(`M0 0Q${bend} ${-h*.36} ${x} ${-h}`,width,thyme?'#a78950':'#98b751')
+  const width=sun?7:poppy?1.8:low||corn?2.1:3
+  const bend=low?x*.91:x*.32
+  let art=twig(`M0 0Q${bend} ${-h*.36} ${x} ${-h}`,width,thyme?'#a78950':corn?'#9db287':'#98b751')
   const count=sun?7:sensitive?2:poppy?3:5
   const leaf=meadowLeaf(species)
   for(let j=0;j<count;j++){
     const t=(j+1)/(count+1)*(poppy?.58:.92)
     const a=x*t*t+2*(1-t)*t*bend,b=-h*(t*t+2*(1-t)*t*.36)
-    const scale=Math.min(1,size*2)*(1-.36*t)*(i&&!thyme?.8:1)
+    const scale=Math.min(1,size*2)*(1-.36*t)*(i&&!low?.8:1)
     for(const side of [-1,1]){
       if(!thyme&&j>0&&(j+i)%2===(side===1?1:0))continue
-      const angle=(sun?8:sensitive?-8:-27)+stress*46-14*Math.sin(i+side+j*2)
-      art+=`<g ${thyme?'data-foliage=""':''} transform="translate(${a} ${b}) scale(${side*scale} ${scale}) rotate(${angle})">${leaf}</g>`
+      const angle=(sun?8:sensitive?-8:corn?-52:-27)+stress*46-14*Math.sin(i+side+j*2)
+      art+=`<g ${low?'data-foliage=""':''} transform="translate(${a} ${b}) scale(${side*scale} ${scale}) rotate(${angle})">${leaf}</g>`
     }
   }
   return art+tuft(x,-h,x*.18,i?.86:1,meadowHead(species,phase))
@@ -172,7 +217,7 @@ function meadowView(root,e,bed){
       continue
     }
     html+=`<g data-stem="${i}">${art}${mark}</g>`
-    targets.push({i,x,h,r:sun?46:p.species==='feldthymian'?14:24})
+    targets.push({i,x,h,r:sun?46:{feldthymian:14,hornklee:18}[p.species]??24})
   }
   if(!html)html=twig('M0 0L1-7',3)
   root.innerHTML=html
@@ -202,19 +247,19 @@ function touchMimosa(e,root){
 }
 function makePackets(){
   const defs=document.getElementById('meadowPackets')
-  let html=`<g id="pinkFloret">${florets(true)}</g><g id="creamFloret">${florets(false)}</g>`
+  let html=`<g id="pinkFloret">${florets(true)}</g><g id="creamFloret">${florets(false)}</g><g id="peaFloret">${peaFloret()}</g>`
   for(const [species,type] of Object.entries(meadow)){
     const i=speciesNames.indexOf(species)
     const icon=species==='farn'?tuft(-10,36,16,.56,fernBlade(1)):
       species==='mimose'?tuft(-5,30,3,.91,mimosaLeaf())+tuft(14,-14,0,.93,silkBall()):
       twig('M0 34Q-8 14 0-3',3)+tuft(0,23,-7,.49,meadowLeaf(species))+
-      tuft(0,-5,0,species==='feldthymian'?1.76:species==='sonnenblume'?.76:1,`<use href="#bloom-${species}"/>`)
+      tuft(0,-5,0,{feldthymian:1.76,hornklee:1.3,sonnenblume:.76}[species]??1,`<use href="#bloom-${species}"/>`)
     html+=`<g id="bloom-${species}">${meadowFlower(species)}</g>
       <g id="packet-${i}"><title>${type.name}</title>
       <path d="M-54-65L54-67L54 70L-54 69Z" fill="url(#bag)" stroke="#805333" stroke-width="3"/>
       <path d="M-53-65L52-66L44-50L-45-49Z" fill="#fff2c5" stroke="#cda26a" stroke-width="2"/>
       <path d="M-48 58L49 57" stroke="#ba884c" stroke-width="2" stroke-dasharray="4 3"/>
-      <path d="M-53-39Q0-30 53-40V42Q0 53-53 42Z" fill="${['#eed48b','#ffc4a0','#dbd5a1','#b7d6aa','#c5d4ba','#e2c6d7'][i-4]}"/>
+      <path d="M-53-39Q0-30 53-40V42Q0 53-53 42Z" fill="${['#eed48b','#ffc4a0','#dbd5a1','#b7d6aa','#c5d4ba','#e2c6d7','#cfe0a8','#f0dcb0'][i-4]}"/>
       ${icon}</g>`
   }
   defs.innerHTML=html

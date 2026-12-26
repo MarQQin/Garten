@@ -176,7 +176,7 @@ function blueStalk(x,y){
 }
 
 // Oberkante offener Nektarblüten. y liegt knapp vor der Pflanze.
-const blueNectar={feldthymian:[3,.12],schafgarbe:[2.5,.3],sonnenblume:[1,.4]}
+const blueNectar={hornklee:[4,.25],kornblume:[1,.3],feldthymian:[3,.12],schafgarbe:[2.5,.3],sonnenblume:[1,.4]}
 function blueFlowers(root,species,y){
   const matrix=$('world').getScreenCTM()?.inverse(),[weight,share]=blueNectar[species]??[]
   if(!matrix||!weight)return []
