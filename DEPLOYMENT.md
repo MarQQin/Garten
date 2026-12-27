@@ -1,12 +1,12 @@
 # Garten lokal und auf Pages
 
-## Kanäle und Versionsstand mit Testversion 2.17.0
+## Kanäle und Versionsstand zur Freigabe 2.17.0
 
 | Umgebung | Version | Verwendung |
 | --- | --- | --- |
 | [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
 | [Garten Test](https://marqqin.github.io/Garten/test/) | 2.17.0 · Schema 18 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
-| [Garten](https://marqqin.github.io/Garten/) | [2.16.0 · 8bad11c](https://marqqin.github.io/Garten/version.json) · Tag `v2.16.0` · Schema 17 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad ist nicht dokumentiert. |
+| [Garten](https://marqqin.github.io/Garten/) | [2.17.0 · e63422a](https://marqqin.github.io/Garten/version.json) · Tag `v2.17.0` · Schema 18 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad ist nicht dokumentiert. |
 
 Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
 
@@ -73,9 +73,9 @@ Eine neue Schemaversion ist nötig, sobald ein bereits gespeicherter Garten vom 
 
 ## Veröffentlichung
 
-### Testversion 2.17.0
+### Freigabe 2.17.0
 
-Neu ist Lein. Schema 18 ergänzt nur diese Art, die Umwandlung von Schema 17 lässt den Garten sonst unverändert. Ein Rückwechsel auf 2.16.0 gelingt nur mit der Kopie „vor Update“. Das Saatgutmenü hat 7 Spalten mit etwas schmaleren Trefferflächen (136 statt 160 Einheiten) und kleinerer Beschriftung. Alle 143 automatisierten Tests bestanden lokal in Chrome unter Windows. Auf dem iPad ist die Version noch nicht geprüft, ein Freigabe-Tag gibt es nicht.
+Martin hat [`e63422a`](https://github.com/MarQQin/Garten/commit/e63422afb09acaf8086444c7031879b767558a63) am 27.12.2026 im Chat als `v2.17.0` freigegeben. Das Prüfgerät ist nicht genannt. Neu gegenüber 2.16.0 ist Lein. Schema 18 ergänzt nur diese Art, die Umwandlung von Schema 17 lässt den Garten sonst unverändert. Ein Rückwechsel auf 2.16.0 gelingt nur mit der Kopie „vor Update“. Das Saatgutmenü hat 7 Spalten mit etwas schmaleren Trefferflächen (136 statt 160 Einheiten) und kleinerer Beschriftung. Alle 143 automatisierten Tests bestanden lokal in Chrome unter Windows und in GitHub Actions. Nicht dokumentiert sind WebKit, Treffen der schmaleren Tüten und der Wechsel von 2.16.0 auf dem Geschenk-iPad.
 
 Der Laufkäfertest verlangt im vollen Beet mit 64 Pflanzen nicht mehr, dass jede Wegplanung gelingt. In rund 0,4 % der Versuche bleibt kein Weg frei, vor und nach der Änderung gleich häufig. Dann fällt der Besuch aus.
 

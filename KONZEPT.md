@@ -121,7 +121,7 @@ Die [lokale Vorschau](http://localhost:5173/?tier=leuchtkaefer) zeigt freie Besu
 
 ## Beurteilung am iPad
 
-Martin hat 2.11.0 auf seinem Test-iPad erfolgreich geprüft und 2.11.1 mit der Tonkorrektur kurz getestet. 2.14.3 mit den drei neuen Tieren hat er nach einem Test auf dem iPad freigegeben. 2.16.0 mit Leuchtkäfern, kleineren Werkzeugen, Hornklee und Kornblume hat er freigegeben, einzelne Ergebnisse am iPad sind nicht dokumentiert. 2.17.0 mit Lein ist auf dem iPad noch nicht geprüft. Für weitere Abnahmen zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
+Martin hat 2.11.0 auf seinem Test-iPad erfolgreich geprüft und 2.11.1 mit der Tonkorrektur kurz getestet. 2.14.3 mit den drei neuen Tieren hat er nach einem Test auf dem iPad freigegeben. 2.16.0 mit Leuchtkäfern, kleineren Werkzeugen, Hornklee und Kornblume hat er freigegeben, einzelne Ergebnisse am iPad sind nicht dokumentiert. 2.17.0 mit Lein hat er ebenfalls freigegeben, auch hier ohne dokumentierte Einzelergebnisse. Für weitere Abnahmen zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
 
 | Aufgabe | Worauf achten? |
 | --- | --- |
