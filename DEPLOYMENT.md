@@ -1,11 +1,11 @@
 # Garten lokal und auf Pages
 
-## Kanäle und Versionsstand zur Freigabe 2.16.0
+## Kanäle und Versionsstand mit Testversion 2.17.0
 
 | Umgebung | Version | Verwendung |
 | --- | --- | --- |
 | [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
-| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.16.0 · Schema 17 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
+| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.17.0 · Schema 18 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
 | [Garten](https://marqqin.github.io/Garten/) | [2.16.0 · 8bad11c](https://marqqin.github.io/Garten/version.json) · Tag `v2.16.0` · Schema 17 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad ist nicht dokumentiert. |
 
 Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
@@ -26,7 +26,7 @@ localhost und GitHub Pages greifen auf unterschiedliche lokale Speicher zu.
 Auch `127.0.0.1` und `localhost` sind unterschiedliche Ursprünge.
 Ab 2.10.1 führt die **Uhr → ⋯ → Wartung** zum Speicherstatus und zu verfügbaren Aktualisierungen. Mit **Debug-Informationen** werden Versionsvergleich, Gartenort, Sicherung und Wiederherstellung sichtbar. In älteren Builds führt das Zahnrad dorthin. Der Instanzwechsel unter Debug auf dem Entwicklungsserver ändert nur den lokalen Speicherplatz.
 
-## Code und Datenfluss der Version 2.16.0
+## Code und Datenfluss der Version 2.17.0
 
 | Dateien | Zuständigkeit |
 | --- | --- |
@@ -41,7 +41,7 @@ Ab 2.10.1 führt die **Uhr → ⋯ → Wartung** zum Speicherstatus und zu verf�
 | `beet.js` | Artenliste, freie Platzierung, Validierung des Gartens, Pflanzenzeit und Wachstumsereignisse |
 | `austrieb.js`, `datenformat.js`, `pflanzen.js` | Wasserhaushalt, Wachstum, Prüfung und Darstellung der ersten drei Arten. `specimen()` in `beet.js` vermittelt zwischen Beeteintrag und diesen Funktionen. |
 | `winde.js` | Prunkwinde mit eigenem Blütenkalender, Schnitt, Prüfung und SVG |
-| `wiese.js`, `wiesenbild.js` | Modell, Prüfung, Saatgutsymbole, SVG und Trefferflächen der acht weiteren Arten |
+| `wiese.js`, `wiesenbild.js` | Modell, Prüfung, Saatgutsymbole, SVG und Trefferflächen der neun weiteren Arten |
 | `astronomy.js`, `sterne.js`, `firmament.js`, `himmel.js` | Astronomische Berechnung, Sternkatalog, Darstellung, Ort, Zeitverschiebung und Beleuchtung |
 | `instanz.js`, `sicherung.js` | Instanzbindung, IndexedDB-Transaktionen, Export, Import, Kopien und bestätigter Test-Neustart |
 | `github-sync.js`, `sync-ui.js`, `einstellungen.js` | Zulässige Schreibziele, Dateiprüfung und Vergleich, Synchronisationsablauf, Einstellungen und Versionsanzeige |
@@ -72,6 +72,12 @@ Eine neue Schemaversion ist nötig, sobald ein bereits gespeicherter Garten vom 
 `tests/migration.test.mjs` lädt jeden Beispielgarten und lässt ihn 30 Tage weiterwachsen. Der Chrome-Test wechselt eine simulierte Geschenk-PWA auf ein künftiges Format, einschliesslich fehlerhafter Zwischenversion, verlorener GitHub-Antwort, Offline-Neustart, Wiederherstellung einer alten Kopie und Laden auf einem leeren Gerät.
 
 ## Veröffentlichung
+
+### Testversion 2.17.0
+
+Neu ist Lein. Schema 18 ergänzt nur diese Art, die Umwandlung von Schema 17 lässt den Garten sonst unverändert. Ein Rückwechsel auf 2.16.0 gelingt nur mit der Kopie „vor Update“. Das Saatgutmenü hat 7 Spalten mit etwas schmaleren Trefferflächen (136 statt 160 Einheiten) und kleinerer Beschriftung. Alle 143 automatisierten Tests bestanden lokal in Chrome unter Windows. Auf dem iPad ist die Version noch nicht geprüft, ein Freigabe-Tag gibt es nicht.
+
+Der Laufkäfertest verlangt im vollen Beet mit 64 Pflanzen nicht mehr, dass jede Wegplanung gelingt. In rund 0,4 % der Versuche bleibt kein Weg frei, vor und nach der Änderung gleich häufig. Dann fällt der Besuch aus.
 
 ### Freigabe 2.16.0
 

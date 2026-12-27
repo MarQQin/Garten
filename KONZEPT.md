@@ -1,6 +1,6 @@
 # Garten · Spielkonzept und aktueller Stand
 
-[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.16.0** · Schema **17**
+[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.17.0** · Schema **18**
 
 Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzigen iPad entsteht mit der Zeit ein eigener kleiner Garten. Der schönste Test für das Spiel ist, ob man eine frisch gegossene Pflanze gleich noch einmal giessen möchte.
 
@@ -16,7 +16,7 @@ Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzi
 
 Der Garten beginnt mit einem leeren, organisch geformten Beet. Im Vordergrund liegen eine Samentüte, ein Futterschälchen, eine kleine Schaufel, eine Schere und die Giesskanne. Warme Linien, leichte Unregelmässigkeiten und eine feine Papierstruktur prägen die Ansicht. Ausgangspunkt ist das iPad im Querformat. Die Werkzeuge bleiben beim Zoomen erreichbar. Seit 2.15.1 sind sie halb so gross, damit sie vor allem nachts weniger stören. Ihre Trefferflächen bleiben fingergross.
 
-| Handlung | Bedienung in 2.16.0 |
+| Handlung | Bedienung in 2.17.0 |
 | --- | --- |
 | Säen | Tüte antippen. Im zweireihigen Menü eine Sorte anfassen, ins Beet ziehen, bei gültiger Vorschau loslassen. Alternativ Sorte und Ziel nacheinander antippen. Die Auswahl gilt für eine erfolgreiche Platzierung. |
 | Füttern | Einen gestreiften Sonnenblumenkern aus dem Schälchen neben der Samentüte ins Beet ziehen oder Schälchen und Ziel nacheinander antippen. Mit freier Hand lässt sich der lose Kern verschieben. Ausserhalb des Beets oder bei Abbruch bleibt er am alten Platz. |
@@ -47,10 +47,11 @@ Die Tabelle gilt für alle Pflanzen ab Schema 16. Die Keimzeit beginnt beim Angi
 | Feld-Thymian · `feldthymian` | 4 min | Erste Blüte nach 15 h. Niedriger ausladender Wuchs, kleine violettrosa Blütenstände, erneute Blüte. |
 | Hornklee · `hornklee` | 3 min 20 s | Ab 2.16.0. Erste Blüte nach 14 h. Niedriger Wuchs, fünfzählige Blätter, rötliche Knospen, gelbe Schmetterlingsblüten in Dolden. Gespreizte Hülsen wie ein Vogelfuss, danach erneute Blüte. |
 | Kornblume · `kornblume` | 3 min | Ab 2.16.0. Erste Blüte nach 18 h. Schmale graugrüne Blätter, geschuppter Hüllkelch, blaue gezähnte Randblüten, violette Mitte. Nach 48 h strohfarbener Samenstand bis zum Schnitt. |
+| Lein · `lein` | 2 min 40 s | Ab 2.17.0. Erste Blüte nach 16 h. Schlanke Stiele mit schmalen Blättern, lockerer Blütenstand mit hellblauen, fein geaderten Blüten, nickenden Knospen und jungen Kapseln. Nach 42 h strohfarbene Kapseln bis zum Schnitt. Dass jede Blüte nur einen Vormittag hält, ist nicht umgesetzt. |
 
-Die acht Arten ab der Sonnenblume werden triebweise geschnitten. Es gibt kein Sameninventar und keine automatische Selbstaussaat. Die Illustrationen sollen in der Übersicht erkennbar bleiben und in der Nahansicht zum Beobachten einladen.
+Die neun Arten ab der Sonnenblume werden triebweise geschnitten. Es gibt kein Sameninventar und keine automatische Selbstaussaat. Die Illustrationen sollen in der Übersicht erkennbar bleiben und in der Nahansicht zum Beobachten einladen.
 
-Bei rund zehn Minuten Pflege und anschliessend 24 Stunden geschlossener App holt das Spiel pro Rückkehr höchstens zwölf Stunden nach. Gezählt ab der Aussaat an Tag 0, ist der erste Farnwedel an Tag 1 voll entwickelt. Thymian, Mohn, Mimose, Schafgarbe, Hornklee und Kornblume blühen an Tag 2, Sonnenblume an Tag 3 und Basilikum an Tag 6–7. Ein kurzer Besuch etwa in der Mitte der Pause lässt bis zum nächsten regulären Besuch fast 24 Stunden Pflanzenzeit verstreichen.
+Bei rund zehn Minuten Pflege und anschliessend 24 Stunden geschlossener App holt das Spiel pro Rückkehr höchstens zwölf Stunden nach. Gezählt ab der Aussaat an Tag 0, ist der erste Farnwedel an Tag 1 voll entwickelt. Thymian, Mohn, Mimose, Schafgarbe, Hornklee, Kornblume und Lein blühen an Tag 2, Sonnenblume an Tag 3 und Basilikum an Tag 6–7. Ein kurzer Besuch etwa in der Mitte der Pause lässt bis zum nächsten regulären Besuch fast 24 Stunden Pflanzenzeit verstreichen.
 
 ## Wasser, Zeit und Licht
 
@@ -120,13 +121,13 @@ Die [lokale Vorschau](http://localhost:5173/?tier=leuchtkaefer) zeigt freie Besu
 
 ## Beurteilung am iPad
 
-Martin hat 2.11.0 auf seinem Test-iPad erfolgreich geprüft und 2.11.1 mit der Tonkorrektur kurz getestet. 2.14.3 mit den drei neuen Tieren hat er nach einem Test auf dem iPad freigegeben. 2.16.0 mit Leuchtkäfern, kleineren Werkzeugen, Hornklee und Kornblume hat er freigegeben, einzelne Ergebnisse am iPad sind nicht dokumentiert. Für weitere Abnahmen zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
+Martin hat 2.11.0 auf seinem Test-iPad erfolgreich geprüft und 2.11.1 mit der Tonkorrektur kurz getestet. 2.14.3 mit den drei neuen Tieren hat er nach einem Test auf dem iPad freigegeben. 2.16.0 mit Leuchtkäfern, kleineren Werkzeugen, Hornklee und Kornblume hat er freigegeben, einzelne Ergebnisse am iPad sind nicht dokumentiert. 2.17.0 mit Lein ist auf dem iPad noch nicht geprüft. Für weitere Abnahmen zuerst den [Versionswechsel](DEPLOYMENT.md#deployment-stabilisieren) prüfen. Dann im Querformat die folgenden Aufgaben möglichst ohne Hinweise versuchen. Für verändernde Versuche einen Testgarten verwenden. Den vorhandenen Garten erhalten.
 
 | Aufgabe | Worauf achten? |
 | --- | --- |
 | Eine Sonnenblume säen und der Maus einen Kern hinlegen | Sind Tüte und Schälchen unterscheidbar? Bleibt das Ziel über dem Finger sichtbar? Lässt sich der Kern versetzen, ohne eine Pflanze zu setzen? |
 | Sonnenblume, Kapuzinerkresse und Farn nach 15–30 Minuten und am nächsten Tag wieder ansehen | Sind die Keimlinge unterscheidbar? Fallen neue Blätter und der Farnwedel in der Beetübersicht auf? |
-| Hornklee und Kornblume säen, später Hornklee schneiden | Sind alle zwölf Tüten lesbar und gut zu treffen? Lässt sich ein einzelner niedriger Trieb schneiden? Ist Hornklee neben Thymian erkennbar? |
+| Hornklee, Kornblume und Lein säen, später Hornklee schneiden | Sind alle 13 Tüten lesbar und gut zu treffen? Lässt sich ein einzelner niedriger Trieb schneiden? Ist Hornklee neben Thymian erkennbar? Unterscheiden sich Lein und Kornblume in der Übersicht? |
 | Jedes Werkzeug mit dem Finger aufnehmen | Trifft man die kleineren Werkzeuge beim ersten Versuch? |
 | Kurz giessen, dann halten und über das Beet ziehen | Ist die Wirkung verständlich? Stoppen Wasser und Ton beim Loslassen und beim zweiten Finger? |
 | Während eines Besuchs zoomen und schwenken | Bleibt die Maus gut zu verfolgen? Reagiert sie nur auf die Gartenhandlung? Ist die Lautstärke auch nach mehreren Besuchen angenehm? |

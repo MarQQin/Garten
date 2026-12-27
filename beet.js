@@ -3,10 +3,12 @@
 // unter der bisherigen Nummer. Der Schritt verändert die übergebene Kopie.
 // Veröffentlichte Schritte und Gärten in tests/gaerten bleiben unverändert.
 const oldestSchema=16
-const schemaVersion=17
+const schemaVersion=18
 const migrations={
   // 17 ergänzt Hornklee und Kornblume. Vorhandene Pflanzen bleiben gleich.
-  16:()=>{}
+  16:()=>{},
+  // 18 ergänzt Lein. Vorhandene Pflanzen bleiben gleich.
+  17:()=>{}
 }
 const speciesNames=['basilikum','kapuzinerkresse','walderdbeere','winde',...Object.keys(meadow)]
 const bedCount=15
