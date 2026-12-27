@@ -24,6 +24,15 @@ export async function until(predicate, description, attempts=150) {
   throw Error('Zeitüberschreitung: '+description)
 }
 
+// Mit Touch giesst die Kanne erst nach 130 ms. Ein langsamer Rechner braucht für Aufsetzen
+// und Abbrechen manchmal länger, deshalb ruht dieser Zeitgeber während solcher Gesten.
+export async function withoutPour(js,gestures) {
+  await js(`window.realTimeout=setTimeout
+    window.setTimeout=(run,ms,...args)=>realTimeout(run,ms===130?600000:ms,...args);void 0`)
+  try { await gestures() }
+  finally { await js('window.setTimeout=realTimeout;void 0') }
+}
+
 export async function launch(t) {
   const profile=mkdtempSync(join(tmpdir(),'garten-test-'))
   let stop,session

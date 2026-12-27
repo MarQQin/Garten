@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process'
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {Remote,launch,serve,until} from './browser.mjs'
+import {Remote,launch,serve,until,withoutPour} from './browser.mjs'
 
 async function setup(t,chrome,channel) {
   const remote=new Remote(channel)
@@ -454,9 +454,11 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
         await tap(1040,740)
         assert.ok(await js("$('can').classList.contains('active')"))
         assert.ok(await js("['canHalo','canDrop'].every(id=>getComputedStyle($(id)).display!=='none')"))
-        await chrome.touch('Start',379,486)
-        await chrome.touch('Cancel')
-        await pull(379,486,690,460)
+        await withoutPour(js,async()=>{
+          await chrome.touch('Start',379,486)
+          await chrome.touch('Cancel')
+          await pull(379,486,690,460)
+        })
         await tap(500,80)
         assert.equal(await js('garden.wet.length'),0)
         assert.equal(await saved(),null)

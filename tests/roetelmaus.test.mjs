@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {audioFrameError,launch,serve,until} from './browser.mjs'
+import {audioFrameError,launch,serve,until,withoutPour} from './browser.mjs'
 
 test('Gartenton · Scherenschnitt und einmalige Mausgeräusche während der Wiedergabe',async t=>{
   const chrome=await launch(t)
@@ -109,8 +109,10 @@ test('Rötelmaus · nur lokale Vorschau, keine zusätzlichen Speicherungen',asyn
   }
   await tap(1040,740)
   assert.equal(await js('mode'),'can')
-  await chrome.touch('Start',170,454)
-  await chrome.touch('Cancel')
+  await withoutPour(js,async()=>{
+    await chrome.touch('Start',170,454)
+    await chrome.touch('Cancel')
+  })
   assert.deepEqual(await snapshot(),initial)
   await tap(170,454)
   await until(()=>js('!localState.pending&&!!localState.saved'),'Guss gesichert')
