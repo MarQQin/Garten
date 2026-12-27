@@ -711,6 +711,23 @@ for (const channel of ['dev','test','prod']) test('Chrome · isolierte Synchroni
       assert.equal((await meta()).conflictSha,null)
     })
 
+  await scenario('Ohne Token keine Sicherungsmeldung über dem Garten',
+    async ({remote,create,sync,js,restart})=>{
+      await create()
+      const other=structuredClone(remote.current)
+      other.state.gardenId='fremder-garten'
+      other.sha='f'.repeat(40)
+      remote.history.push(other)
+      await sync('check')
+      assert.match(await js("$('gardenNotice').textContent"),/zusätzliche Sicherung/)
+      await js('configureSync(()=>null)')
+      assert.equal(await js("$('gardenNotice').textContent"),'')
+      await restart()
+      await sync('check')
+      assert.equal(await js("$('gardenNotice').textContent"),'')
+      assert.equal(await js("$('skyClock').classList.contains('error')"),false)
+    })
+
   await scenario('Abbruch der IndexedDB-Transaktion lässt Zustand, Kopien und Sync-Metadaten unverändert',
     async ({create,edit,meta,copies,saved,js,idle,restart})=>{
       await create()

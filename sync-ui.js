@@ -1,6 +1,6 @@
 const accessKey = 'garten-' + instanceId + ':zugang'
 const syncLock = key + '-github'
-let syncBusy = false, syncConfigured = false, autoEnabled = false, syncStarted = false
+let syncBusy = false, autoEnabled = false, syncStarted = false
 let lastLocalRevision, syncRetry = 0, syncTimer, syncDeadline
 let syncPaused = false
 

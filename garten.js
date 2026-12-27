@@ -31,6 +31,7 @@ try{
        drawGarden()
        ready=true
        localState.loaded=true
+       requestPersistence()
        const matured=growthMilestone(garden)!==before
        // Ein übernommenes Format sofort sichern. writeInstance legt dabei das Original als Kopie ab.
        if(stored && (stored.schemaVersion!==schemaVersion || matured || waterCheckpoint(stored)))save()

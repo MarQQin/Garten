@@ -7,10 +7,19 @@ const instanceId = fixedChannel ? buildInfo.channel :
 const key = 'garten-beet-' + instanceId
 const backupPrefix = key + ':kopie:'
 const syncKey = key + ':sync'
-const localState = {saved:null, pending:0, error:'', loaded:false, restoring:false, sync:null}
+const localState = {saved:null, pending:0, error:'', loaded:false, restoring:false, sync:null, persisted:null}
 
 function storageChanged() {
   window.dispatchEvent(new Event('garden-storage'))
+}
+
+// Ohne diese Zusage darf der Browser den Garten bei knappem Speicher löschen.
+// Chrome entscheidet ohne Rückfrage, deshalb bei jedem Start erneut fragen.
+async function requestPersistence() {
+  try {
+    localState.persisted = await navigator.storage.persist()
+    storageChanged()
+  } catch {}
 }
 
 function readInstance(db, onLoad, onError) {

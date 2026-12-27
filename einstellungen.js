@@ -67,7 +67,8 @@ $('remoteFile').textContent = 'GitHub · ' + fileName
 function renderStorage() {
   const {saved, pending, error, loaded, sync} = localState
   const status = $('storageStatus')
-  const backupProblem = syncProblem || !!sync?.conflictSha
+  // Ohne Token ist keine Sicherung eingerichtet, also gibt es auch nichts zu melden.
+  const backupProblem = syncConfigured && (syncProblem || !!sync?.conflictSha)
   const notice = error ? (loaded ? 'Der Garten konnte nicht gespeichert werden.' : 'Der Garten konnte nicht geöffnet werden.') :
     backupProblem && saved ? 'Der Garten ist hier gespeichert. Die zusätzliche Sicherung muss geprüft werden.' :
     backupProblem ? 'Die zusätzliche Sicherung muss geprüft werden.' : ''
@@ -83,7 +84,8 @@ function renderStorage() {
     'Dein Garten ist auf diesem Gerät gespeichert.')
   $('storageDetail').textContent = error || (sync?.pendingRevision ? `Revision ${sync.pendingRevision} noch nicht extern gesichert` : '')
   field('localRevision', saved ? 'Revision ' + saved.revision : (loaded ? 'Noch kein Spielstand' : '—'),
-    saved ? timeLabel(saved.updated) + ' · Schema ' + saved.schemaVersion : '')
+    saved ? timeLabel(saved.updated) + ' · Schema ' + saved.schemaVersion +
+      (localState.persisted === null ? '' : localState.persisted ? ' · vor Speicherbereinigung geschützt' : ' · nicht vor Speicherbereinigung geschützt') : '')
   field('gardenIdentity', loaded && saved ? garden.gardenId : '—')
 }
 function renderAudio() {

@@ -9,7 +9,7 @@ const syncFile = (() => {
 })()
 const syncEnabled = syncFile !== null
 const syncEndpoint = 'https://api.github.com/repos/MarQQin/Garten-data/contents/' + syncFile
-let remoteFile, syncProblem = false
+let remoteFile, syncProblem = false, syncConfigured = false
 
 class SyncError extends Error {
   constructor(message, retry = false, status = 0) {
