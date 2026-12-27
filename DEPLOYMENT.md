@@ -1,12 +1,12 @@
 # Garten lokal und auf Pages
 
-## Kanäle und Versionsstand zur Freigabe 2.17.0
+## Kanäle und Versionsstand zur Freigabe 2.17.1
 
 | Umgebung | Version | Verwendung |
 | --- | --- | --- |
 | [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
-| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.17.0 · Schema 18 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
-| [Garten](https://marqqin.github.io/Garten/) | [2.17.0 · e63422a](https://marqqin.github.io/Garten/version.json) · Tag `v2.17.0` · Schema 18 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad ist nicht dokumentiert. |
+| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.17.1 · Schema 18 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
+| [Garten](https://marqqin.github.io/Garten/) | [2.17.1 · 59ee2e7](https://marqqin.github.io/Garten/version.json) · Tag `v2.17.1` · Schema 18 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad ist nicht dokumentiert. |
 
 Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
 
@@ -72,6 +72,10 @@ Eine neue Schemaversion ist nötig, sobald ein bereits gespeicherter Garten vom 
 `tests/migration.test.mjs` lädt jeden Beispielgarten und lässt ihn 30 Tage weiterwachsen. Der Chrome-Test wechselt eine simulierte Geschenk-PWA auf ein künftiges Format, einschliesslich fehlerhafter Zwischenversion, verlorener GitHub-Antwort, Offline-Neustart, Wiederherstellung einer alten Kopie und Laden auf einem leeren Gerät.
 
 ## Veröffentlichung
+
+### Freigabe 2.17.1
+
+Martin hat [`59ee2e7`](https://github.com/MarQQin/Garten/commit/59ee2e721f8eea6962f0b0f96979f95d8c8bbf14) am 27.12.2026 nach eigener Prüfung als `v2.17.1` freigegeben. Das Prüfgerät ist nicht genannt. Ohne GitHub-Token erscheint keine Sicherungsmeldung mehr über dem Garten. Die App fordert dauerhaften Browser-Speicher an (`navigator.storage.persist()`), das Ergebnis steht in den Debug-Informationen unter **Lokal**. Schema 18 bleibt. Alle 146 automatisierten Tests bestanden lokal in Chrome unter Windows und in GitHub Actions. Ein früherer CI-Lauf scheiterte im Zeittest «Giesskanne mit Halo, kurzer Tipp, Abbruch und Pinch», vermutlich weil die simulierte Berührung länger als 130 ms dauerte.
 
 ### Freigabe 2.17.0
 
