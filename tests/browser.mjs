@@ -33,7 +33,12 @@ export async function launch(t) {
   }
   t.after(async()=>{
     try { if (stop) await stop() }
-    finally { rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200}) }
+    finally {
+      // Unter Windows hält Chrome das Profil gelegentlich noch offen. Ein Rest im
+      // Temp-Ordner ist kein Testfehler und darf spätere Aufräumschritte nicht abbrechen.
+      try { rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200}) }
+      catch (error) { if (!['EPERM','EBUSY','ENOTEMPTY'].includes(error.code)) throw error }
+    }
   })
   await restartBrowser()
   return {
