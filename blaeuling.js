@@ -234,7 +234,7 @@ function createButterfly(){
     ...garden.plants.flatMap(e=>blueFlowers(views.get(e.slot)?.root??document.createElement('g'),e.plant.species,shelf?shelf.potOf(e).top:e.y))]
   const visits=createVisits({
     // Die eingestellte Himmelszeit zählt, nicht die Uhrzeit des Geräts.
-    visible:()=>!held&&light.day&&camera.y<300,
+    visible:()=>!held&&light.day&&(shelf||camera.y<300),
     delay:(first,random)=>asleep?1500+random()*3000:first?9000+random()*9000:45000+random()*80000,
     begin(random){
       const start=asleep?{...home,heading:view.heading}:null

@@ -91,9 +91,40 @@ test('Topfansicht · Säen, Giessen, Schneiden, Ausgraben und Neustart im Handyf
   await drag([125,180],[572,690])
   await saved(9)
 
-  // Wischen verschiebt die Ansicht nicht.
+  // Ohne Zoom bleibt die Ansicht beim Wischen stehen.
   await drag([380,200],[380,400])
   assert.deepEqual(await js('camera'),{x:0,y:0,z:1})
+
+  // Zwei Finger vergrössern um die Mitte, ein Finger verschiebt. Der Rand bleibt immer gefüllt.
+  const pinch=async(from,to)=>{
+    await chrome.touch('Start',[from[0]]);await chrome.touch('Start',from)
+    for(const u of [.3,.6,1])await chrome.touch('Move',from.map((p,i)=>p.map((v,k)=>v+u*(to[i][k]-v))))
+    await chrome.touch('End')
+  }
+  const filled=()=>js(`(()=>{const {left,right,top,bottom}=shelf.screen(),a=toGarden({x:left,y:top}),b=toGarden({x:right,y:bottom})
+    return a.x>=left-.01&&a.y>=top-.01&&b.x<=right+.01&&b.y<=bottom+.01})()`)
+  await pinch([[330,400],[430,400]],[[230,400],[530,400]])
+  assert.deepEqual(await js('[camera.z,toGarden({x:380,y:400})].map(v=>typeof v==="number"?Math.round(v*10)/10:[Math.round(v.x),Math.round(v.y)])'),[3,[380,400]])
+  assert.equal(await js("getComputedStyle($('objects')).opacity"),'1')
+  await drag([500,300],[200,100])
+  assert.deepEqual(await js('[toGarden({x:200,y:100})].map(p=>[Math.round(p.x),Math.round(p.y)])[0]'),[420,367])
+  for(const to of [[-3000,-3000],[3000,3000]]){
+    await js(`moveCamera({x:0,y:0},{x:${to[0]},y:${to[1]}},3)`)
+    assert.ok(await filled())
+  }
+  // Vergrössert trifft der Guss weiterhin den Topf unter dem Finger.
+  await js('moveCamera({x:572,y:612},{x:380,y:500},3);garden.beds.forEach(b=>b.moisture.fill(0));garden.wet=[]')
+  await tap(...can)
+  await tap(380,500)
+  await saved(10)
+  assert.deepEqual(await js('garden.plants.map(e=>[shelf.potOf(e).left,moist(garden.beds[e.slot])])'),[[205,false],[572,true]])
+  await tap(...can)
+  await chrome.screenSize(844,390)
+  await until(filled,'Ausschnitt nach dem Drehen')
+  await chrome.screenSize(390,844)
+  await until(filled,'Ausschnitt nach dem Zurückdrehen')
+  await pinch([[180,400],[580,400]],[[360,400],[400,400]])
+  assert.equal(await js('camera.z===1&&Math.abs(camera.x)+Math.abs(camera.y)===0'),true)
 
   const before=await js('garden.plants.map(e=>[e.id,e.plant.species,e.x])')
   await chrome.visit(origin,'topf')

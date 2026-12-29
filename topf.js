@@ -44,9 +44,14 @@ function createShelf(){
     },
     // Erdrand vor der Pflanze, dort landet der Bläuling auch ohne Blüten.
     perches:shelfPots.flatMap(({left,top,soil})=>[-.6,.62].map(k=>({x:left+k*soil,y:top+16,h:4,weight:.6}))),
+    // Sichtbarer Ausschnitt ohne Zoom in Bildeinheiten.
+    screen(){
+      const inverse=$('scene').getScreenCTM().inverse(),box=$('scene').getBoundingClientRect()
+      const a=new DOMPoint(box.left,box.top).matrixTransform(inverse),b=new DOMPoint(box.right,box.bottom).matrixTransform(inverse)
+      return {left:a.x,right:b.x,top:a.y,bottom:b.y}
+    },
     airspace(){
-      const inverse=$('scene').getScreenCTM().inverse()
-      const [left,right]=[0,innerWidth].map(x=>new DOMPoint(x,0).matrixTransform(inverse).x)
+      const {left,right}=this.screen()
       return {x:[50,710],y:[480,660],edge:[left-60,right+60],from:{y:560,h:200},spread:{y:80,h:350},top:-120}
     },
     // Vier Spalten, die letzten beiden Tüten stehen in der Mitte.

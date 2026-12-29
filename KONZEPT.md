@@ -1,6 +1,6 @@
 # Garten · Spielkonzept und aktueller Stand
 
-[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.18.0** · Schema **18**
+[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.18.1** · Schema **18**
 
 Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzigen iPad entsteht mit der Zeit ein eigener kleiner Garten. Der schönste Test für das Spiel ist, ob man eine frisch gegossene Pflanze gleich noch einmal giessen möchte.
 
@@ -57,7 +57,7 @@ Bei rund zehn Minuten Pflege und anschliessend 24 Stunden geschlossener App holt
 
 Seit 2.18.0 als eigene App unter [Topfgarten](https://marqqin.github.io/Garten/topf/). Zwei Töpfe stehen auf einer Ablage vor dem Fenster, pro Topf wächst eine Pflanze. Wachstum, Wasser und Schnitt sind gleich wie im Beet.
 
-- **Säen:** Tüte antippen, dann einen leuchtenden freien Topf antippen, oder die Tüte in den Topf ziehen. Zoom und Schwenken gibt es nicht.
+- **Säen:** Tüte antippen, dann einen leuchtenden freien Topf antippen, oder die Tüte in den Topf ziehen. Ab 2.18.1 zoomen und schwenken zwei Finger, vergrössert verschiebt auch ein Finger mit freier Hand das Bild.
 - **Bonuspflanze:** Lavendel gibt es nur hier. Keimt in 3 min 20 s, erste Blüte nach 16 h, blüht nach dem Schnitt erneut.
 - **Tiere:** Nur der Hauhechel-Bläuling. Er kommt von Zeit zu Zeit, am liebsten zu Hornklee und Lavendel. Ohne Nektarblüten landet er auf der Erde. Er schläft hier nie.
 - **Licht:** Immer Tag, ohne Himmelsregler. Die Prunkwinde schliesst ihre Blüten trotzdem abends nach der Gerätezeit.

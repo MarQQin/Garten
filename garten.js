@@ -454,8 +454,16 @@ function spotAt(p){
  return shelf?shelf.potAt(p):ground(p.x,p.y)<=1?p:null
 }
 function moveCamera(anchor,center,zoom){
- if(shelf)return
  const z=Math.min(5,Math.max(1,zoom))
+ if(shelf){
+   // Das Handybild reicht über die viewBox hinaus. Grenze ist der sichtbare Ausschnitt.
+   const {left,right,top,bottom}=shelf.screen()
+   const keep=(v,from,to)=>Math.max(to*(1-z),Math.min(from*(1-z),v))
+   Object.assign(camera,{z,x:keep(center.x-anchor.x*z,left,right),y:keep(center.y-anchor.y*z,top,bottom)})
+   $('world').setAttribute('transform',`translate(${camera.x} ${camera.y}) scale(${z})`)
+   window.dispatchEvent(new CustomEvent('garden-camera',{detail:0}))
+   return
+ }
  const limit=(v,size)=>Math.max(size*(1-z),Math.min(0,v))
  Object.assign(camera,{z,x:limit(center.x-anchor.x*z,1200),y:Math.max(850*(1-z),Math.min(520*z,center.y-anchor.y*z))})
  $('world').setAttribute('transform',`translate(${camera.x} ${camera.y}) scale(${z})`)
@@ -464,6 +472,8 @@ function moveCamera(anchor,center,zoom){
  $('objects').style.pointerEvents=skyPan>120?'none':''
  window.dispatchEvent(new CustomEvent('garden-camera',{detail:skyPan}))
 }
+// Nach dem Drehen des Handys gilt ein anderer Ausschnitt.
+if(shelf)window.addEventListener('resize',()=>moveCamera({x:0,y:0},camera,camera.z))
 tools.addEventListener('wheel',e=>{
  e.preventDefault()
  if(drag)return
@@ -576,7 +586,7 @@ function aim(point){
    $('carriedSeed').setAttribute('transform',`translate(${x+52} ${y-56}) rotate(-27) scale(.62)`)
    // Eine einzige Vorschau in Bildschirmkoordinaten, unabhängig vom Beet-Zoom.
    const matrix=tools.getScreenCTM()
-   const screen=(shelf&&spot?new DOMPoint(spot.left,spot.top):new DOMPoint(x,y)).matrixTransform(matrix)
+   const screen=(shelf&&spot?new DOMPoint(spot.left*camera.z+camera.x,spot.top*camera.z+camera.y):new DOMPoint(x,y)).matrixTransform(matrix)
    ghost.style.transform=`translate3d(${screen.x}px,${screen.y}px,0) scale(${matrix.a})`
    ghost.classList.toggle('blocked',!ok)
    ghost.setAttribute('display','block')
