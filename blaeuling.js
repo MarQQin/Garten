@@ -199,7 +199,7 @@ function createButterfly(){
   // Die Mausvorschau zeigt nur die Maus.
   if(dev&&query.get('maus')==='1')return
   // Ohne Blüten saugt er im Topfgarten an der Erde. Dort ist immer Tag, er schläft nie.
-  const daisies=shelf?shelf.perches:blueDaisies(),home={x:1160,y:486,h:60/.64,stalk:true}
+  const daisies=shelf?[]:blueDaisies(),home={x:1160,y:486,h:60/.64,stalk:true}
   const area=()=>shelf?.airspace()
   if(!shelf)$('blueGround').innerHTML=blueStalk(home.x,home.y)
   const light={day:false,night:false,sun:90,matt:0}
@@ -230,7 +230,7 @@ function createButterfly(){
   }
   const zoomed=()=>figure?.root.classList.toggle('close',typeof camera==='object'&&camera.z>=2)
 
-  const targets=()=>[...daisies,...panel?panel.flowers():[],
+  const targets=()=>[...shelf?shelf.perches():daisies,...panel?panel.flowers():[],
     ...garden.plants.flatMap(e=>blueFlowers(views.get(e.slot)?.root??document.createElement('g'),e.plant.species,shelf?shelf.potOf(e).top:e.y))]
   const visits=createVisits({
     // Die eingestellte Himmelszeit zählt, nicht die Uhrzeit des Geräts.

@@ -374,7 +374,7 @@ function drawGarden(){
  paintWater()
  const layer=$('plots')
  layer.replaceChildren()
- for(const e of [...garden.plants].sort((a,b)=>a.y-b.y)){
+ for(const e of [...garden.plants].sort((a,b)=>shelf?shelf.potOf(a).top-shelf.potOf(b).top:a.y-b.y)){
    const {slot,x,y}=e
    const i=speciesNames.indexOf(e.plant.species)
    const wild=!!e.plant.stems
@@ -473,7 +473,12 @@ function moveCamera(anchor,center,zoom){
  window.dispatchEvent(new CustomEvent('garden-camera',{detail:skyPan}))
 }
 // Nach dem Drehen des Handys gilt ein anderer Ausschnitt.
-if(shelf)window.addEventListener('resize',()=>moveCamera({x:0,y:0},camera,camera.z))
+if(shelf)window.addEventListener('resize',()=>{
+ cancelGesture()
+ shelf.arrange()
+ moveCamera({x:0,y:0},camera,camera.z)
+ if(ready)drawGarden()
+})
 tools.addEventListener('wheel',e=>{
  e.preventDefault()
  if(drag)return

@@ -18,7 +18,12 @@ test('Topfansicht · Säen, Giessen, Schneiden, Ausgraben und Neustart im Handyf
     await chrome.touch('Move',...to)
     await chrome.touch('End')
   }
-  const seeds=[105,915],shovel=[275,912],shears=[450,918],can=[645,918]
+  const [seeds,shovel,shears,can]=await js(`['seeds','shovel','shears','can'].map(id=>{
+    const m=$(id).transform.baseVal.getItem(0).matrix
+    return [m.e,m.f]
+  })`)
+  // Das Menü liegt im Hochformat tiefer als gezeichnet.
+  const menu=(x,y)=>[x,y+160]
   const species=()=>js('garden.plants.map(e=>[e.plant.species,shelf.potOf(e).left])')
 
   assert.equal(await js('instanceId+syncEnabled+key'),'topffalsegarten-beet-topf')
@@ -41,19 +46,18 @@ test('Topfansicht · Säen, Giessen, Schneiden, Ausgraben und Neustart im Handyf
     assert.ok(a.left>=16&&a.right<=374&&a.top>=0&&a.bottom<=844&&a.width>=44,'Tüte '+i)
     for(const b of choices.slice(i+1))assert.ok(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top,'Tüte '+i+' überdeckt')
   }
-  await drag([125,375],[205,640])
+  await drag(menu(125,375),[205,640])
   await saved(1)
   await tap(...seeds)
-  await tap(295,570)
-  assert.deepEqual(await js("[0,1].map(i=>getComputedStyle($('potFree'+i)).display)"),['none','inline'])
+  await tap(...menu(295,570))
+  assert.deepEqual(await js("[0,1,2].map(i=>getComputedStyle($('potFree'+i)).display)"),['none','inline','inline'])
   await tap(572,612)
   await saved(2)
   assert.deepEqual(await species(),[['sonnenblume',205],['feldthymian',572]])
 
   // Ein besetzter Topf nimmt nichts auf, neben den Töpfen wächst nichts.
   await tap(...seeds)
-  assert.equal(await js("$('seedTitle').textContent"),'Beide Töpfe sind besetzt')
-  await tap(125,180)
+  await tap(...menu(125,180))
   await tap(205,560)
   await tap(380,300)
   assert.equal(await js('garden.plants.length'),2)
@@ -88,8 +92,18 @@ test('Topfansicht · Säen, Giessen, Schneiden, Ausgraben und Neustart im Handyf
   await saved(8)
   assert.deepEqual(await species(),[['sonnenblume',205]])
   await tap(...seeds)
-  await drag([125,180],[572,690])
+  await drag(menu(125,180),[572,690])
   await saved(9)
+  // Die Schale vorn nimmt die dritte Pflanze auf.
+  await tap(...seeds)
+  await tap(...menu(125,570))
+  await tap(380,1000)
+  await saved(10)
+  assert.deepEqual((await species()).at(-1),['schafgarbe',380])
+  await tap(...seeds)
+  assert.equal(await js("$('seedTitle').textContent"),'Alle Töpfe sind besetzt')
+  await tap(20,-20)
+  assert.deepEqual(await js('[[205,560],[572,800],[380,870],[380,1090],[20,1000],[380,1180]].map(([x,y])=>shelf.potAt({x,y})?.left??null)'),[205,572,380,380,null,null])
 
   // Ohne Zoom bleibt die Ansicht beim Wischen stehen.
   await drag([380,200],[380,400])
@@ -116,13 +130,18 @@ test('Topfansicht · Säen, Giessen, Schneiden, Ausgraben und Neustart im Handyf
   await js('moveCamera({x:572,y:612},{x:380,y:500},3);garden.beds.forEach(b=>b.moisture.fill(0));garden.wet=[]')
   await tap(...can)
   await tap(380,500)
-  await saved(10)
-  assert.deepEqual(await js('garden.plants.map(e=>[shelf.potOf(e).left,moist(garden.beds[e.slot])])'),[[205,false],[572,true]])
+  await saved(11)
+  assert.deepEqual(await js('garden.plants.map(e=>[shelf.potOf(e).left,moist(garden.beds[e.slot])])'),[[205,false],[572,true],[380,false]])
   await tap(...can)
   await chrome.screenSize(844,390)
-  await until(filled,'Ausschnitt nach dem Drehen')
+  await until(()=>js("$('scene').getAttribute('viewBox')==='0 0 1180 1000'"),'Querformat')
+  assert.ok(await filled())
+  // Im Querformat stehen alle drei nebeneinander, Werkzeuge und Töpfe bleiben im Bild.
+  assert.ok(await js("shelfPots[2].left-190>shelfPots[1].left+130"))
+  assert.ok(await js("['seeds','shovel','shears','can'].every(id=>{const b=document.querySelector('#'+id+' .hit').getBoundingClientRect();return b.width>=32&&b.bottom<=innerHeight+4&&b.right<=innerWidth})"))
   await chrome.screenSize(390,844)
-  await until(filled,'Ausschnitt nach dem Zurückdrehen')
+  await until(()=>js('shelfPots[2].left===380'),'Hochformat')
+  assert.ok(await filled())
   await pinch([[180,400],[580,400]],[[360,400],[400,400]])
   assert.equal(await js('camera.z===1&&Math.abs(camera.x)+Math.abs(camera.y)===0'),true)
 
@@ -138,7 +157,7 @@ test('Topfansicht · Säen, Giessen, Schneiden, Ausgraben und Neustart im Handyf
   assert.ok(await js("!shelf&&!!vole&&$('scene').getAttribute('viewBox')==='0 0 1200 850'"))
 })
 
-test('Topfansicht · alle Arten bleiben in beiden Töpfen im Bild und lassen sich schneiden',async t=>{
+test('Topfansicht · alle Arten bleiben in allen Gefässen im Bild und lassen sich schneiden',async t=>{
   const chrome=await launch(t)
   const js=chrome.evaluate
   const origin=await serve(t,{channel:'dev',handle(req,res){res.writeHead(404).end()}})
@@ -222,7 +241,7 @@ test('Topfgarten · reife Erdbeere knuspert, immer Tag, Bläuling zu Besuch ohne
     const random=()=>(state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296
     const area=shelf.airspace(),result=[]
     for(let n=0;n<40;n++){
-      const scene=blueScene(planBlueTour({targets:shelf.perches,stops:2+n%3,area},random))
+      const scene=blueScene(planBlueTour({targets:shelf.perches(),stops:2+n%3,area},random))
       const at=ms=>blueFrame(scene,ms),start=at(0),end=at(scene.duration)
       const seats=scene.parts.filter(p=>p.kind==='sit').map(p=>p.point)
       let sleeping=false,top=999
