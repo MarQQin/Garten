@@ -120,9 +120,10 @@
    }
    const frozen=frozenAt!==null
    const shift=slider.valueAsNumber
-   const moment=new Date(previewAt??(frozenAt??now)+shift*60000)
+   // Im Topfgarten ist immer ein heller Sommertag.
+   const moment=new Date(shelf?Date.UTC(2026,5,21,10):previewAt??(frozenAt??now)+shift*60000)
    clock.classList.toggle('frozen',frozen)
-   clock.setAttribute('aria-label',`Himmelszeit einstellen (${frozen?'eingefroren':'Echtzeit'})`)
+   clock.setAttribute('aria-label',shelf?'Wartung':`Himmelszeit einstellen (${frozen?'eingefroren':'Echtzeit'})`)
    $('skyDate').textContent=date.format(moment)+' · '+time.format(moment)
    const m=Math.abs(shift)
    const delta=frozen?'Eingefroren · '+(shift<0?'−':'+')+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min':'Echtzeit'
@@ -156,7 +157,7 @@
  }
  latitude.onchange=longitude.onchange=figures.onchange=saveSite
  $('openSky').onclick=()=>{if(saveSite()){settings.close();toggle(true)}}
- clock.onclick=()=>toggle(panel.hidden)
+ clock.onclick=()=>shelf?openMaintenance():toggle(panel.hidden)
  $('openMaintenance').onclick=()=>{if(openMaintenance())toggle(false)}
  settings.addEventListener('close',()=>clock.focus())
  $('skyClose').onclick=()=>toggle(false)

@@ -55,6 +55,8 @@ export async function launch(t) {
     visit:(origin,preview)=>session.visit(origin,preview),
     touch:(type,x,y)=>session.touch(type,x,y),
     mouse:(type,x,y)=>session.mouse(type,x,y),
+    screenSize:(width,height)=>session.screenSize(width,height),
+    screenshot:()=>session.screenshot(),
     evaluate:expression=>session.evaluate(expression)
   }
 }
@@ -117,13 +119,17 @@ async function start(profile,setStop) {
     return answer.result.value
   }
   async function visit(origin,preview=false) {
-    if (!/^http:\/\/127\.0\.0\.1:\d+(\/Garten(\/test)?)?$/.test(origin)) throw Error('Nur lokale Testserver erlaubt')
-    const url=origin+'/?instanz=dev&test='+serial+(preview?'&'+(preview===true?'maus=1':preview):'')
+    if (!/^http:\/\/127\.0\.0\.1:\d+(\/Garten(\/(test|topf))?)?$/.test(origin)) throw Error('Nur lokale Testserver erlaubt')
+    const shelf=preview==='topf'||origin.endsWith('/topf')
+    const url=origin+(shelf?'/?instanz=topf&test='+serial:
+      '/?instanz=dev&test='+serial+(preview?'&'+(preview===true?'maus=1':preview):''))
     await call('Page.navigate',{url})
     await until(()=>evaluate(`location.href===${JSON.stringify(url)} && document.readyState==='complete' &&
-      typeof syncStarted!=='undefined' && syncStarted && !syncBusy && ready && !localState.pending &&
-      !!$('syncReport').textContent`),'App-Start')
+      ready && !localState.pending && ${shelf?'!syncEnabled':
+        "typeof syncStarted!=='undefined' && syncStarted && !syncBusy && !!$('syncReport').textContent"}`),'App-Start')
   }
+  const screenSize=(width,height)=>call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:2,mobile:true})
+  const screenshot=async()=>Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64')
   async function touch(type,x,y) {
     if (type==='Start') await call('Emulation.setTouchEmulationEnabled',{enabled:true})
     const coords=Array.isArray(x)?x:x===undefined?[]:[[x,y]]
@@ -141,13 +147,13 @@ async function start(profile,setStop) {
     await call('Input.dispatchMouseEvent',{type:'mouse'+type,...point,button:'left',
       buttons:type==='Released'?0:1,clickCount:type==='Moved'?0:1})
   }
-  return {evaluate,visit,touch,mouse}
+  return {evaluate,visit,touch,mouse,screenSize,screenshot}
 }
 
 // Nur die in den Speicher geladene Testkopie erhält eine andere Adresse.
 // Die App selbst hat keinen Schalter zum Umleiten von API-Aufrufen.
 export async function serve(t, remote) {
-  const base={dev:'',test:'/Garten/test',prod:'/Garten'}[remote.channel]
+  const base={dev:'',test:'/Garten/test',prod:'/Garten',topf:'/Garten/topf'}[remote.channel]
   const read=path=>readFileSync(join(root,path),path.endsWith('.wav')?null:'utf8')
   const files=new Map(appFiles(read).map(name=>[name,read(name)]))
   files.set('index.html',render(files.get('index.html'),remote.channel,'0'.repeat(40)).page)
@@ -250,7 +256,7 @@ const types={html:'text/html',js:'text/javascript',css:'text/css',wav:'audio/wav
 // Mehrere Builds des Arbeitsstands unter derselben Adresse. builds ordnet jedem
 // Commit Textänderungen zu, {Datei: Inhalt => neuer Inhalt}. GitHub wird simuliert.
 export async function serveBuilds(t,channel,builds,remote=new Remote(channel)) {
-  const base={test:'/Garten/test',prod:'/Garten'}[channel]
+  const base={test:'/Garten/test',prod:'/Garten',topf:'/Garten/topf'}[channel]
   const dir=mkdtempSync(join(tmpdir(),'garten-update-'))
   const site={commit:Object.keys(builds)[0],fault:'',hits:0}
   const server=createServer(async(req,res)=>{

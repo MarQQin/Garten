@@ -53,7 +53,7 @@ export function bundle(dir, channel, commit, load) {
     if (file !== 'index.html') asset(assets + '/' + file, load(file))
   }
   if (files.includes('pwa.js')) {
-    const name = channel === 'test' ? 'Garten Test' : 'Garten'
+    const name = {test:'Garten Test',topf:'Topfgarten'}[channel] ?? 'Garten'
     const icons = [180,192,512].map(size => {
       const file = 'icon-' + size + '.png'
       const src = assets + '/' + file
@@ -89,6 +89,7 @@ export function build(dir, main) {
     .split('\n').find(tag => /^v\d+\.\d+\.\d+$/.test(tag))
   mkdirSync(dir)
   publish(join(dir,'test'), 'test', main)
+  publish(join(dir,'topf'), 'topf', main)
   if (release) publish(dir, 'prod', release)
   else writeFileSync(join(dir,'index.html'), readFileSync(join(root,'warteseite.html')))
 }

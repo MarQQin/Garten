@@ -1,6 +1,6 @@
 # Garten · Spielkonzept und aktueller Stand
 
-[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.17.1** · Schema **18**
+[Garten Test](https://marqqin.github.io/Garten/test/) · Version **2.18.0** · Schema **18**
 
 Ein persönliches Geschenk für einen Biologen und Ornithologen. Auf einem einzigen iPad entsteht mit der Zeit ein eigener kleiner Garten. Der schönste Test für das Spiel ist, ob man eine frisch gegossene Pflanze gleich noch einmal giessen möchte.
 
@@ -52,6 +52,17 @@ Die Tabelle gilt für alle Pflanzen ab Schema 16. Die Keimzeit beginnt beim Angi
 Die neun Arten ab der Sonnenblume werden triebweise geschnitten. Es gibt kein Sameninventar und keine automatische Selbstaussaat. Die Illustrationen sollen in der Übersicht erkennbar bleiben und in der Nahansicht zum Beobachten einladen.
 
 Bei rund zehn Minuten Pflege und anschliessend 24 Stunden geschlossener App holt das Spiel pro Rückkehr höchstens zwölf Stunden nach. Gezählt ab der Aussaat an Tag 0, ist der erste Farnwedel an Tag 1 voll entwickelt. Thymian, Mohn, Mimose, Schafgarbe, Hornklee, Kornblume und Lein blühen an Tag 2, Sonnenblume an Tag 3 und Basilikum an Tag 6–7. Ein kurzer Besuch etwa in der Mitte der Pause lässt bis zum nächsten regulären Besuch fast 24 Stunden Pflanzenzeit verstreichen.
+
+## Topfgarten für das Handy
+
+Seit 2.18.0 als eigene App unter [Topfgarten](https://marqqin.github.io/Garten/topf/). Zwei Töpfe stehen auf einer Ablage vor dem Fenster, pro Topf wächst eine Pflanze. Wachstum, Wasser und Schnitt sind gleich wie im Beet.
+
+- **Säen:** Tüte antippen, dann einen leuchtenden freien Topf antippen, oder die Tüte in den Topf ziehen. Zoom und Schwenken gibt es nicht.
+- **Bonuspflanze:** Lavendel gibt es nur hier. Keimt in 3 min 20 s, erste Blüte nach 16 h, blüht nach dem Schnitt erneut.
+- **Tiere:** Nur der Hauhechel-Bläuling. Er kommt von Zeit zu Zeit, am liebsten zu Hornklee und Lavendel. Ohne Nektarblüten landet er auf der Erde. Er schläft hier nie.
+- **Licht:** Immer Tag, ohne Himmelsregler. Die Prunkwinde schliesst ihre Blüten trotzdem abends nach der Gerätezeit.
+- **Ton:** Beim Pflücken einer reifen Erdbeere knuspert es mit der Knabberaufnahme der Rötelmaus.
+- **Speicherung:** Nur auf dem Gerät. Wer die App oder ihre Daten löscht, verliert die beiden Töpfe. Das ist so entschieden.
 
 ## Wasser, Zeit und Licht
 

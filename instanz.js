@@ -1,9 +1,9 @@
 const version = document.querySelector('meta[name="app-version"]').content
 const buildInfo = JSON.parse(document.querySelector('meta[name="app-build"]')?.content ?? 'null')
-const fixedChannel = ['test','prod'].includes(buildInfo?.channel)
+const fixedChannel = ['test','prod','topf'].includes(buildInfo?.channel)
 const requestedInstance = new URLSearchParams(location.search).get('instanz')
 const instanceId = fixedChannel ? buildInfo.channel :
-  ['dev','test','prod'].includes(requestedInstance) ? requestedInstance : 'dev'
+  ['dev','test','prod','topf'].includes(requestedInstance) ? requestedInstance : 'dev'
 const key = 'garten-beet-' + instanceId
 const backupPrefix = key + ':kopie:'
 const syncKey = key + ':sync'

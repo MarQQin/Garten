@@ -91,7 +91,18 @@ function flaxHead(phase){
   return branches+nod+tuft(26,13,168,.66,flaxBud())+tuft(22,-5,18,.8,flaxCapsule())+
     tuft(-21,0,-16,.52,'<use href="#flaxBloom"/>')+tuft(0,-5,0,.74,'<use href="#flaxBloom"/>')
 }
+// Lippenblüten in Quirlen übereinander, oben schliesst die Ähre mit Knospen.
+function lavenderHead(phase){
+  const [calyx,line]={spent:['#a3927f','#66574a'],bud:['#8d86b5','#4d4672']}[phase]??['#7a62b8','#41306f']
+  return twig('M0 6V-44',1.6,'#9db287')+cluster(7,i=>{
+    const y=2-i*8,w=1-.09*i
+    return tuft(0,y,0,w,[-1,1,0].map(side=>
+      `<path d="M${side*3} 2Q${side*12-4}-3 ${side*9}-10Q${side*8+5}-4 ${side*3} 2Z" fill="${calyx}" stroke="${line}" stroke-width="1.3"/>`+
+      (phase==='open'&&i<6?`<path d="M${side*9}-9q-5-1-4-5q3-2 4 1q2-4 5-1q1 4-5 5Z" fill="${(i+side)%2?'#b79cf0':'#9c7ce2'}" stroke="#5a3fa0" stroke-width=".9"/>`:'')).join(''))
+  })
+}
 function meadowFlower(species){
+  if(species==='lavendel')return lavenderHead('open')
   if(species==='lein')return flaxHead('open')
   if(species==='hornklee')return trefoil()
   if(species==='kornblume')return cornflower()
@@ -150,6 +161,7 @@ function meadowHead(species,phase){
   if(phase==='green')return ''
   if(phase==='open')return `<use href="#bloom-${species}"/>`
   if(species==='lein')return flaxHead(phase)
+  if(species==='lavendel')return lavenderHead(phase)
   if(species==='hornklee'){
     // Die gespreizten Hülsen erinnern an einen Vogelfuss.
     if(phase==='spent')return cluster(4,i=>tuft(0,0,[-104,-38,30,98][i],.74,
@@ -184,6 +196,7 @@ function meadowLeaf(species){
     ${[[0,-62,.8],[0,42,.8],[9,-52,1],[9,30,1],[10,-10,1.12]].map(([x,angle,scale])=>
       tuft(x,-x*.25,angle,scale,'<path d="M0 0Q6-7 13-4Q16 0 13 3Q6 6 0 0Z"/>')).join('')}</g>
     <path d="M0 0L18-4" stroke="#c0d884" stroke-width="1.2"/>`
+  if(species==='lavendel')return '<path d="M0-1Q17-6 36-1Q17 4 0 1Z" fill="#94ab8c" stroke="#4c6650" stroke-width="1.3"/><path d="M2 0H28" stroke="#dbe6cb" stroke-width="1"/>'
   if(species==='kornblume')return `<path d="M0-2Q26-10 54-3Q27 3 0 3Z" fill="#8ba683" stroke="#435c40" stroke-width="1.5"/><path d="M2 0Q26-5 45-3" fill="none" stroke="#d3e0c0" stroke-width="1.2"/>`
   if(species==='lein')return '<path d="M0-1Q15-6 31-1Q15 4 0 1Z" fill="#86a869" stroke="#3f5f3a" stroke-width="1.3"/><path d="M2 0H24" stroke="#cbdcab" stroke-width="1"/>'
   return dividedLeaf(species==='schafgarbe')
@@ -191,19 +204,19 @@ function meadowLeaf(species){
 function meadowShoot(species,i,size,phase,x,h,stress){
   const sun=species==='sonnenblume',thyme=species==='feldthymian'
   const clover=species==='hornklee',corn=species==='kornblume',low=thyme||clover
-  const flax=species==='lein',poppy=species==='klatschmohn',sensitive=species==='mimose'
-  const width=sun?7:poppy||flax?1.8:low||corn?2.1:3
+  const lavender=species==='lavendel',flax=species==='lein',poppy=species==='klatschmohn',sensitive=species==='mimose'
+  const width=sun?7:poppy||flax?1.8:low||corn||lavender?2.1:3
   const bend=low?x*.91:x*.32
-  let art=twig(`M0 0Q${bend} ${-h*.36} ${x} ${-h}`,width,thyme?'#a78950':corn?'#9db287':flax?(phase==='seedhead'?'#bfa765':'#a0b96c'):'#98b751')
+  let art=twig(`M0 0Q${bend} ${-h*.36} ${x} ${-h}`,width,thyme?'#a78950':corn||lavender?'#9db287':flax?(phase==='seedhead'?'#bfa765':'#a0b96c'):'#98b751')
   const count=sun?7:flax?11:sensitive?2:poppy?3:5
   const leaf=meadowLeaf(species)
   for(let j=0;j<count;j++){
-    const t=(j+1)/(count+1)*(poppy?.58:flax?.84:.92)
+    const t=(j+1)/(count+1)*(lavender?.5:poppy?.58:flax?.84:.92)
     const a=x*t*t+2*(1-t)*t*bend,b=-h*(t*t+2*(1-t)*t*.36)
     const scale=Math.min(1,size*2)*(1-.36*t)*(i&&!low?.8:1)
     for(const side of [-1,1]){
-      if(!thyme&&j>0&&(j+i)%2===(side===1?1:0))continue
-      const angle=(sun?8:sensitive?-8:corn?-52:flax?-48:-27)+stress*46-14*Math.sin(i+side+j*2)
+      if(!thyme&&!lavender&&j>0&&(j+i)%2===(side===1?1:0))continue
+      const angle=(sun?8:sensitive?-8:corn?-52:lavender?-50:flax?-48:-27)+stress*46-14*Math.sin(i+side+j*2)
       art+=`<g ${low?'data-foliage=""':''} transform="translate(${a} ${b}) scale(${side*scale} ${scale}) rotate(${angle})">${leaf}</g>`
     }
   }
@@ -286,13 +299,13 @@ function makePackets(){
     const icon=species==='farn'?tuft(-10,36,16,.56,fernBlade(1)):
       species==='mimose'?tuft(-5,30,3,.91,mimosaLeaf())+tuft(14,-14,0,.93,silkBall()):
       twig('M0 34Q-8 14 0-3',3)+tuft(0,23,-7,.49,meadowLeaf(species))+
-      tuft(0,-5,0,{feldthymian:1.76,hornklee:1.3,lein:1.25,sonnenblume:.76}[species]??1,`<use href="#bloom-${species}"/>`)
+      tuft(0,-5,0,{feldthymian:1.76,hornklee:1.3,lein:1.25,sonnenblume:.76,lavendel:1.1}[species]??1,`<use href="#bloom-${species}"/>`)
     html+=`<g id="bloom-${species}">${meadowFlower(species)}</g>
       <g id="packet-${i}"><title>${type.name}</title>
       <path d="M-54-65L54-67L54 70L-54 69Z" fill="url(#bag)" stroke="#805333" stroke-width="3"/>
       <path d="M-53-65L52-66L44-50L-45-49Z" fill="#fff2c5" stroke="#cda26a" stroke-width="2"/>
       <path d="M-48 58L49 57" stroke="#ba884c" stroke-width="2" stroke-dasharray="4 3"/>
-      <path d="M-53-39Q0-30 53-40V42Q0 53-53 42Z" fill="${['#eed48b','#ffc4a0','#dbd5a1','#b7d6aa','#c5d4ba','#e2c6d7','#cfe0a8','#f0dcb0','#f3dfc0'][i-4]}"/>
+      <path d="M-53-39Q0-30 53-40V42Q0 53-53 42Z" fill="${['#eed48b','#ffc4a0','#dbd5a1','#b7d6aa','#c5d4ba','#e2c6d7','#cfe0a8','#f0dcb0','#f3dfc0','#e3dcc0'][i-4]}"/>
       ${icon}</g>`
   }
   defs.innerHTML=html

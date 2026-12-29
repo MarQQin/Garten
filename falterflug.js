@@ -124,9 +124,12 @@ function blueInterrupt(view,parts){
   return blueScene([{...first,carry},...rest])
 }
 
+// Flugraum im Beet. x und y begrenzen Zwischenziele, edge liegt ausserhalb des Bildes.
+const blueBed={x:[50,1150],y:[225,630],edge:[-60,1260],from:{y:260,h:150},spread:{y:190,h:70},top:110}
+
 // Zwischenziele mit begrenztem Lenkeinschlag anfliegen, dadurch entstehen keine Spitzkehren.
-function blueHop(from,to,random){
-  const limit=(x,y)=>({x:Math.max(50,Math.min(1150,x)),y:Math.max(225,Math.min(630,y))})
+function blueHop(from,to,random,area=blueBed){
+  const limit=(x,y)=>({x:Math.max(area.x[0],Math.min(area.x[1],x)),y:Math.max(area.y[0],Math.min(area.y[1],y))})
   const dx=to.x-from.x,dy=(to.y-from.y)/.77,distance=Math.hypot(dx,dy)
   const angle=distance>1?Math.atan2(dy,dx):2*Math.PI*random(),side=random()<.5?-1:1
   const via=(along,across)=>limit(from.x+along*Math.cos(angle)-side*across*Math.sin(angle),
@@ -156,7 +159,7 @@ function blueHop(from,to,random){
   const samples=points.map((p,i)=>{
     const u=i/last,late=blueEase((i-last+tail)/tail)
     const y=p.y+late*rest.y,h=from.h+blueEase(u)*(to.h-from.h)+rise*Math.sin(Math.PI*Math.min(1,u))
-    return {x:p.x+late*rest.x,y,h:Math.min(h,Math.max((y-110)/.64,from.h+(to.h-from.h)*u)),angle:p.angle*180/Math.PI}
+    return {x:p.x+late*rest.x,y,h:Math.min(h,Math.max((y-area.top)/.64,from.h+(to.h-from.h)*u)),angle:p.angle*180/Math.PI}
   })
   samples.forEach((p,i)=>{
     const old=samples[i-1]
@@ -196,9 +199,10 @@ const blueWake=[[0,{...blueRest,wing:90,fold:32,pitch:-90}],[1200,{pitch:0,fold:
 
 // Von from aus zu einigen Blüten, dann aus dem Bild oder zum Schlafplatz.
 // Ohne from kommt er seitlich herein.
-function planBlueTour({from=null,targets,stops,home=null},random){
-  const parts=[],outside=x=>({x,y:260+190*random(),h:150+70*random()})
-  let here=from??outside(random()<.5?-60:1260),previous=null
+function planBlueTour({from=null,targets,stops,home=null,area=blueBed},random){
+  const [left,right]=area.edge
+  const parts=[],outside=x=>({x,y:area.from.y+area.spread.y*random(),h:area.from.h+area.spread.h*random()})
+  let here=from??outside(random()<.5?left:right),previous=null
   for(let i=0;i<stops;i++){
     const choices=targets.filter(t=>t!==previous&&Math.hypot(t.x-here.x,t.y-t.h*.64-here.y+here.h*.64)>25)
     if(!choices.length)break
@@ -206,15 +210,15 @@ function planBlueTour({from=null,targets,stops,home=null},random){
     const share=t=>t.weight/(180+Math.hypot(t.x-here.x,t.y-here.y))
     let pick=random()*choices.reduce((sum,t)=>sum+share(t),0)
     const target=choices.find(t=>(pick-=share(t))<=0)??choices.at(-1)
-    const flight=blueHop(here,{...target,seat:true},random)
+    const flight=blueHop(here,{...target,seat:true},random,area)
     const seat={...flight,target}
     parts.push(seat,blueSit(target,flight.to,blueStay(random),target))
     here={x:target.x,y:target.y,h:target.h,heading:flight.to}
     previous=target
   }
   if(home){
-    const flight=blueHop(here,{...home,seat:true},random)
+    const flight=blueHop(here,{...home,seat:true},random,area)
     parts.push({...flight,target:home},blueSit(home,flight.to,blueSleep,home))
-  }else parts.push(blueHop(here,outside(here.x<600?-60:1260),random))
+  }else parts.push(blueHop(here,outside(here.x<(left+right)/2?left:right),random,area))
   return parts
 }

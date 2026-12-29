@@ -1,0 +1,242 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+import {launch,serve,serveBuilds,until} from './browser.mjs'
+
+test('Topfansicht · Säen, Giessen, Schneiden, Ausgraben und Neustart im Handyformat',async t=>{
+  const chrome=await launch(t)
+  const js=chrome.evaluate
+  const origin=await serve(t,{channel:'dev',handle(req,res){res.writeHead(404).end()}})
+  await chrome.screenSize(390,844)
+  await chrome.visit(origin,'topf')
+  const saved=revision=>until(()=>js(`garden.revision===${revision}&&localState.pending===0&&localState.saved?.revision===${revision}`),'Revision '+revision)
+  const tap=async(x,y)=>{await chrome.touch('Start',x,y);await chrome.touch('End')}
+  const drag=async(from,to)=>{
+    await chrome.touch('Start',...from)
+    await chrome.touch('Move',(from[0]+to[0])/2,(from[1]+to[1])/2)
+    await chrome.touch('Move',...to)
+    await chrome.touch('End')
+  }
+  const seeds=[105,915],shovel=[275,912],shears=[450,918],can=[645,918]
+  const species=()=>js('garden.plants.map(e=>[e.plant.species,shelf.potOf(e).left])')
+
+  assert.equal(await js('instanceId+syncEnabled+key'),'topffalsegarten-beet-topf')
+  assert.ok(await js('!vole&&!beetle&&!!butterfly&&!hare&&!firefly'))
+  assert.equal(await js("getComputedStyle($('feed')).display"),'none')
+  for(const id of ['seeds','shovel','shears','can']){
+    const box=await js(`(()=>{const b=document.querySelector('#${id} .hit').getBoundingClientRect();return [b.x,b.right,b.width]})()`)
+    assert.ok(box[0]>=0&&box[1]<=390&&box[2]>=44,id+' '+box)
+  }
+
+  // Tüte in den linken Topf ziehen, danach Sorte und rechten Topf nacheinander antippen.
+  await tap(...seeds)
+  assert.equal(await js("document.querySelectorAll('#seedChoices [data-seed]').length"),14)
+  // Alle Tüten samt Namen liegen im Bild, sind fingergross und überdecken sich nicht.
+  const choices=await js(`[...document.querySelectorAll('#seedChoices [data-seed]')].map(g=>{
+    const b=g.querySelector('rect').getBoundingClientRect(),n=g.querySelector('text').getBoundingClientRect()
+    return {left:Math.min(b.left,n.left),right:Math.max(b.right,n.right),top:b.top,bottom:Math.max(b.bottom,n.bottom),width:b.width}
+  })`)
+  for(const [i,a] of choices.entries()){
+    assert.ok(a.left>=16&&a.right<=374&&a.top>=0&&a.bottom<=844&&a.width>=44,'Tüte '+i)
+    for(const b of choices.slice(i+1))assert.ok(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top,'Tüte '+i+' überdeckt')
+  }
+  await drag([125,375],[205,640])
+  await saved(1)
+  await tap(...seeds)
+  await tap(295,570)
+  assert.deepEqual(await js("[0,1].map(i=>getComputedStyle($('potFree'+i)).display)"),['none','inline'])
+  await tap(572,612)
+  await saved(2)
+  assert.deepEqual(await species(),[['sonnenblume',205],['feldthymian',572]])
+
+  // Ein besetzter Topf nimmt nichts auf, neben den Töpfen wächst nichts.
+  await tap(...seeds)
+  assert.equal(await js("$('seedTitle').textContent"),'Beide Töpfe sind besetzt')
+  await tap(125,180)
+  await tap(205,560)
+  await tap(380,300)
+  assert.equal(await js('garden.plants.length'),2)
+  assert.equal(await js('garden.revision'),2)
+
+  // Der Guss erreicht nur den eigenen Topf.
+  await tap(...can)
+  await tap(205,560)
+  await saved(3)
+  assert.deepEqual(await js('garden.plants.map(e=>moist(garden.beds[e.slot]))'),[true,false])
+  assert.ok(await js("$('potWet0').childElementCount>0&&$('potWet1').childElementCount===0"))
+  await tap(572,612)
+  await saved(4)
+  assert.deepEqual(await js('garden.plants.map(e=>e.plant.wateredAt!==null)'),[true,true])
+  await tap(...can)
+
+  // Ausgewachsene Sonnenblume köpfen. Die Schere greift 90 Einheiten über dem Finger.
+  await js(`for(let i=0;i<6;i++){advanceClock(garden,garden.lastSeen+6*hour);shelfPots.forEach(moisten)}
+    garden.plants.forEach(seeMeadow);drawGarden();save()`)
+  await saved(5)
+  const [x,y]=await js(`(()=>{const s=garden.plants[0].plant.stems[0]
+    return [205+s.x*1.75,560-s.height*1.75]})()`)
+  await drag(shears,[x,y+90])
+  await saved(6)
+  assert.ok(await js('garden.plants[0].plant.stems[0].cutAt!==null'))
+  await js("$('undo').click()")
+  await saved(7)
+  assert.equal(await js('garden.plants[0].plant.stems[0].cutAt'),null)
+
+  // Den rechten Topf leeren und neu bepflanzen.
+  await drag(shovel,[572,690])
+  await saved(8)
+  assert.deepEqual(await species(),[['sonnenblume',205]])
+  await tap(...seeds)
+  await drag([125,180],[572,690])
+  await saved(9)
+
+  // Wischen verschiebt die Ansicht nicht.
+  await drag([380,200],[380,400])
+  assert.deepEqual(await js('camera'),{x:0,y:0,z:1})
+
+  const before=await js('garden.plants.map(e=>[e.id,e.plant.species,e.x])')
+  await chrome.visit(origin,'topf')
+  assert.deepEqual(await js('garden.plants.map(e=>[e.id,e.plant.species,e.x])'),before)
+  assert.equal(await js('garden.schemaVersion'),18)
+
+  // Der Beetgarten auf demselben Gerät bleibt getrennt und unverändert.
+  await chrome.visit(origin)
+  assert.equal(await js('localState.saved'),null)
+  assert.ok(await js("!meadow.lavendel&&speciesNames.length===13"))
+  assert.ok(await js("!shelf&&!!vole&&$('scene').getAttribute('viewBox')==='0 0 1200 850'"))
+})
+
+test('Topfansicht · alle Arten bleiben in beiden Töpfen im Bild und lassen sich schneiden',async t=>{
+  const chrome=await launch(t)
+  const js=chrome.evaluate
+  const origin=await serve(t,{channel:'dev',handle(req,res){res.writeHead(404).end()}})
+  await chrome.screenSize(390,844)
+  await chrome.visit(origin,'topf')
+  const names=await js('speciesNames')
+  assert.equal(names.length,14)
+  assert.deepEqual(await js('speciesNames.filter(name=>!(shelfSpecies[name]>0))'),[])
+  for(const [i,name] of names.entries()){
+    const result=await js(`(()=>{
+      garden=createGarden(instanceId,true)
+      const plants=shelfPots.map(pot=>plantAt(garden,pot,'${name}'))
+      for(let k=0;k<22;k++){
+        shelfPots.forEach(moisten)
+        advanceClock(garden,garden.lastSeen+(k?6*hour:1))
+        for(const e of plants){
+          const g=specimen(garden,e)
+          if(e.plant.stems)seeMeadow(e)
+          else if(e.plant.species==='winde')seeVine(e.plant,garden.calendar)
+          else if(e.plant.life)observeBasil(g)
+          else if(e.plant.fruit)observeBerries(g)
+          else observeFlowers(e.plant,e.age)
+        }
+      }
+      validateGarden(garden,instanceId)
+      drawGarden()
+      return plants.map((e,i)=>{
+        const box=views.get(e.slot).root.getBoundingClientRect(),pot=shelfPots[i]
+        const find=harvest=>{
+          for(let y=pot.top;y>0;y-=6)for(let x=pot.left-190;x<pot.left+190;x+=6){
+            const hit=findPart({x,y},harvest)
+            if(hit?.e===e)return true
+          }
+          return false
+        }
+        return {left:box.left,right:box.right,top:box.top,cut:find(false),touch:find(true)}
+      })
+    })()`)
+    for(const r of result){
+      assert.ok(r.left>=0&&r.right<=390&&r.top>=100,name+' '+JSON.stringify(r))
+      assert.ok(r.cut,name+' schneiden')
+      assert.equal(r.touch,['walderdbeere','mimose'].includes(name),name+' berühren')
+    }
+  }
+})
+
+test('Topfgarten · reife Erdbeere knuspert, immer Tag, Bläuling zu Besuch ohne Schlaf',async t=>{
+  const chrome=await launch(t)
+  const js=chrome.evaluate
+  const origin=await serve(t,{channel:'topf',handle(req,res){res.writeHead(500).end()}})
+  await chrome.screenSize(390,844)
+  await chrome.visit(origin)
+  assert.equal(await js('instanceId+syncEnabled+syncFile'),'topffalsenull')
+  const tap=async(x,y)=>{await chrome.touch('Start',x,y);await chrome.touch('End')}
+
+  // Am Ort der Uhr öffnet das Zahnrad direkt die Wartung, einen Zeitregler gibt es nicht.
+  await js("$('skyClock').click()")
+  assert.ok(await js("settings.open&&$('skyPanel').hidden&&getComputedStyle($('observatory')).display==='none'"))
+  await js('settings.close()')
+  assert.equal(await js("$('shade').getAttribute('opacity')"),'0')
+
+  await js(`window.eaten=[];const effect=gardenEffect
+    gardenEffect=(name,...rest)=>{const source=effect(name,...rest);eaten.push([name,!!source]);return source}
+    plantAt(garden,shelfPots[0],'walderdbeere')
+    for(let k=0;k<44;k++){moisten(shelfPots[0]);advanceClock(garden,garden.lastSeen+3*hour);observeBerries(specimen(garden,garden.plants[0]))}
+    drawGarden();save()`)
+  await tap(380,300)
+  await until(()=>js("audio?.state==='running'&&!!soundBuffers.eat"),'Ton bereit')
+  const berry=await js(`(()=>{
+    for(let y=560;y>200;y-=6)for(let x=20;x<390;x+=6)if(findPart({x,y},true)?.part)return [x,y]
+  })()`)
+  const round=await js('garden.plants[0].plant.fruit.map(f=>f.round)')
+  await tap(...berry)
+  await until(()=>js('eaten.length>0'),'Erdbeere gegessen')
+  assert.deepEqual(await js('eaten'),[['eat',true]])
+  assert.notDeepEqual(await js('garden.plants[0].plant.fruit.map(f=>f.round)'),round)
+
+  // Auch ohne Nektarblüten kommt er vorbei, bleibt im Bild und ist danach wieder weg.
+  const flights=await js(`(()=>{
+    let state=7
+    const random=()=>(state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296
+    const area=shelf.airspace(),result=[]
+    for(let n=0;n<40;n++){
+      const scene=blueScene(planBlueTour({targets:shelf.perches,stops:2+n%3,area},random))
+      const at=ms=>blueFrame(scene,ms),start=at(0),end=at(scene.duration)
+      const seats=scene.parts.filter(p=>p.kind==='sit').map(p=>p.point)
+      let sleeping=false,top=999
+      for(let ms=0;ms<scene.duration;ms+=50){const v=at(ms);sleeping||=v.action==='Schlafen';top=Math.min(top,v.y-v.h*.64)}
+      result.push({start:start.x,end:end.x,seats:seats.length,inside:seats.every(p=>p.x>0&&p.x<760),sleeping,top})
+    }
+    return result
+  })()`)
+  for(const f of flights){
+    assert.ok((f.start<-30||f.start>790)&&(f.end<-30||f.end>790)&&f.seats>=2&&f.inside&&!f.sleeping&&f.top>-150,JSON.stringify(f))
+  }
+  const revision=await js('garden.revision')
+  await until(()=>js("!!$('blue')"),'Erster Besuch',600)
+  assert.equal(await js('garden.revision'),revision)
+})
+
+test('Topfgarten · eigene PWA startet offline mit gespeicherten Töpfen',{timeout:90000},async t=>{
+  const commit='1'.repeat(40)
+  const {site,remote,origin}=await serveBuilds(t,'topf',{[commit]:{}})
+  const chrome=await launch(t)
+  const js=chrome.evaluate
+  await chrome.visit(origin)
+  const manifest=await js("fetch('manifest.webmanifest').then(r=>r.json())")
+  assert.equal(manifest.name,'Topfgarten')
+  assert.equal(manifest.id,'./')
+  await until(()=>js('queryWorker(registration?.active).then(w=>!!w?.complete)'),'Offline bereit',500)
+  assert.ok(await js("registration.scope.endsWith('/Garten/topf/')"))
+  await js("plantAt(garden,shelfPots[1],'lavendel');drawGarden();save()")
+  await until(()=>js('localState.pending===0&&localState.saved?.revision===1'),'IndexedDB')
+  site.fault='offline'
+  await chrome.restartBrowser()
+  await chrome.visit(origin)
+  assert.deepEqual(await js('garden.plants.map(e=>e.plant.species)'),['lavendel'])
+  assert.equal(remote.attempts,0)
+})
+
+test('Topfgarten · Lavendel bleibt im Format 18 lesbar, Beetgärten kennen ihn nicht',()=>{
+  const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8')
+  const model=instanceId=>{
+    const api={version:'9.0.0',crypto,structuredClone,instanceId}
+    for(const name of ['austrieb.js','datenformat.js','winde.js','wiese.js','beet.js'])runInNewContext(read(name),api)
+    return api
+  }
+  const raw=JSON.parse(read('tests/topfgarten-18.json'))
+  const garden=model('topf').loadGarden(raw,'topf')
+  assert.deepEqual(garden.plants.map(e=>e.plant.species),['lavendel','walderdbeere'])
+  assert.throws(()=>model('prod').loadGarden({...raw,instance:'prod'},'prod'))
+})

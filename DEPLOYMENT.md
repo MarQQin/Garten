@@ -5,7 +5,8 @@
 | Umgebung | Version | Verwendung |
 | --- | --- | --- |
 | [Sirius, localhost](http://localhost:5173/) | Arbeitsdateien auf Windows 11, Branch `main` | Entwicklung auf Sirius, Instanz dev |
-| [Garten Test](https://marqqin.github.io/Garten/test/) | 2.17.1 · Schema 18 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
+| [Topfgarten](https://marqqin.github.io/Garten/topf/) | ab 2.18.0 · Schema 18 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/topf/version.json) | Handy, eigene PWA aus `main`. Spielstand nur lokal, keine GitHub-Sicherung. |
+| [Garten Test](https://marqqin.github.io/Garten/test/) | ab 2.18.0 · Schema 18 · [live ausgelieferter Commit](https://marqqin.github.io/Garten/test/version.json) | Martins iPad. PWA und Zugang wurden eingerichtet. |
 | [Garten](https://marqqin.github.io/Garten/) | [2.17.1 · 59ee2e7](https://marqqin.github.io/Garten/version.json) · Tag `v2.17.1` · Schema 18 | Geschenkversion. Die Einrichtung auf dem Geschenk-iPad ist nicht dokumentiert. |
 
 Die Links zeigen den jeweils aktuellen Stand. Welche Version das iPad ausführt, zeigt **Läuft hier** in der gestarteten PWA.
@@ -37,6 +38,7 @@ Ab 2.10.1 führt die **Uhr → ⋯ → Wartung** zum Speicherstatus und zu verf�
 | `falterflug.js`, `blaeuling.js` | Ab 2.13.0. Flugbahnen, Haltungen, Zeichnung und Besuche des Hauhechel-Bläulings. Lokale Vorschau unter [localhost:5173/?tier=blaeuling](http://localhost:5173/?tier=blaeuling) |
 | `feldhase.js`, `hasengang.js` | Ab 2.14.0. Zeichnung, Gangarten und Besuche des Feldhasen. Lokale Vorschau unter [localhost:5173/?tier=hase](http://localhost:5173/?tier=hase) |
 | `leuchtflug.js`, `leuchtkaefer.js` | Ab 2.15.0. Flugbahnen, Schein, Verdeckung und Besuche des Kleinen Leuchtkäfers. Der Schein liegt in `#glow` über der Nachtabdunklung `#shade`. `garden-light` liefert dafür zusätzlich die Nummer der Nacht. Lokale Vorschau unter [localhost:5173/?tier=leuchtkaefer](http://localhost:5173/?tier=leuchtkaefer), nur dort setzt `garden-sky-preview` eine feste Himmelszeit |
+| `topf.js` | Ab 2.18.0. Topfgarten für das Handy mit zwei festen Beetplätzen, eigener Szene, Massstäben und Flugraum des Bläulings. Aktiv nur in der Instanz `topf`, lokal unter [localhost:5173/?instanz=topf](http://localhost:5173/?instanz=topf). Die Bonuspflanze Lavendel steht in `wiese.js` und gehört nur zu dieser Instanz |
 | `giessen.wav`, `schere.wav`, `unterschlupf.wav`, `laufen.wav`, `rascheln.wav`, `knabbern.wav` | Lokale CC0-Aufnahmen. Binär ausliefern und beim Update im Offline-Paket prüfen. Quellen in [KONZEPT.md](KONZEPT.md). |
 | `beet.js` | Artenliste, freie Platzierung, Validierung des Gartens, Pflanzenzeit und Wachstumsereignisse |
 | `austrieb.js`, `datenformat.js`, `pflanzen.js` | Wasserhaushalt, Wachstum, Prüfung und Darstellung der ersten drei Arten. `specimen()` in `beet.js` vermittelt zwischen Beeteintrag und diesen Funktionen. |
@@ -61,6 +63,8 @@ Neue Skripte mit einfachem Dateinamen in `app-files.json` und in `index.html` er
 ### Formatänderungen
 
 Beim ersten Start nach einem Update wandelt `loadGarden()` einen älteren Garten schrittweise in das aktuelle Schema um und prüft das Ergebnis. Neuer Garten, unverändertes Original als Sicherungskopie „vor Update“ und offene GitHub-Sicherung entstehen in einer gemeinsamen IndexedDB-Transaktion. Schlägt etwas fehl, bleibt das Original an seinem Platz, und **Aktualisieren** bleibt für eine korrigierte Version verfügbar. Import, Sicherungskopien und GitHub-Stände durchlaufen dieselbe Umwandlung. Ein Rückwechsel auf eine ältere App-Version kann den umgewandelten Garten nicht lesen.
+
+Der Topfgarten verwendet dasselbe Schema und durchläuft dieselben Schritte. Sein synthetischer Beispielgarten mit Lavendel ist `tests/topfgarten-18.json` und bleibt unverändert.
 
 Eine neue Schemaversion ist nötig, sobald ein bereits gespeicherter Garten vom Validator abgelehnt oder anders gedeutet würde. Das betrifft neue oder umbenannte Felder ebenso wie Keimzeiten, Wachstumszeiten, Grenzwerte und feste Koordinaten. Vorgehen:
 

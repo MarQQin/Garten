@@ -59,7 +59,7 @@ function field(id, title, detail) {
 const channel = fixedChannel ? buildInfo.channel : 'test'
 const pagesUrl = fixedChannel ? new URL('./',location.href).href : 'https://marqqin.github.io/Garten/test/'
 $('instance').disabled = fixedChannel
-$('publishedLabel').textContent = 'Veröffentlicht · ' + (channel === 'test' ? 'Test' : 'Geschenk')
+$('publishedLabel').textContent = 'Veröffentlicht · ' + ({test:'Test',topf:'Topfgarten'}[channel] ?? 'Geschenk')
 field('runningVersion', 'v' + version + ' · ' + (buildInfo?.commit.slice(0,8) ?? 'Arbeitsstand'),
   buildInfo?.dirty ? 'Lokale Änderungen' : location.protocol === 'file:' ? 'Lokale Datei' : location.host)
 const fileName = instanceId + '.json'
@@ -209,7 +209,7 @@ async function checkOne(name, read) {
 $('checkRepo').onclick = async () => {
   checking = true
   renderCheck()
-  await Promise.all([checkOne('code', getMain), syncEnabled ? runSync('check') : checkOne('data', getRemoteGarden),
+  await Promise.all([checkOne('code', getMain), syncEnabled ? runSync('check') : instanceId === 'topf' ? null : checkOne('data', getRemoteGarden),
     checkPublication()])
   check.at = Date.now()
   remember(checkKey, check)

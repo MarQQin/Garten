@@ -176,7 +176,7 @@ function blueStalk(x,y){
 }
 
 // Oberkante offener Nektarblüten. y liegt knapp vor der Pflanze.
-const blueNectar={hornklee:[4,.25],kornblume:[1,.3],feldthymian:[3,.12],schafgarbe:[2.5,.3],sonnenblume:[1,.4]}
+const blueNectar={lavendel:[3.5,.06],hornklee:[4,.25],kornblume:[1,.3],feldthymian:[3,.12],schafgarbe:[2.5,.3],sonnenblume:[1,.4]}
 function blueFlowers(root,species,y){
   const matrix=$('world').getScreenCTM()?.inverse(),[weight,share]=blueNectar[species]??[]
   if(!matrix||!weight)return []
@@ -186,7 +186,7 @@ function blueFlowers(root,species,y){
     const b=new DOMPoint(rect.right,rect.bottom).matrixTransform(matrix)
     const top=a.y+share*(b.y-a.y)
     return {x:(a.x+b.x)/2,y:y+1,h:(y+1-top)/.64,weight,plant:true}
-  }).filter(p=>p.x>40&&p.x<1160&&p.h>8&&p.y-p.h*.64>150)
+  }).filter(p=>p.x>40&&p.x<1160&&p.h>8&&p.y-p.h*.64>(shelf?20:150))
 }
 function blueDaisies(){
   return [...$('meadow').querySelectorAll('circle[r="5"]')].map(c=>({x:+c.getAttribute('cx'),y:+c.getAttribute('cy')+16}))
@@ -198,8 +198,10 @@ function createButterfly(){
   const dev=buildInfo?.channel==='dev'&&instanceId==='dev'
   // Die Mausvorschau zeigt nur die Maus.
   if(dev&&query.get('maus')==='1')return
-  const daisies=blueDaisies(),home={x:1160,y:486,h:60/.64,stalk:true}
-  $('blueGround').innerHTML=blueStalk(home.x,home.y)
+  // Ohne Blüten saugt er im Topfgarten an der Erde. Dort ist immer Tag, er schläft nie.
+  const daisies=shelf?shelf.perches:blueDaisies(),home={x:1160,y:486,h:60/.64,stalk:true}
+  const area=()=>shelf?.airspace()
+  if(!shelf)$('blueGround').innerHTML=blueStalk(home.x,home.y)
   const light={day:false,night:false,sun:90,matt:0}
   let figure=null,view=null,above=null,panel=null
   let scene=null,elapsed=0,pending=null,asleep=false,homing=false,held=false,rate=1,alarms=0,sex='male'
@@ -223,13 +225,13 @@ function createButterfly(){
       zoomed()
     }
     if(!figure.shadow.parentNode)$('blueGround').append(figure.shadow)
-    figure.pose({...light,...look,...view,y:view.y-(view.h??0)*.64,lift:view.h??null})
+    figure.pose({...light,...look,...view,y:view.y-(view.h??0)*.64,lift:shelf?null:view.h??null,...shelf&&{size:72}})
     place()
   }
   const zoomed=()=>figure?.root.classList.toggle('close',typeof camera==='object'&&camera.z>=2)
 
   const targets=()=>[...daisies,...panel?panel.flowers():[],
-    ...garden.plants.flatMap(e=>blueFlowers(views.get(e.slot)?.root??document.createElement('g'),e.plant.species,e.y))]
+    ...garden.plants.flatMap(e=>blueFlowers(views.get(e.slot)?.root??document.createElement('g'),e.plant.species,shelf?shelf.potOf(e).top:e.y))]
   const visits=createVisits({
     // Die eingestellte Himmelszeit zählt, nicht die Uhrzeit des Geräts.
     visible:()=>!held&&light.day&&camera.y<300,
@@ -238,7 +240,7 @@ function createButterfly(){
       const start=asleep?{...home,heading:view.heading}:null
       const waking=start?[blueSit(home,view.heading,blueWake)]:[]
       if(!asleep)sex=random()<.35?'female':'male'
-      scene=pending??blueScene([...waking,...planBlueTour({from:start,targets:targets(),stops:2+Math.floor(3*random())},random)])
+      scene=pending??blueScene([...waking,...planBlueTour({from:start,targets:targets(),stops:2+Math.floor(3*random()),area:area()},random)])
       pending=null
       asleep=homing=false
       elapsed=alarms=0
@@ -273,7 +275,7 @@ function createButterfly(){
     const flying=part()?.kind==='fly',random=visits.random
     const free=targets().filter(p=>!threat||near(p,threat)>150)
     const parts=planBlueTour({from:{x:view.x,y:view.y,h:view.h,heading:view.heading,moving:flying},targets:free,
-      stops:!light.day||alarms>2?0:1+Math.floor(2*random()),home:light.day?null:home},random)
+      stops:!light.day||alarms>2?0:1+Math.floor(2*random()),home:light.day?null:home,area:area()},random)
     const next=blueInterrupt(view,parts)
     if(visits.active()){scene=next;elapsed=0}
     else {pending=next;visits.start()}

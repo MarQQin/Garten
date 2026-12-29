@@ -11,6 +11,10 @@ const meadow={
   kornblume:{name:'Kornblume',radius:70,minutes:9,grow:18,bloom:48,annual:true,water:.4,form:[[-6,150],[39,124],[-45,108],[17,88]]},
   lein:{name:'Lein',radius:68,minutes:8,grow:16,bloom:42,annual:true,water:.45,form:[[3,154],[-32,134],[35,126],[-14,107],[19,96]]}
 }
+// Bonuspflanze nur für den Topfgarten. In den Beetgärten bleibt die Artenliste unverändert.
+if(typeof instanceId!=='undefined'&&instanceId==='topf'){
+  meadow.lavendel={name:'Lavendel',radius:72,minutes:10,grow:16,bloom:110,water:.3,form:[[0,150],[-34,134],[36,138],[-62,108],[64,112],[-16,118],[19,106]]}
+}
 function makeMeadow(species){
   const type=meadow[species]
   return {species,coveredAt:null,wateredAt:null,germination:type.minutes*20000,
