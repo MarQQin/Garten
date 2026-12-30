@@ -1,0 +1,23 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Topfdekore · Übersicht</title>
+<style>
+body{margin:0;background:#fbf3e1;color:#4a2c1c;font:16px/1.35 Georgia,serif}
+main{max-width:1960px;margin:auto;padding:36px 32px}
+h1{font-size:40px;margin:0 0 4px;font-weight:normal}h1+p{margin:0 0 10px;font-size:18px;color:#7a5638}
+h2{font-size:25px;font-weight:normal;margin:30px 0 10px;padding-bottom:5px;border-bottom:2px solid #d8ac70}
+section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+figure{margin:0;background:#f5dfba;border-radius:12px;overflow:hidden}
+svg{display:block;width:100%}figcaption{background:#fffaf0;padding:7px 12px;font-size:18px}figcaption b{color:#b0572f;font-weight:normal;display:inline-block;min-width:30px}
+</style>
+<main><h1>Topfdekore für den Topfgarten</h1><p id="sub"></p></main>
+<svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
+<script src="../topfdekore.js"></script>
+<script>
+document.getElementById('defs').innerHTML=potDefs()
+document.getElementById('sub').textContent=potDesigns.length-1+' Dekore, jeweils auf beiden Töpfen und der flachen Schale'
+let no=0
+const only=new URLSearchParams(location.search).get('g')
+document.querySelector('main').insertAdjacentHTML('beforeend',potGroups.map((g,i)=>{
+  const cells=potDesigns.filter(d=>d.g===i&&!d.art).map(d=>{no++;return `<figure><svg viewBox="0 0 760 570" role="img" aria-label="${d.n}"><path fill="#fbeccb" d="M0 0H760V150H0Z"/><g transform="translate(200 72)">${potPicture(0,d)}</g><g transform="translate(556 118)">${potPicture(1,d)}</g><g transform="translate(380 420)">${potPicture(2,d)}</g></svg><figcaption><b>${no}</b> ${d.n}</figcaption></figure>`})
+  return only===null||+only===i?`<h2>${g}</h2><section>${cells.join('')}</section>`:''
+}).join(''))
+</script></html>

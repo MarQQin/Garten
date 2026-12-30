@@ -1,11 +1,12 @@
 // Topfansicht für kleine Bildschirme. Zwei Töpfe und eine flache Schale stehen auf einer Ablage vor dem Fenster.
 // Im Spielstand ist jeder Topf ein fester Platz im Beet (x, y). Format, Wachstum und
 // Wasserhaushalt bleiben dadurch gleich. left und top bezeichnen die Mitte der Erde im Bild.
+// wall: halbe Breite, Ober- und Unterkante der sichtbaren Wand für das Antippen.
 const shelfPots=[
-  {x:400,y:415,left:205,top:560,soil:166,scale:1},
-  {x:780,y:415,left:572,top:612,soil:130,scale:.85},
+  {x:400,y:415,left:205,top:560,soil:166,scale:1,rim:-4,wall:[187,36,250]},
+  {x:780,y:415,left:572,top:612,soil:130,scale:.85,rim:-4,wall:[151,34,196]},
   // Schale. Ihren Ort im Bild bestimmt arrange() nach dem Format des Bildschirms.
-  {x:590,y:415,left:380,top:1000,soil:190,scale:.85}
+  {x:590,y:415,left:380,top:1000,soil:190,scale:.85,rim:-5,wall:[213,38,120]}
 ]
 // Vergrösserung gegenüber der gezeichneten Pflanze. Niedrige Arten wirken im Topf
 // sonst verloren, breite dürfen nicht über den Bildrand ragen.
@@ -23,6 +24,17 @@ function createShelf(){
     <text id="seedTitle" x="370" y="82">In einen Topf ziehen oder antippen</text>
     <path d="M684 62l20 20m0-20l-20 20" stroke="#825332" stroke-width="4"/>
     <g id="seedChoices"></g>`
+  // Fünftes Werkzeug, nur hier: ein bemalter Topf öffnet die Dekore.
+  $('can').insertAdjacentHTML('afterend',`<g id="pots" class="object" stroke="#743c29" stroke-width="3">
+    <title>Töpfe gestalten</title>
+    <circle class="hit" r="61" fill="transparent" stroke="none"/>
+    <path fill="#f3e2ba" d="M-34-16L-25 36Q0 47 25 36L34-16Z"/>
+    <path fill="none" stroke="#3f8d95" stroke-width="6" d="M-28 6L-18 15L-9 7L0 17L9 7L18 15L28 6"/>
+    <path fill="none" stroke="#d8902a" stroke-width="5" d="M-24 25Q0 35 24 25"/>
+    <path fill="#dd7a4b" d="M-42-31L-39-13Q0 3 39-13L42-31Z"/>
+    <ellipse cy="-31" rx="42" ry="11" fill="#f3a77c"/><ellipse cy="-31" rx="33" ry="7" fill="#693922"/>
+    <path fill="none" stroke="#ffd299" d="M-33-18Q-22-11-8-10"/>
+  </g>`)
   const potOf=e=>shelfPots.reduce((a,b)=>Math.abs(b.x-e.x)<Math.abs(a.x-e.x)?b:a)
   const bowl=shelfPots[2]
   let wide=false
@@ -40,16 +52,21 @@ function createShelf(){
     for(const id of ['scene','tools'])$(id).setAttribute('viewBox',wide?'0 0 1180 1000':'0 -40 760 1330')
     // Auf hohen Bildschirmen rücken die Werkzeuge näher an den unteren Rand.
     const x=wide?210:0,y=wide?915:Math.max(1205,Math.min(1315,screen().bottom-125))
-    for(const [id,left,shape] of [['seeds',105,'rotate(-12) scale(.73)'],['shovel',275,'rotate(38) scale(.99)'],
-      ['shears',450,'rotate(12) scale(.45)'],['can',645,'scale(.35)']]){
+    for(const [id,left,shape] of [['seeds',78,'rotate(-12) scale(.73)'],['shovel',214,'rotate(38) scale(.99)'],
+      ['shears',354,'rotate(12) scale(.45)'],['can',535,'scale(.35)'],['pots',690,'scale(.96)']]){
       $(id).setAttribute('transform',`translate(${x+left} ${y}) ${shape}`)
     }
     $('seedMenu').setAttribute('transform',wide?'translate(210 0)':'translate(0 160)')
   }
   arrange()
+  const picker=createPotPicker((i,design)=>{
+    const {back,front}=drawPot(i,design)
+    $('potBack'+i).innerHTML=back
+    $('potFront'+i).innerHTML=front
+  })
   const free=pot=>!garden.plants.some(e=>potOf(e)===pot)
   return {
-    potOf,screen,arrange,
+    potOf,screen,arrange,pots:()=>picker.chosen,
     // Nach der Sortenwahl leuchten die freien Töpfe.
     choose(mode){
       document.body.classList.toggle('choosing',Number.isInteger(mode))
@@ -73,6 +90,15 @@ function createShelf(){
       return shelfPots.filter(pot=>wide||(pot===bowl)===front)
         .filter(pot=>Math.abs(p.x-pot.left)<=pot.soil+24)
         .sort((a,b)=>Math.abs(a.left-p.x)-Math.abs(b.left-p.x))[0]??null
+    },
+    openPots:()=>picker.open(undefined,true),
+    // Antippen der Topfwand mit freier Hand öffnet die Dekore für dieses Gefäss.
+    touchWall(p){
+      const i=[2,1,0].find(i=>{
+        const {left,top,wall:[width,upper,lower]}=shelfPots[i]
+        return Math.abs(p.x-left)<=width&&p.y>=top+upper&&p.y<=top+lower
+      })
+      if(i!==undefined)picker.open(i,true)
     },
     pose(e,sprouted){
       const pot=potOf(e)
@@ -100,14 +126,11 @@ function drawShelf(){
   }
   for(let i=0;i<330;i++)flecks+=`<ellipse cx="${rand()*1700-470}" cy="${745+rand()*760}" rx="${1+rand()*5}" ry="${1+rand()*2}" fill="${rand()<.5?'#fff0bc':'#522e20'}" opacity=".14"/>`
   for(let i=0;i<60;i++)leaves+=`<ellipse rx="62" ry="21" transform="translate(${rand()*420-160} ${rand()*620-300}) rotate(${rand()*110-80})"/>`
-  const drawing=`<defs>
+  const drawing=`<defs>${potDefs()}
     <linearGradient id="wall" x2=".85" y2=".4"><stop stop-color="#fff0cc"/><stop offset="1" stop-color="#e4bc8f"/></linearGradient>
-    <linearGradient id="clay"><stop stop-color="#b65a38"/><stop offset=".18" stop-color="#f49c63"/><stop offset=".48" stop-color="#e8804d"/><stop offset=".9" stop-color="#aa492f"/><stop offset="1" stop-color="#c56642"/></linearGradient>
-    <linearGradient id="ochre"><stop stop-color="#ae592f"/><stop offset=".23" stop-color="#ffbe71"/><stop offset=".58" stop-color="#efa059"/><stop offset=".91" stop-color="#b66036"/><stop offset="1" stop-color="#cd7944"/></linearGradient>
     <linearGradient id="windowSky" href="#sky" y1="-280" y2="330"/>
     <clipPath id="windowPane"><path d="M350 440V20a180 180 0 0 1 360 0V440Z"/></clipPath>
     <clipPath id="potSoil0"><ellipse rx="166" ry="39"/></clipPath>
-    <linearGradient id="glaze"><stop stop-color="#3d6f77"/><stop offset=".2" stop-color="#9cc9c2"/><stop offset=".5" stop-color="#6ba5a3"/><stop offset=".9" stop-color="#35636d"/><stop offset="1" stop-color="#4d8389"/></linearGradient>
     <clipPath id="potSoil2"><ellipse rx="190" ry="42"/></clipPath>
     <clipPath id="potSoil1"><ellipse rx="130" ry="38"/></clipPath>
   </defs>
@@ -131,49 +154,12 @@ function drawShelf(){
     <path fill="#dcba92" d="M-2000 735H3200V750H-2000Z"/>
     <path fill="none" stroke="#bd9874" stroke-width="3" d="M-900 1010L370 1002L2000 1012M150 750L20 1006M610 750L735 1006M370 1002L372 1500"/>
     ${flecks}
-    <g transform="translate(${shelfPots[0].left} ${shelfPots[0].top})">
-      <ellipse cx="40" cy="222" rx="205" ry="36" filter="url(#soft)" fill="#73452b" opacity=".34"/>
-      <g transform="translate(-370 -492)">
-        <g stroke="#743c29" stroke-width="4">
-          <path fill="url(#clay)" d="M202 522L236 702C242 757 498 757 504 702L538 522Z"/>
-          <path fill="#703223" opacity=".43" stroke="none" d="M207 549Q330 617 530 565L536 529H203Z"/>
-          <path fill="url(#clay)" d="M183 488L187 541C204 602 542 601 553 541L557 488Z"/>
-          <ellipse cx="370" cy="488" rx="187" ry="50" fill="#ffa974"/>
-          <ellipse cx="370" cy="488" rx="166" ry="39" fill="#693922"/>
-        </g>
-        <path fill="none" stroke="#ffd299" stroke-width="4" opacity=".65" d="M195 519Q224 547 342 549M238 590L254 674M260 696Q279 720 362 721"/>
-      </g>
-      <g transform="translate(0 -4)" clip-path="url(#potSoil0)"><ellipse cy="12" rx="172" ry="40" fill="#945b36"/><g id="potWet0"/>${crumbs[0]}</g>
-      <ellipse id="potFree0" class="potFree" cy="-4" rx="180" ry="46" fill="#fff6a8" fill-opacity=".3" stroke="#fff3a0" stroke-width="7"/>
-    </g>
-    <g transform="translate(${shelfPots[1].left} ${shelfPots[1].top})">
-      <ellipse cx="34" cy="176" rx="150" ry="30" filter="url(#soft)" fill="#73452b" opacity=".35"/>
-      <g stroke="#763e29" stroke-width="4">
-        <path fill="url(#ochre)" d="M-137 26L-111 159C-104 207 104 207 111 159L137 26Z"/>
-        <path fill="#864825" opacity=".56" stroke="none" d="M-134 46C-124 113 120 114 133 49L137 21H-137Z"/>
-        <path fill="url(#ochre)" d="M-151-4L-147 39C-141 98 140 102 147 39L151-4Z"/>
-        <ellipse cy="-4" rx="151" ry="47" fill="#ffc886"/>
-        <ellipse cy="-4" rx="130" ry="38" fill="#673722"/>
-      </g>
-      <path d="M-143 17Q-119 51-12 52M-119 86L-106 148M-95 162Q-68 180-18 180" stroke="#ffe8ae" opacity=".78" fill="none" stroke-width="4"/>
-      <path d="M-120 103C-77 143 78 141 120 103L116 126C73 166-78 165-116 126Z" fill="#367568" stroke="#754430" stroke-width="2.5"/>
-      <g transform="translate(0 -4)" clip-path="url(#potSoil1)"><ellipse cy="12" rx="145" ry="41" fill="#90542f"/><g id="potWet1"/>${crumbs[1]}</g>
-      <ellipse id="potFree1" class="potFree" cy="-4" rx="144" ry="44" fill="#fff6a8" fill-opacity=".3" stroke="#fff3a0" stroke-width="7"/>
-    </g>
-    <g id="pot2">
-      <ellipse cx="38" cy="100" rx="205" ry="28" filter="url(#soft)" fill="#73452b" opacity=".36"/>
-      <g stroke="#28474e" stroke-width="4">
-        <path fill="url(#glaze)" d="M-88 84L-80 110C-60 120 60 120 80 110L88 84Z"/>
-        <path fill="url(#glaze)" d="M-208 6C-196 66-128 100-66 102Q0 106 66 102C128 100 196 66 208 6Z"/>
-        <path fill="#1f4650" opacity=".34" stroke="none" d="M-202 24C-110 72 110 72 202 24L206 8H-206Z"/>
-        <path fill="url(#glaze)" d="M-213-6L-211 8C-190 68 190 68 211 8L213-6Z"/>
-        <ellipse cy="-6" rx="213" ry="52" fill="#b9ddd3"/>
-        <ellipse cy="-5" rx="190" ry="42" fill="#5a3322"/>
-      </g>
-      <path d="M-200 18Q-160 50-50 54M-168 62Q-128 88-78 92" stroke="#e3f6ea" opacity=".75" fill="none" stroke-width="4"/>
-      <g transform="translate(0 -5)" clip-path="url(#potSoil2)"><ellipse cy="11" rx="202" ry="44" fill="#90542f"/><g id="potWet2"/>${crumbs[2]}</g>
-      <ellipse id="potFree2" class="potFree" cy="-5" rx="202" ry="47" fill="#fff6a8" fill-opacity=".3" stroke="#fff3a0" stroke-width="7"/>
-    </g>
+    ${shelfPots.map((pot,i)=>`<g id="pot${i}" transform="translate(${pot.left} ${pot.top})">
+      <g id="potBack${i}"/>
+      <g transform="translate(0 ${pot.rim})" clip-path="url(#potSoil${i})"><ellipse cy="12" rx="${pot.soil+12}" ry="44" fill="#90542f"/><g id="potWet${i}"/>${crumbs[i]}</g>
+      <g id="potFront${i}" pointer-events="none"/>
+      <ellipse id="potFree${i}" class="potFree" cy="${pot.rim}" rx="${pot.soil+13}" ry="46" fill="#fff6a8" fill-opacity=".3" stroke="#fff3a0" stroke-width="7"/>
+    </g>`).join('')}
   </g>`
   $('shade').insertAdjacentHTML('beforebegin',drawing)
   $('shelf').append($('plots'))

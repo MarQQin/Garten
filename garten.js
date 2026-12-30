@@ -663,7 +663,7 @@ tools.onpointerdown=e=>{
    return
  }
  if(object.id==='feed')return
- if(object.id==='can'||object.id==='seeds')return
+ if(['can','seeds','pots'].includes(object.id))return
  selectMode(null)
  advanceGardenTime()
  drag.object=object
@@ -718,6 +718,10 @@ function finishGesture(point){
    if(!moved)selectMode(kind==='seeds'?'menu':mode==='can'?null:'can')
    return false
  }
+ if(kind==='pots'){
+   if(!moved){selectMode(null);shelf.openPots()}
+   return false
+ }
  if(kind==='plant'){
    if(moved)return sowAt(tip,drag.seed)
    selectMode(drag.seed)
@@ -734,7 +738,10 @@ function finishGesture(point){
    }
    if(moved)return false
    const hit=findPart(point,true)
-   if(!hit)return false
+   if(!hit){
+     shelf?.touchWall(p)
+     return false
+   }
    if(hit.fan){
      touchMimosa(hit.e,hit.fan)
      return false

@@ -59,6 +59,7 @@ Seit 2.18.0 als eigene App unter [Topfgarten](https://marqqin.github.io/Garten/t
 
 - **Säen:** Tüte antippen, dann einen leuchtenden freien Topf antippen, oder die Tüte in den Topf ziehen. Ab 2.18.1 zoomen und schwenken zwei Finger, vergrössert verschiebt auch ein Finger mit freier Hand das Bild.
 - **Bonuspflanze:** Lavendel gibt es nur hier. Keimt in 3 min 20 s, erste Blüte nach 16 h, blüht nach dem Schnitt erneut.
+- **Dekore:** Ab 2.20.0 gibt es für jedes Gefäss 55 Dekore und das ursprüngliche Aussehen. Das Topfsymbol bei den Werkzeugen oder Antippen der Topfwand mit freier Hand öffnet die Auswahl. Vorbilder sind Fayencen aus Moustiers, Vasen aus Anduze, marmorierte Ware aus Apt, Jaspé aus Vallauris und die Zikaden aus Aubagne, dazu geometrische, grafische und wilde Muster. Die drei Drachen winden sich nur um die Schale, die Töpfe tragen passende Schuppen. Die Wahl gilt auf diesem Gerät und steht weder im Spielstand noch im JSON-Export.
 - **Tiere:** Nur der Hauhechel-Bläuling. Er kommt von Zeit zu Zeit, am liebsten zu Hornklee und Lavendel. Ohne Nektarblüten landet er auf der Erde. Er schläft hier nie.
 - **Licht:** Immer Tag, ohne Himmelsregler. Die Prunkwinde schliesst ihre Blüten trotzdem abends nach der Gerätezeit.
 - **Ton:** Beim Pflücken einer reifen Erdbeere knuspert es mit der Knabberaufnahme der Rötelmaus.

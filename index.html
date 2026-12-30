@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Garten · Mein Beet</title>
-<meta name="app-version" content="2.19.0">
+<meta name="app-version" content="2.20.0">
 <link data-audio="pour" rel="preload" as="fetch" crossorigin href="giessen.wav">
 <link data-audio="cut" rel="preload" as="fetch" crossorigin href="schere.wav">
 <link data-audio="shelter" rel="preload" as="fetch" crossorigin href="unterschlupf.wav">
@@ -20,7 +20,7 @@ canvas,#ghost{pointer-events:none}
 #ghost{width:60px;height:60px;inset:-30px auto auto -30px;will-change:transform;stroke:#e6ee8a}
 #ghost.blocked{stroke:#ffab80}
 #ghost.blocked .sprout,#ghost:not(.blocked) .cross{display:none}
-#can,#seeds,#seedChoices{cursor:pointer}
+#can,#seeds,#pots,#seedChoices{cursor:pointer}
 #seeds.active,#feed.active{filter:drop-shadow(0 0 6px #ffffde) drop-shadow(0 0 10px #ffef65) drop-shadow(0 0 22px #fff493)}
 #seedMenu{filter:drop-shadow(4px 8px 6px #43241066)}
 #seedMenu text{font:italic 20px Georgia,serif;fill:#56371e;text-anchor:middle}
@@ -449,6 +449,8 @@ output:not(:empty){position:fixed;bottom:14px;left:12px;max-width:min(400px,calc
 <script src="feldhase.js"></script>
 <script src="leuchtflug.js"></script>
 <script src="leuchtkaefer.js"></script>
+<script src="topfdekore.js"></script>
+<script src="topfwahl.js"></script>
 <script src="topf.js"></script>
 <script src="garten.js"></script>
 <script src="einstellungen.js"></script>

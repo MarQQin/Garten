@@ -29,7 +29,7 @@ test('Topfansicht · Säen, Giessen, Schneiden, Ausgraben und Neustart im Handyf
   assert.equal(await js('instanceId+syncEnabled+key'),'topffalsegarten-beet-topf')
   assert.ok(await js('!vole&&!beetle&&!!butterfly&&!hare&&!firefly'))
   assert.equal(await js("getComputedStyle($('feed')).display"),'none')
-  for(const id of ['seeds','shovel','shears','can']){
+  for(const id of ['seeds','shovel','shears','can','pots']){
     const box=await js(`(()=>{const b=document.querySelector('#${id} .hit').getBoundingClientRect();return [b.x,b.right,b.width]})()`)
     assert.ok(box[0]>=0&&box[1]<=390&&box[2]>=44,id+' '+box)
   }
@@ -138,7 +138,7 @@ test('Topfansicht · Säen, Giessen, Schneiden, Ausgraben und Neustart im Handyf
   assert.ok(await filled())
   // Im Querformat stehen alle drei nebeneinander, Werkzeuge und Töpfe bleiben im Bild.
   assert.ok(await js("shelfPots[2].left-190>shelfPots[1].left+130"))
-  assert.ok(await js("['seeds','shovel','shears','can'].every(id=>{const b=document.querySelector('#'+id+' .hit').getBoundingClientRect();return b.width>=32&&b.bottom<=innerHeight+4&&b.right<=innerWidth})"))
+  assert.ok(await js("['seeds','shovel','shears','can','pots'].every(id=>{const b=document.querySelector('#'+id+' .hit').getBoundingClientRect();return b.width>=32&&b.bottom<=innerHeight+4&&b.right<=innerWidth})"))
   await chrome.screenSize(390,844)
   await until(()=>js('shelfPots[2].left===380'),'Hochformat')
   assert.ok(await filled())
@@ -155,6 +155,90 @@ test('Topfansicht · Säen, Giessen, Schneiden, Ausgraben und Neustart im Handyf
   assert.equal(await js('localState.saved'),null)
   assert.ok(await js("!meadow.lavendel&&speciesNames.length===13"))
   assert.ok(await js("!shelf&&!!vole&&$('scene').getAttribute('viewBox')==='0 0 1200 850'"))
+})
+
+test('Topfdekore · alle Muster zeichnen gültiges, begrenztes SVG auf jedes Gefäss',()=>{
+  const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8')
+  const {potDesigns,potPicture,potGroups}=runInNewContext(read('topfdekore.js')+';({potDesigns,potPicture,potGroups})')
+  assert.equal(potDesigns.length,56)
+  assert.equal(new Set(potDesigns.map(d=>d.k)).size,56)
+  for(const design of potDesigns){
+    assert.ok(design.k&&design.n&&potGroups[design.g],design.k)
+    for(const i of [0,1,2]){
+      const svg=potPicture(i,design)
+      assert.doesNotMatch(svg,/NaN|undefined|Infinity|e-\d/,design.k+' '+i)
+      assert.ok(svg.length<95000,design.k+' '+i+' '+svg.length)
+      // Gleiches Dekor sieht nach jedem Start gleich aus.
+      assert.equal(potPicture(i,design),svg)
+    }
+  }
+})
+
+test('Topfgarten · Dekor pro Gefäss wählen, behalten und Garten unverändert lassen',async t=>{
+  const chrome=await launch(t)
+  const js=chrome.evaluate
+  const origin=await serve(t,{channel:'dev',handle(req,res){res.writeHead(404).end()}})
+  await chrome.screenSize(390,844)
+  await chrome.visit(origin,'topf')
+  const open=()=>js("$('potDialog').open")
+  const pick=name=>js(`$('potDialog').querySelector('[value="${name}"]').click()`)
+  const front=()=>js("[0,1,2].map(i=>$('potBack'+i).innerHTML.length+$('potFront'+i).innerHTML.length)")
+  assert.deepEqual(await js('shelf.pots()'),['original','original','original'])
+  const original=await front()
+  const revision=await js('garden.revision')
+
+  // Werkzeug, Reiter und Kachel. Es ändert sich nur das gewählte Gefäss.
+  const tap=async(x,y)=>{await chrome.touch('Start',x,y);await chrome.touch('End')}
+  const tool=await js("(()=>{const m=$('pots').transform.baseVal.getItem(0).matrix;return [m.e,m.f]})()")
+  await js("selectMode('can')")
+  await tap(...tool)
+  assert.ok(await open())
+  assert.equal(await js('mode'),null)
+  // Der erste Augenblick nach dem Antippen nimmt noch keine Wahl an.
+  await pick('mohn')
+  assert.deepEqual(await js('shelf.pots()'),['original','original','original'])
+  await new Promise(done=>setTimeout(done,450))
+  assert.equal(await js("document.querySelectorAll('.potTiles button').length"),56)
+  assert.ok(await js("[...document.querySelectorAll('.potTiles button,#potTabs button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=390&&r.width>=44&&r.height>=44})"))
+  await until(()=>js("[...document.querySelectorAll('.potTiles svg')].slice(0,4).every(s=>s.childElementCount>0&&s.getBoundingClientRect().height>60)"),'Bilder')
+  assert.ok(await js("[...document.querySelectorAll('.potTiles svg')].at(-1).childElementCount===0"))
+  await pick('moustiers-fabelvoegel')
+  await js("document.querySelector('#potTabs [value=\"2\"]').click()")
+  await pick('drache-schlafend')
+  assert.deepEqual(await js('shelf.pots()'),['moustiers-fabelvoegel','original','drache-schlafend'])
+  const now=await front()
+  assert.ok(now[0]!==original[0]&&now[1]===original[1]&&now[2]!==original[2])
+  await js("$('closePots').click()")
+  assert.equal(await open(),false)
+
+  // Die Wand eines Topfs öffnet seine Dekore, Erde, Giesskanne und Wischen nicht.
+  await tap(572,560)
+  assert.equal(await open(),false)
+  await tap(572,740)
+  assert.ok(await open())
+  assert.equal(await js("document.querySelector('#potTabs [aria-pressed=true]').value"),'1')
+  assert.ok(await js("[...document.querySelectorAll('.potTiles button')].find(b=>b.ariaPressed==='true').value==='original'"))
+  await js("$('potDialog').close()")
+  await js("selectMode('can')")
+  await tap(572,740)
+  assert.equal(await open(),false)
+  await until(()=>js('localState.pending===0&&garden.wet.length===1'),'Guss')
+  await js('selectMode(null)')
+  assert.equal(await js('garden.revision'),revision+1)
+
+  // Nach dem Neustart bleibt die Wahl, der Spielstand kennt sie nicht.
+  await chrome.visit(origin,'topf')
+  assert.deepEqual(await js('shelf.pots()'),['moustiers-fabelvoegel','original','drache-schlafend'])
+  assert.deepEqual(await front(),now)
+  assert.equal(await js("JSON.stringify(localState.saved).includes('moustiers')"),false)
+  // Unbekannte oder beschädigte Einträge fallen auf das ursprüngliche Gefäss zurück.
+  for(const value of ['["gibt-es-nicht",5,"mohn"]','{kaputt','null']){
+    await js(`localStorage.setItem('garten:toepfe:topf',${JSON.stringify(value)})`)
+    await chrome.visit(origin,'topf')
+    assert.deepEqual(await js('shelf.pots()'),['original','original',value[0]==='['?'mohn':'original'])
+  }
+  await chrome.visit(origin)
+  assert.equal(await js("!!$('pots')||!!$('potDialog')"),false)
 })
 
 test('Topfansicht · alle Arten bleiben in allen Gefässen im Bild und lassen sich schneiden',async t=>{
