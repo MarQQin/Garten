@@ -351,6 +351,9 @@ test('Topfgarten · eigene PWA startet offline mit gespeicherten Töpfen',{timeo
   const manifest=await js("fetch('manifest.webmanifest').then(r=>r.json())")
   assert.equal(manifest.name,'Topfgarten')
   assert.equal(manifest.id,'./')
+  // Drei normale Icons, dazu das randfüllende für Android.
+  assert.deepEqual(manifest.icons.map(i=>i.purpose??'any'),['any','any','any','maskable'])
+  assert.ok(await js("fetch('manifest.webmanifest').then(r=>r.json()).then(m=>fetch(m.icons[3].src)).then(r=>r.ok&&r.headers.get('content-type')==='image/png')"))
   await until(()=>js('queryWorker(registration?.active).then(w=>!!w?.complete)'),'Offline bereit',500)
   assert.ok(await js("registration.scope.endsWith('/Garten/topf/')"))
   await js("plantAt(garden,shelfPots[1],'lavendel');drawGarden();save()")

@@ -60,6 +60,17 @@ export function bundle(dir, channel, commit, load) {
       asset(src, load(file))
       return {src, sizes:size + 'x' + size, type:'image/png'}
     })
+    // Android füllt damit die ganze Icon-Form. Ohne maskable liegt das Bild klein auf einem weissen Kreis.
+    const android = 'icon-android-512.png'
+    let picture
+    try { picture = load(android) }
+    // Geschenk-Tags bis 2.17.1 enthalten die Datei noch nicht.
+    catch (error) { if (channel !== 'prod') throw error }
+    if (picture) {
+      const src = assets + '/' + android
+      asset(src, picture)
+      icons.push({src, sizes:'512x512', type:'image/png', purpose:'maskable'})
+    }
     index = index.replace('<title>', [
       '<link rel="manifest" href="manifest.webmanifest">',
       '<link rel="apple-touch-icon" href="' + icons[0].src + '">',

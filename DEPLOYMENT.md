@@ -356,6 +356,8 @@ Bis 2.10.1 kann **Aktualisieren** gesperrt bleiben, wenn das Update während ein
 
 ## Offline und Updates
 
+Ab 2.20.1 enthält das Manifest zusätzlich `icon-android-512.png` mit `purpose: maskable`. Android füllt damit den ganzen Kreis, iPadOS verwendet weiterhin `icon-180.png`. Vorlage ist `garten-icon-android.svg`. Geschenk-Tags ohne diese Datei werden unverändert gebaut.
+
 Die Pages-Builds enthalten ein Manifest, App-Symbole und je einen Service Worker
 für den jeweiligen Pfad. Die Testversion gehört unter `/Garten/test/`, die
 freigegebene Version unter `/Garten/`. Der Cache der Geschenkversion übernimmt
